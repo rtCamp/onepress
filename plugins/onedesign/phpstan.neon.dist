@@ -1,0 +1,33 @@
+# https://phpstan.org/config-reference
+
+parameters:
+	# Rules
+	treatPhpDocTypesAsCertain: false
+	inferPrivatePropertyTypeFromConstructor: true
+	checkExplicitMixedMissingReturn: true
+	checkFunctionNameCase: true
+	checkInternalClassCaseSensitivity: true
+	checkTooWideReturnTypesInProtectedAndPublicMethods: true
+	polluteScopeWithAlwaysIterableForeach: false
+	polluteScopeWithLoopInitialAssignments: false
+	reportAlwaysTrueInLastCondition: true
+	reportStaticMethodSignatures: true
+	reportWrongPhpDocTypeInVarTag: true
+
+	# Configuration
+	level: 8
+	phpVersion:
+		min: 80200
+		max: 80500
+	bootstrapFiles:
+		- onedesign.php
+	paths:
+		- onedesign.php
+		- uninstall.php
+		- inc/
+	excludePaths:
+		analyse:
+			- tests/
+			- vendor/
+		analyseAndScan:
+			- node_modules (?)

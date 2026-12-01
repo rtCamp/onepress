@@ -1,0 +1,27 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"rootDir": ".",
+		"outDir": "./build",
+		"paths": {
+			"@/*": [ "./assets/src/*" ]
+		},
+		"types": [ "node" ]
+	},
+	"include": [
+		"**/*.d.ts",
+		"**/*.cjs",
+		"**/*.mjs",
+		"**/*.ts",
+		"**/*.tsx",
+		"**/*.json"
+	],
+	"exclude": [
+		"**/build/*",
+		"vendor/*",
+		"node_modules/*",
+		"eslint.config.mjs"
+	]
+}

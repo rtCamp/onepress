@@ -1,0 +1,49 @@
+/* stylelint-disable selector-class-pattern */
+
+#onedesign-settings-page {
+	.components-snackbar {
+		position: fixed;
+		bottom: 20px;
+		right: 20px;
+		z-index: 1000000;
+	}
+
+	.components-notice__content {
+		white-space: pre-line !important;
+	}
+
+	.onedesign-success-notice {
+		background-color: #007017;
+		color: #fff;
+	}
+
+	.onedesign-error-notice {
+		background-color: #e11d1d;
+		color: #fff;
+	}
+
+	.onedesign-site-initials {
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #2196f3, #1976d2);
+		color: rgb(255, 255, 255);
+		font-weight: 600;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-transform: uppercase;
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+	}
+}
+
+#onedesign-settings-page .wp-list-table td,
+#onedesign-network-settings .wp-list-table td {
+	vertical-align: middle;
+}
+
+// Modals render outside the page's root.
+.onedesign-form-error {
+	margin-bottom: 16px;
+}
