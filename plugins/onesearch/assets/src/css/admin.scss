@@ -1,0 +1,374 @@
+/* stylelint-disable selector-class-pattern */
+/* stylelint-disable selector-id-pattern */
+
+.toplevel_page_onesearch {
+	.components-modal-header-heading {
+		font-size: 1.25rem;
+		margin-top: 1rem;
+	}
+}
+
+#onesearch-search-settings,
+#onesearch-settings-page {
+	.components-snackbar {
+		position: fixed;
+		bottom: 20px;
+		right: 20px;
+		z-index: 1000000;
+	}
+
+	.components-notice__content {
+		white-space: pre-line !important;
+	}
+
+	.onesearch-success-notice {
+		background-color: #007017;
+		color: #fff;
+	}
+
+	.onesearch-error-notice {
+		background-color: #e11d1d;
+		color: #fff;
+	}
+}
+
+// Multi-select checkbox
+.msc {
+	max-width: 70%;
+	display: grid;
+	gap: 8px;
+}
+
+.msc-label {
+	font-size: 12px;
+	color: #1e1e1e;
+}
+
+.msc-control {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-height: 45px;
+	padding: 6px 8px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	text-align: left;
+	gap: 8px;
+}
+
+.msc-control:disabled,
+.msc--disabled {
+	cursor: not-allowed;
+}
+
+.msc-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	flex: 1;
+}
+
+.msc-placeholder {
+	color: #8c8f94;
+}
+
+.msc-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border: 1px solid #d0d5dd;
+	background: #f8fafc;
+	border-radius: 999px;
+	padding: 2px 6px;
+}
+
+.msc-chip-label {
+	font-size: 12px;
+}
+
+.msc-chip-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	cursor: pointer;
+}
+
+/* Dropdown */
+.msc-menu {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	max-height: 220px;
+	overflow-y: auto;
+}
+
+.msc-list {
+	list-style: none;
+	margin: 0;
+	padding: 4px 0;
+}
+
+.msc-row {
+	margin: 0;
+}
+
+.msc-row-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	cursor: pointer;
+	user-select: none;
+
+	/* No borders, no boxes */
+	background: transparent;
+}
+
+.msc-row-label:hover {
+	background: #f6f7f7;
+}
+
+.msc-row-text {
+	line-height: 1.4;
+}
+
+/* Main container */
+.onesearch-card {
+	margin-top: 30px;
+}
+
+.onesearch-controls {
+	display: flex;
+	gap: 10px;
+	margin-top: 12px;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+/* Site cards */
+.onesearch-site-card {
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	padding: 16px;
+	margin-bottom: 16px;
+}
+
+.onesearch-site-governing {
+	background-color: #f8f9fa;
+}
+
+.onesearch-site-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	margin-bottom: 12px;
+}
+
+.onesearch-site-info {
+	flex: 1;
+	margin-right: 16px;
+}
+
+.onesearch-site-name {
+	margin: 0 0 4px 0;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.onesearch-site-status {
+	margin: 4px 0 0 0;
+	font-size: 12px;
+	color: #999;
+}
+
+/* Searchable sites */
+.onesearch-searchable-sites {
+	margin-left: 14px;
+	padding-top: 12px;
+	border-top: 1px solid #eee;
+}
+
+.onesearch-searchable-title {
+	margin: 0 0 12px 0;
+	font-size: 14px;
+}
+
+.onesearch-searchable-item {
+	margin-bottom: 8px;
+	padding: 12px;
+	background-color: #f9f9f9;
+	border-radius: 4px;
+	border: 1px solid #e0e0e0;
+}
+
+.onesearch-current-site {
+	border-color: #007cba;
+}
+
+.onesearch-searchable-label,
+.onesearch-searchable-name,
+.onesearch-searchable-url {
+	display: block;
+}
+
+.onesearch-searchable-name {
+	font-size: 14px;
+	font-weight: 500;
+	margin-bottom: 2px;
+}
+
+.onesearch-searchable-url {
+	font-size: 12px;
+	color: #666;
+}
+
+.onesearch-current-indicator {
+	margin-left: 8px;
+	font-size: 11px;
+	color: #007cba;
+	font-weight: 500;
+}
+
+.onesearch-notice {
+	margin-bottom: 16px;
+}
+
+/* Main entities card */
+.onesearch-entities-card {
+	margin-top: 30px;
+}
+
+.onesearch-entities-card-group {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	color: #666;
+}
+
+.onesearch-entities-inner-card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	align-items: flex-end;
+	gap: 6px;
+}
+
+.onesearch-entities-info {
+	width: 100%;
+	text-align: right;
+	padding: 0;
+	margin: 0;
+}
+
+.onesearch-title {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+	width: 30%;
+}
+
+.onesearch-entities-controls {
+	display: flex;
+	gap: 8px;
+}
+
+/* Individual sites */
+.onesearch-entity-site {
+	padding: 20px;
+	margin-bottom: 20px;
+	border: 1px solid #e0e0e0;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.onesearch-entity-site-header {
+	margin-bottom: 16px;
+}
+
+.onesearch-entity-site-name {
+	margin: 0 0 4px 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.onesearch-entity-site-url {
+	margin: 0 0 2px 0;
+	font-size: 13px;
+	color: #666;
+	font-family:
+		"SF Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+}
+
+.onesearch-entity-selector {
+	max-width: 100%;
+}
+
+/* Index summary and jobs */
+.onesearch-site-status {
+	margin-top: 8px;
+	font-size: 13px;
+
+	p {
+		margin: 4px 0;
+	}
+}
+
+.onesearch-job-status-bar {
+	width: 100%;
+	max-width: 320px;
+	margin: 8px 0;
+}
+
+.onesearch-job-status-failed,
+.onesearch-index-summary-failed {
+	color: #d63638;
+}
+
+.onesearch-job-status-error {
+	color: #666;
+}
+
+.onesearch-index-summary-list {
+	margin: 4px 0 0 20px;
+	list-style: disc;
+}
+
+/* Site without entities styling */
+.onesearch-site-no-entities {
+	opacity: 0.7;
+	border-color: #f0b849;
+}
+
+.onesearch-site-no-entities .onesearch-site-toggle {
+	opacity: 0.5;
+}
+
+.onesearch-site-warning {
+	margin: 4px 0 0 0;
+	font-size: 12px;
+	color: #d63638;
+	font-weight: 500;
+}
+
+.onesearch-site-warning::before {
+	margin-right: 4px;
+}
+
+body:has(.onesearch-setup-overlay) .onesearch-search-content {
+	filter: blur(6px);
+	pointer-events: none;
+	user-select: none;
+}
+
+#onesearch-settings-page .wp-list-table td {
+	vertical-align: middle;
+}
