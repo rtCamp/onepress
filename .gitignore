@@ -1,0 +1,48 @@
+# macOS/IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Log files
+*.log
+
+# Dependencies
+node_modules/
+vendor/
+vendor-prefixed/
+
+# Build output
+build/
+/plugins/*/*.zip
+
+# Generated language files
+/plugins/*/languages/*
+!/plugins/*/languages/.gitkeep
+
+# Environment
+.env
+.wp-env*.override.json
+
+# AI files
+.gemini/
+.claude/
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+
+# Test output
+**/tests/_output/*
+!**/tests/_output/.gitkeep
+**/tests/e2e/artifacts
+**/tests/logs
+
+# Local config overrides
+phpcs.xml
+phpunit.xml
+phpstan.neon
+
+# TypeScript
+*.tsbuildinfo

@@ -1,0 +1,58 @@
+{
+	"$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+	"separate-pull-requests": true,
+	"always-update": true,
+	"include-component-in-tag": true,
+	"include-v-in-tag": true,
+	"tag-separator": "/",
+	"bump-minor-pre-major": true,
+	"changelog-sections": [
+		{ "type": "feat", "section": "Added" },
+		{ "type": "feature", "section": "Added" },
+		{ "type": "fix", "section": "Fixed" },
+		{ "type": "build", "section": "Changed" },
+		{ "type": "perf", "section": "Changed" },
+		{ "type": "revert", "section": "Changed" },
+		{ "type": "refactor", "section": "Changed" },
+		{ "type": "style", "section": "Changed" },
+		{ "type": "security", "section": "Security" },
+		{ "type": "docs", "section": "Documentation", "hidden": true },
+		{ "type": "chore", "section": "Miscellaneous Chores", "hidden": true },
+		{ "type": "test", "section": "Tests", "hidden": true },
+		{ "type": "ci", "section": "Continuous Integration", "hidden": true }
+	],
+	"packages": {
+		"plugins/onedesign": {
+			"release-type": "php",
+			"component": "onedesign",
+			"package-name": "onedesign",
+			"changelog-path": "CHANGELOG.md",
+			"exclude-paths": [ "plugins/onedesign/docs" ],
+			"extra-files": [
+				{ "type": "generic", "path": "onedesign.php" },
+				{ "type": "generic", "path": "readme.txt" },
+				{
+					"type": "json",
+					"path": "package.json",
+					"jsonpath": "$.version"
+				}
+			]
+		},
+		"plugins/onesearch": {
+			"release-type": "php",
+			"component": "onesearch",
+			"package-name": "onesearch",
+			"changelog-path": "CHANGELOG.md",
+			"exclude-paths": [ "plugins/onesearch/docs" ],
+			"extra-files": [
+				{ "type": "generic", "path": "onesearch.php" },
+				{ "type": "generic", "path": "readme.txt" },
+				{
+					"type": "json",
+					"path": "package.json",
+					"jsonpath": "$.version"
+				}
+			]
+		}
+	}
+}

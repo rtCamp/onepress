@@ -1,0 +1,21 @@
+# Automatically normalize line endings.
+* text=auto
+
+# Mark docs as documentation for GitHub Linguist.
+/docs/ linguist-documentation
+/plugins/*/docs/ linguist-documentation
+*.md linguist-documentation
+
+# Lockfiles are generated.
+pnpm-lock.yaml linguist-generated
+composer.lock linguist-generated
+
+# Binary assets.
+*.png binary
+*.webp binary
+*.jpg binary
+*.gif binary
+
+# Generated or vendored code.
+/plugins/*/languages/*.pot linguist-generated
+/plugins/*/.wordpress-org/** linguist-documentation
