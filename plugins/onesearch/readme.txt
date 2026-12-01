@@ -75,7 +75,7 @@ OneSearch solves this by enabling a federated search layer that bridges multiple
 4. In the 'Site Search Configuration' section, enable OneSearch on desired sites
 5. Configure which sites can be searched from each enabled site
 
-For detailed installation and configuration instructions, please refer to the [Setup Guide](https://github.com/rtCamp/onesearch/blob/main/docs/guides/setup.md).
+For detailed installation and configuration instructions, please refer to the [Setup Guide](https://github.com/rtCamp/onepress/blob/main/plugins/onesearch/docs/guides/setup.md).
 
 == External services ==
 
@@ -116,14 +116,14 @@ This major update rebuilds the plugin and changes how indexing and search are ha
 
 == Changelog ==
 
-See [CHANGELOG.md](https://github.com/rtCamp/OneSearch/blob/main/CHANGELOG.md) for the detailed changelog.
+See [CHANGELOG.md](https://github.com/rtCamp/onepress/blob/main/plugins/onesearch/CHANGELOG.md) for the detailed changelog.
 
 == Support ==
 
-For support, feature requests, and bug reports, please visit our [GitHub repository](https://github.com/rtCamp/OneSearch).
+For support, feature requests, and bug reports, please visit our [GitHub repository](https://github.com/rtCamp/onepress).
 
 == Contributing ==
 
-OneSearch is open source and welcomes contributions. Visit our [GitHub repository](https://github.com/rtCamp/OneSearch) to contribute code, report issues, or suggest features.
+OneSearch is open source and welcomes contributions. Visit our [GitHub repository](https://github.com/rtCamp/onepress) to contribute code, report issues, or suggest features.
 
 Development guidelines and contributing information can be found in our repository documentation.

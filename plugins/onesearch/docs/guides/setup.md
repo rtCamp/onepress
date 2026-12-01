@@ -11,7 +11,7 @@ This guide will walk you through the steps to set up OneSearch for your WordPres
 
 ## Installation
 
-1. Download the latest OneSearch plugin from the [GitHub releases](https://github.com/rtCamp/OneSearch/releases) and install it on the governing site and brand sites.
+1. Download the [latest OneSearch plugin zip](https://github.com/rtCamp/onepress/releases/download/stable/onesearch.zip) and install it on the governing site and brand sites.
 2. Activate the plugin.
    For **multisite installations**, make sure to `Network Activate` the plugin.
 

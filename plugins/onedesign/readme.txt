@@ -70,7 +70,7 @@ Built for enterprise teams, OneDesign unifies your design, editorial, and develo
 
 On a multisite network, you can instead choose the governing site and add brand sites from Network Admin → Settings → OneDesign.
 
-For detailed installation and configuration instructions, please refer to the [Setup Guide](https://github.com/rtCamp/onedesign/blob/main/docs/guides/setup.md). To learn how to share patterns and templates, see the [Usage Guide](https://github.com/rtCamp/onedesign/blob/main/docs/guides/usage.md).
+For detailed installation and configuration instructions, please refer to the [Setup Guide](https://github.com/rtCamp/onepress/blob/main/plugins/onedesign/docs/guides/setup.md). To learn how to share patterns and templates, see the [Usage Guide](https://github.com/rtCamp/onepress/blob/main/plugins/onedesign/docs/guides/usage.md).
 
 == Frequently Asked Questions ==
 
@@ -117,7 +117,7 @@ This major update rebuilds the plugin and changes how patterns and templates are
 
 == Changelog ==
 
-See [CHANGELOG.md](https://github.com/rtCamp/onedesign/blob/main/CHANGELOG.md) for the detailed changelog.
+See [CHANGELOG.md](https://github.com/rtCamp/onepress/blob/main/plugins/onedesign/CHANGELOG.md) for the detailed changelog.
 
 == Requirements ==
 
@@ -128,10 +128,10 @@ See [CHANGELOG.md](https://github.com/rtCamp/onedesign/blob/main/CHANGELOG.md) f
 
 == Support ==
 
-For support, feature requests, and bug reports, please visit our [GitHub repository](https://github.com/rtCamp/onedesign).
+For support, feature requests, and bug reports, please visit our [GitHub repository](https://github.com/rtCamp/onepress).
 
 == Contributing ==
 
-OneDesign is open source and welcomes contributions. Visit our [GitHub repository](https://github.com/rtCamp/onedesign) to contribute code, report issues, or suggest features.
+OneDesign is open source and welcomes contributions. Visit our [GitHub repository](https://github.com/rtCamp/onepress) to contribute code, report issues, or suggest features.
 
 Development guidelines and contributing information can be found in our repository documentation.

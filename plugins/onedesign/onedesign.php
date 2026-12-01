@@ -8,7 +8,7 @@
  * @license           GPL-2.0-or-later
  *
  * Plugin Name:       OneDesign
- * Plugin URI:        https://github.com/rtCamp/onedesign
+ * Plugin URI:        https://github.com/rtCamp/onepress/tree/main/plugins/onedesign
  * Description:       Sync patterns across multiple WordPress sites and manage them from a single dashboard.
  * Author:            rtCamp
  * Author URI:        https://rtcamp.com

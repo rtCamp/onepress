@@ -8,7 +8,7 @@
  * @license           GPL-2.0-or-later
  *
  * Plugin Name:       OneSearch
- * Plugin URI:        https://github.com/rtCamp/onesearch
+ * Plugin URI:        https://github.com/rtCamp/onepress/tree/main/plugins/onesearch
  * Description:       This plugin allows you to run multi-index, multi-site searches seamlessly, without duplicate or missing results.
  * Author:            rtCamp
  * Author URI:        https://rtcamp.com

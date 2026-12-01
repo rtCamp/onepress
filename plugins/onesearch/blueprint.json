@@ -29,7 +29,7 @@
 			"step": "installPlugin",
 			"pluginData": {
 				"resource": "url",
-				"url": "https://github.com/rtCamp/OneSearch/releases/latest/download/onesearch.zip"
+				"url": "https://github.com/rtCamp/onepress/releases/download/stable/onesearch.zip"
 			},
 			"options": {
 				"activate": true

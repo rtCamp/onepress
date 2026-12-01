@@ -1,0 +1,10 @@
+# Moved from plugins/*/.lefthook.yml, which Lefthook never reads: it only loads the config at the repository root.
+# Each plugin keeps its own lint-staged config; a command only runs for the plugin that has staged files.
+pre-commit:
+  commands:
+    lint-staged-onedesign:
+      root: plugins/onedesign/
+      run: pnpm exec lint-staged
+    lint-staged-onesearch:
+      root: plugins/onesearch/
+      run: pnpm exec lint-staged

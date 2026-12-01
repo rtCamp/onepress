@@ -1,0 +1,154 @@
+name: Release
+
+# Uses release-please to create one release PR per plugin.
+# Merging a PR tags that plugin and creates its GitHub release.
+# The "latest version" download links are stored in the `stable` release: https://github.com/rtCamp/onepress/releases/download/stable/<plugin>.zip
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      # The plugin directories released by this run, e.g. `["plugins/onesearch"]`.
+      paths_released: ${{ steps.release.outputs.paths_released }}
+      # Every output, to look up `<path>--tag_name` for each released path.
+      outputs: ${{ toJSON(steps.release.outputs) }}
+    steps:
+      - name: Prepare release
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    name: Build ${{ matrix.path }}
+    permissions:
+      contents: read
+    needs: release-please
+    if: ${{ needs.release-please.outputs.paths_released != '' && needs.release-please.outputs.paths_released != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.path }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(needs.release-please.outputs.outputs)[format('{0}--tag_name', matrix.path)] }}
+          show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2.37.2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v4.0.0
+        with:
+          working-directory: ${{ matrix.path }}
+          composer-options: '--no-dev --optimize-autoloader'
+
+      - name: Install PNPM dependencies
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+
+      - name: Build plugin for release
+        run: pnpm run build:prod
+
+      - name: Start the Docker testing environment
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        env:
+          PLUGIN_PATH: ${{ matrix.path }}
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          command: cd "$PLUGIN_PATH" && pnpm run wp-env start
+
+      - name: Generate Translation files
+        run: pnpm run i18n:make-pot
+
+      - name: Create plugin zip
+        run: pnpm run plugin-zip
+
+      - name: Set the plugin slug
+        id: slug
+        env:
+          PLUGIN_PATH: ${{ matrix.path }}
+        run: echo "slug=${PLUGIN_PATH#plugins/}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload plugin zip artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.slug.outputs.slug }}
+          path: ${{ matrix.path }}/${{ steps.slug.outputs.slug }}.zip
+          if-no-files-found: error
+
+  upload:
+    name: Upload ${{ matrix.path }}
+    needs: [release-please, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      # One at a time, so that only one job can create `stable`.
+      max-parallel: 1
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    steps:
+      - name: Set the plugin slug
+        id: slug
+        env:
+          PLUGIN_PATH: ${{ matrix.path }}
+        run: echo "slug=${PLUGIN_PATH#plugins/}" >> "$GITHUB_OUTPUT"
+
+      - name: Download artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ steps.slug.outputs.slug }}
+          path: .
+
+      - name: Upload release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ fromJSON(needs.release-please.outputs.outputs)[format('{0}--tag_name', matrix.path)] }}
+          SLUG: ${{ steps.slug.outputs.slug }}
+        run: gh release upload "$TAG_NAME" "$SLUG.zip" --clobber
+
+      # The `stable` release only holds the latest zip of each plugin.
+      - name: Replace the zip on the stable release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SLUG: ${{ steps.slug.outputs.slug }}
+        run: |
+          gh release view stable > /dev/null 2>&1 || gh release create stable --title "Latest plugin zips" --notes "The latest released zip of each plugin. Each plugin's own release has its changelog." --latest=false
+          gh release upload stable "$SLUG.zip" --clobber

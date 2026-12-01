@@ -78,8 +78,8 @@ OneDesign is under active development and maintained by [rtCamp](https://rtcamp.
 
 Contributions are welcome and encouraged!
 
-You can join the development and discussions on [GitHub](https://github.com/rtCamp/onedesign). Feel free to report issues, suggest features, or contribute code.
+You can join the development and discussions on [GitHub](https://github.com/rtCamp/onepress). Feel free to report issues, suggest features, or contribute code.
 
-To learn more about contributing to OneDesign, please read the [Contributing Guide](docs/CONTRIBUTING.md).
+To learn more about contributing to OneDesign, please read the [Contributing Guide](../../docs/CONTRIBUTING.md).
 
 For development guidelines, please refer to our [Development Guide](docs/DEVELOPMENT.md).

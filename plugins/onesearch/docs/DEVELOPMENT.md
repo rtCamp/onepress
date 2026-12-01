@@ -1,38 +1,14 @@
 # Development Guidelines - OneSearch
 
-Code contributions, bug reports, and feature requests are welcome! The following sections provide guidelines for contributing to this project, as well as information about development processes and testing.
+Local setup, commands, code standards, tests and releases work the same for every plugin in this repository, and are described in the [repository development guide](../../../docs/DEVELOPMENT.md). Run the commands there from this plugin's directory (`plugins/onesearch`).
+
+This guide only holds what is specific to OneSearch.
 
 ## Table of Contents
 
 - [Directory Structure](#directory-structure)
-- [Local setup](#local-setup)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Useful Commands](#useful-commands)
-    - [Installing Dependencies](#installing-dependencies)
-    - [Accessing the Local Environment](#accessing-the-local-environment)
-    - [Linting and Formatting](#linting-and-formatting)
-    - [Building and Watching Assets](#building-and-watching-assets)
-- [Code Contributions (Pull Requests)](#code-contributions-pull-requests)
-  - [Workflow](#workflow)
-  - [Code Quality / Code Standards](#code-quality--code-standards)
-    - [ESLint](#eslint)
-    - [PHP_CodeSniffer](#php_codesniffer)
-    - [PHPStan](#phpstan)
-    - [Prettier](#prettier)
-    - [Stylelint](#stylelint)
-    - [TypeScript](#typescript)
-  - [Pre-commit Hooks](#pre-commit-hooks)
-  - [WordPress Playground Previews](#wordpress-playground-previews)
-- [Running Tests](#running-tests)
-  - [PHPUnit](#phpunit)
-  - [Vitest (JavaScript Unit Tests)](#vitest-javascript-unit-tests)
-    - [Running Tests](#running-tests-1)
-  - [Playwright](#playwright)
-  - [GitHub Workflows](#github-workflows)
-- [Internationalization](#internationalization)
-- [Building the plugin for distribution](#building-the-plugin-for-distribution)
-- [Releasing](#releasing)
+- [Background jobs](#background-jobs)
+- [Strauss - Composer Library Namespace Prefixing](#strauss---composer-library-namespace-prefixing)
 
 ## Directory Structure
 
@@ -42,11 +18,9 @@ Code contributions, bug reports, and feature requests are welcome! The following
 ```bash
 .
 ├── .github/
-│   ├── workflows/
-│   │   ├── ...
-│   │   └── README.md # Documentation for GitHub workflows.
-│   ├── .codecov.yml   # Codecov configuration for test coverage reporting.
-│   └── dependabot.yml # Dependabot configuration for automated dependency updates.
+│   └── workflows/
+│       ├── ...
+│       └── README.md # Documentation for GitHub workflows.
 │
 ├── assets/  # Sources that webpack compiles into build/.
 │   └── src/
@@ -79,10 +53,7 @@ Code contributions, bug reports, and feature requests are welcome! The following
 │
 │   # Project documentation.
 ├── docs/
-│   ├── CODE_OF_CONDUCT.md
-│   ├── CONTRIBUTING.md
 │   ├── DEVELOPMENT.md     # 👈 You are here.
-│   ├── SECURITY.md
 │   └── guides/
 │       └── setup.md
 │
@@ -165,19 +136,12 @@ Code contributions, bug reports, and feature requests are welcome! The following
 ├── README.md    # Main README.
 ├── CHANGELOG.md # Changelog.
 │
-│   # Config files.
 │   # .dist suffixes mean there may be a user-customized version without the suffix.
 ├── .browserslistrc               # Browserslist configuration.
-├── .editorconfig                 # Editor configuration.
-├── .gitignore                    # Git ignore rules.
-├── .gitattributes                # Git attributes.
-├── .lefthook.yml                 # Git hooks configuration.
 ├── .lintstagedrc.mjs             # Lint-staged configuration.
-├── .nvmrc                        # Node.js version specification.
 ├── .phpcs.xml.dist               # PHPCS configuration.
 ├── .prettierignore               # Prettier ignore patterns.
 ├── .prettierrc.js                # Prettier configuration.
-├── .release-please-manifest.json # Release Please manifest file.
 ├── stylelint.config.mjs          # Stylelint configuration.
 ├── .wp-env.json                  # wp-env configuration (governing site).
 ├── .wp-env.child.json            # wp-env configuration (brand site).
@@ -191,7 +155,6 @@ Code contributions, bug reports, and feature requests are welcome! The following
 ├── playwright.config.ts          # Playwright configuration.
 ├── phpstan.neon.dist             # PHPStan configuration.
 ├── phpunit.xml.dist              # PHPUnit configuration.
-├── release-please-config.json    # Release Please configuration.
 ├── tsconfig.base.json            # TypeScript base configuration.
 ├── tsconfig.json                 # TypeScript configuration.
 ├── vitest.config.mjs             # Vitest configuration.
@@ -200,354 +163,18 @@ Code contributions, bug reports, and feature requests are welcome! The following
 
 </details>
 
-## Local setup
+## Background jobs
 
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) (and npm) + [NVM](https://nvm.sh/)
-- [Docker](https://www.docker.com/)
-- Optional: [Composer](https://getcomposer.org/) (if you prefer to run the Composer tools locally instead of using wp-env's built-in Composer)
-
-You can use Docker and the `wp-env` tool to set up a local development environment, instead of manually installing the specific testing versions of WordPress, PHP, and Composer. For more information, see the [wp-env documentation](https://developer.wordpress.org/block-editor/packages/packages-env/).
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/rtCamp/OneSearch.git
-   ```
-
-2. Change into the project folder and install the NPM dependencies.
-
-   ```bash
-   # If you're using NVM, make sure to use the correct Node.js version:
-   nvm install && nvm use
-
-   # Then install the NPM dependencies:
-   npm install
-   ```
-
-3. Build plugin assets:
-
-   ```bash
-   npm run build:dev
-   ```
-
-4. Start the local development environment:
-
-   ```bash
-   npm run wp-env start
-   npm run wp-env:child start
-   npm run wp-env:test start
-   ```
-
-   This will start a local WordPress environment with the plugin installed and the following default configuration:
-
-   **Governing Site (wp-env):**
-
-   - Site URL: <http://localhost:8888>
-   - WP Admin URL: <http://localhost:8888/wp-admin/>
-     - WP Admin Username: `admin`
-     - WP Admin Password: `password`
-
-   **Brand Site (wp-env:child):**
-
-   - Site URL: <http://localhost:8890>
-   - WP Admin URL: <http://localhost:8890/wp-admin/>
-
-     - WP Admin Username: `admin`
-     - WP Admin Password: `password`
-
-     **Test Environment (wp-env:test):**
-
-   - Site URL: <http://localhost:8889>
-   - WP Admin URL: <http://localhost:8889/wp-admin/>
-     - WP Admin Username: `admin`
-     - WP Admin Password: `password`
-
-5. Install the PHP dependencies using Composer, using either your local Composer installation or wp-env's built-in Composer:
-
-   ```bash
-
-   # With wp-env:
-   npm run wp-env:cli -- composer install
-
-   # Or with local Composer:
-   composer install
-   ```
-
-You should now have a fully functional local development environment with the plugin ready for development and testing.
-
-### Useful Commands
-
-#### Installing Dependencies
-
-- `npm install`: Install JavaScript dependencies.
-- `composer install`: Install PHP dependencies.
-  - To use wp-env's built-in Composer, you can run `npm run wp-env:cli -- composer install` to run the command in the local environment.
-
-#### Accessing the Local Environment
-
-- `npm run wp-env start`: Start the local development environment (governing site on port 8888).
-- `npm run wp-env:child start`: Start the local development environment (brand site on port 8890).
-- `npm run wp-env:test start`: Start the local test environment (on port 8889).
-- `npm run wp-env stop`: Stop the local development environment.
-- `npm run wp-env run cli -- --env-cwd=wp-content/plugins/onesearch {YOUR_CMD_HERE}`: Run WP-CLI commands in the local environment.
-- `npm run wp-env:test run cli -- --env-cwd=wp-content/plugins/onesearch {YOUR_CMD_HERE}`: Run Composer/PHP tooling in the tests container.
-- `npm run wp-env run cli -- wp action-scheduler run --group=onesearch`: Run the queued background jobs now instead of waiting for WP-Cron.
-
-For more information on using `wp-env`, see the [wp-env documentation](https://developer.wordpress.org/block-editor/packages/packages-env/).
-
-#### Linting and Formatting
-
-- `npm run format`: Formats code using Prettier.
-- `npm run lint:css`: Runs stylelint on the CSS code.
-- `npm run lint:css:fix`: Autofixes stylelint issues.
-- `npm run lint:js`: Runs ESLint on the JavaScript code.
-- `npm run lint:js:fix`: Autofixes ESLint issues.
-- `npm run lint:js:types`: Runs TypeScript's `tsc` to check for type errors.
-- `npm run lint:php`: Runs PHPCS linting on the PHP code.
-- `npm run lint:php:fix`: Autofixes PHPCS linting issues.
-- `npm run lint:php:stan`: Runs PHPStan static analysis on the PHP code.
-- `npm run prepare`: Installs git hooks with Lefthook.
-
-#### Building and Watching Assets
-
-- `npm run start:js`: Starts the JS/CSS watcher (development mode).
-- `npm run build:dev`: Builds assets for development.
-- `npm run build:prod`: Cleans `build/` and builds assets for production.
-- `npm run clean`: Cleans generated assets.
-
-## Code Contributions (Pull Requests)
-
-### Workflow
-
-This repository uses a single long-lived branch: `main`. Always create a new branch from `main` when working on a feature or bug fix.
-
-Branches should be prefixed with the type of change (e.g. `feat`, `chore`, `tests`, `fix`, etc.) followed by a short description of the change. For example, a branch for a new feature called "Add new feature" could be named `feat/add-new-feature`.
-
-Pull requests are **squash-merged** into `main`. Use a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) title (for example, `feat: add settings page`) so the squash commit on `main` can drive automated releases.
-
-### Code Quality / Code Standards
-
-This project uses several tools to ensure code quality and standards are maintained:
-
-#### ESLint
-
-This project uses [ESLint](https://eslint.org) through `@wordpress/scripts` and `@wordpress/eslint-plugin` for JavaScript linting, following WordPress coding standards and best practices.
-
-Our specific ESLint configuration is defined in the [`eslint.config.mjs`](../eslint.config.mjs) file.
-
-You can run ESLint on JavaScript files using:
+OneSearch indexes in the background with Action Scheduler. To run the queued jobs now instead of waiting for WP-Cron:
 
 ```bash
-npm run lint:js
+pnpm run wp-env run cli wp action-scheduler run --group=onesearch
 ```
 
-To automatically fix JavaScript linting issues:
-
-```bash
-npm run lint:js:fix
-```
-
-#### PHP_CodeSniffer
-
-This project uses [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer/) to enforce WordPress Coding Standards. We use [rtCamp's coding-standards-d ruleset](https://github.com/rtCamp/coding-standards-d), which is tailored for modern WordPress development.
-
-Our specific ruleset is defined in the [`.phpcs.xml.dist`](../.phpcs.xml.dist) file.
-
-You can run the PHP_CodeSniffer checks using the following command:
-
-```bash
-npm run lint:php
-```
-
-PHP_CodeSniffer can automatically fix some issues. To fix issues automatically, run:
-
-```bash
-npm run lint:php:fix
-```
-
-#### PHPStan
-
-This project uses [PHPStan](https://phpstan.org/) to perform static analysis on the PHP code. PHPStan is a PHP Static Analysis Tool that focuses on finding errors in your code without actually running it.
-
-Our specific configuration is defined in the [`phpstan.neon.dist`](../phpstan.neon.dist) file.
-
-You can run PHPStan using the following command:
-
-```bash
-npm run lint:php:stan
-```
-
-#### Prettier
-
-This project uses [wp-prettier](https://www.npmjs.com/package/wp-prettier), a WordPress-specific fork of Prettier for code formatting that is compatible with WordPress Coding Standards.
-
-Our specific Prettier configuration is defined in the [`.prettierrc.js`](../.prettierrc.js) file.
-
-You can run Prettier to format the code using:
-
-```bash
-npm run format
-```
-
-#### Stylelint
-
-This project uses [Stylelint](https://stylelint.io/) through `@wordpress/scripts` for CSS linting, following WordPress coding standards and best practices.
-
-Our specific Stylelint configuration is defined in the [`stylelint.config.mjs`](../stylelint.config.mjs) file.
-
-You can run Stylelint on CSS files using:
-
-```bash
-npm run lint:css
-```
-
-To automatically fix CSS linting issues:
-
-```bash
-npm run lint:css:fix
-```
-
-#### TypeScript
-
-This project uses [TypeScript](https://www.typescriptlang.org/) for type checking in JavaScript files. The project-specific configuration is in [`tsconfig.json`](../tsconfig.json) file, which extends the base configuration in [`tsconfig.base.json`](../tsconfig.base.json).
-
-You can run the TypeScript compiler to check for type errors using:
-
-```bash
-npm run lint:js:types
-```
-
-### Pre-commit Hooks
-
-This project uses [Lefthook](https://lefthook.dev/) to manage Git hooks. The configuration is defined in the [`.lefthook.yml`](../.lefthook.yml) file.
-
-By default, lefthook calls [lint-staged](https://github.com/okonet/lint-staged) to run linters on staged files before each commit. The lint-staged configuration is defined in the [`.lintstagedrc.mjs`](../.lintstagedrc.mjs) file.
-
-### WordPress Playground Previews
-
-The project uses WordPress Playground to demo the plugin and on pull requests. The [`blueprint.json`](https://wordpress.github.io/wordpress-playground/blueprints) file enables testing and demos in the [WordPress Playground](https://playground.wordpress.net/).
-
-The plugin preview uses [`blueprint.json`](../blueprint.json) to load the latest plugin release for testing and demos.
-
-Pull requests automatically generate a Playground preview from the build artifacts of the PR branch, using the [PR preview workflow](../.github/workflows/wp-playground-pr-preview.yml).
-
-### Strauss - Composer Library Namespace Prefixing
+## Strauss - Composer Library Namespace Prefixing
 
 The project uses [`BrianHenryIE/strauss`](https://github.com/BrianHenryIE/strauss/) to prefix Composer dependencies with a unique namespace to avoid conflicts with other plugins.
 
 The configuration is defined in [`composer.json`](../composer.json) under the `extra.strauss` key.
 
 Dependencies are auto-prefixed when running `composer install` or `composer update`. If you need to manually regenerate, run `composer run clean` to remove the `vendor` and `vendor-prefixed` directories, then run `composer install` to reinstall and re-prefix the dependencies.
-
-## Running Tests
-
-### PHPUnit
-
-PHPUnit tests can be run using the following command:
-
-```bash
-npm run test:php
-```
-
-To generate a code coverage report, make sure to start the testing environment with coverage mode enabled:
-
-```bash
-npm run wp-env:test start -- --xdebug=coverage
-
-npm run test:php
-```
-
-You should see the html coverage report in the `tests/_output/html` directory and the clover XML report in `tests/_output/php-coverage.xml`.
-
-### Vitest (JavaScript Unit Tests)
-
-OneSearch uses [Vitest](https://vitest.dev/) for JavaScript/TypeScript unit testing, configured via [`vitest.config.mjs`](../vitest.config.mjs) and run through `wp-scripts test-unit-js`.
-
-#### Running Tests
-
-```bash
-# Run all tests
-npm run test:js
-
-# Run tests in watch mode
-npm run test:js:watch
-
-# Run tests with coverage
-npm run test:js:coverage
-```
-
-### Playwright
-
-End-to-end tests using Playwright can be run with the following command:
-
-```bash
-npm run test:e2e
-```
-
-To run Playwright tests with UI mode enabled (which opens the browser and shows the test execution), use:
-
-```bash
-npm run test:e2e -- --ui
-```
-
-### GitHub Workflows
-
-GitHub workflows are set up to run tests on pull requests and on the `main` branch. The workflow files are located in the `.github/workflows/` directory, and each workflow has its own documentation in the relative [README.md](../.github/workflows/README.md) file.
-
-You can test the workflows locally using [act](https://github.com/nektos/act), which is also documented in the relative [README.md](../.github/workflows/README.md) file.
-
-## Internationalization
-
-To generate the translation files, you can use the following commands:
-
-```bash
-# Build the production assets before generating the POT file.
-npm run build:prod
-
-# Generate the POT file.
-npm run i18n:make-pot
-
-# Generate the JSON translation files.
-npm run i18n:make-json
-```
-
-## Building the plugin for distribution
-
-To build the plugin for distribution, you can use the following commands:
-
-```bash
-# Clean install of node modules.
-nvm use && npm ci
-
-# Only install production dependencies with Composer:
-npm run wp-env:cli -- composer install --optimize-autoloader --no-dev
-
-# Create a production-ready build:
-npm run build:prod
-
-# Generate translation files:
-npm run i18n:make-pot
-
-# Create the zip file for distribution:
-npm run plugin-zip
-```
-
-Underneath the hood, the plugin uses [@wordpress/scripts](https://developer.wordpress.org/block-editor/packages/packages-scripts/) for the build process, which uses our [webpack configuration](../webpack.config.js) to compile the assets and prepare the plugin for distribution.
-
-## Releasing
-
-Releases are automated with [Release Please](https://github.com/googleapis/release-please-action) and Conventional Commits.
-
-1. Merge pull requests into `main` with **squash merge** and a Conventional Commit title.
-2. Release Please updates and maintains a release PR from `main` using:
-   - [`.github/workflows/release.yml`](../.github/workflows/release.yml)
-   - [`release-please-config.json`](../release-please-config.json)
-   - [`.release-please-manifest.json`](../.release-please-manifest.json)
-3. Merge the release PR when you're ready to ship.
-4. Release Please creates the GitHub Release, and the same workflow then builds the plugin zip and uploads it to the release.
-
-> **Note:** In `readme.txt` the Release Please markers are written as `<!-- x-release-please-start-version: -->` (with a colon). The WordPress.org readme parser stops reading the header at the first line without a colon, so a plain HTML comment would hide `Stable tag`, `Requires PHP` and `License`. With the colon the line is parsed as an unknown header key and ignored, and Release Please still matches the marker text.

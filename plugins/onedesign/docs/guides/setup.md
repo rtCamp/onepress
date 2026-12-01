@@ -12,7 +12,7 @@ This guide will walk you through the steps to set up OneDesign for your WordPres
 
 ## Installation
 
-1. Download the latest OneDesign plugin from the [GitHub releases](https://github.com/rtCamp/onedesign/releases) and install it on the governing site and brand sites.
+1. Download the [latest OneDesign plugin zip](https://github.com/rtCamp/onepress/releases/download/stable/onedesign.zip) and install it on the governing site and brand sites.
 2. Activate the plugin.
    For **multisite installations**, make sure to `Network Activate` the plugin.
 

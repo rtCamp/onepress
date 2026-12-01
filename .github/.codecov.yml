@@ -3,7 +3,8 @@
 
 # Fix path prefixes from Docker container paths to repo-relative paths
 fixes:
-  - '/var/www/html/wp-content/plugins/onedesign/::'
+  - '/var/www/html/wp-content/plugins/onedesign/::plugins/onedesign/'
+  - '/var/www/html/wp-content/plugins/onesearch/::plugins/onesearch/'
 
 coverage:
   status:
@@ -17,14 +18,25 @@ coverage:
         target: 60%
         informational: true
 
+# One flag per plugin, so each plugin's coverage is reported on its own. Uploads must set `flags: <plugin>`.
+flag_management:
+  default_rules:
+    # preserve old reports when a run only uploads the other plugin's coverage.
+    carryforward: true
+  individual_flags:
+    - name: onedesign
+      paths: ['plugins/onedesign/']
+    - name: onesearch
+      paths: ['plugins/onesearch/']
+
 ignore:
-  - 'tests/**'
+  - '**/tests/**'
   - '**/*.test.ts'
   - '**/*.test.tsx'
   - '**/*.spec.ts'
   - '**/*.spec.tsx'
   - '**/types.d.ts'
-  - 'playwright.config.ts'
+  - '**/playwright.config.ts'
 
 comment:
   layout: 'reach,diff,flags,files'
