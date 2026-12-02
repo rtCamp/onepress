@@ -3,3 +3,6 @@
 # Lockfiles are generated.
 composer.lock
 pnpm-lock.yaml
+
+# Changelog is handled by release-please.
+**/CHANGELOG.md
