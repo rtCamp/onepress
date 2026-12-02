@@ -1,0 +1,5 @@
+# Prettier also skips everything in .gitignore (build/, vendor/, node_modules/, tests/_output/, ...).
+
+# Lockfiles are generated.
+composer.lock
+pnpm-lock.yaml

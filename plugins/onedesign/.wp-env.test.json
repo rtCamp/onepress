@@ -2,9 +2,9 @@
 	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
 
 	"core": null,
-	"port": 8889,
+	"port": 8891,
 	"testsEnvironment": false,
-	"plugins": [ ".", "./tests/_data/plugins/localhost-helper.php" ],
+	"plugins": [ ".", "../../tests/_data/plugins/localhost-helper.php" ],
 	"config": {
 		"FS_METHOD": "direct",
 		"WP_DEBUG": true,

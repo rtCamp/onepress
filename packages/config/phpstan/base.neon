@@ -1,0 +1,23 @@
+# Shared PHPStan rules of the OnePress plugins. Each plugin's phpstan.neon.dist includes this file and adds its own
+# paths: PHPStan resolves a relative path from the file that defines it, so no paths are set here.
+# https://phpstan.org/config-reference
+
+parameters:
+	# Rules
+	treatPhpDocTypesAsCertain: false
+	inferPrivatePropertyTypeFromConstructor: true
+	checkExplicitMixedMissingReturn: true
+	checkFunctionNameCase: true
+	checkInternalClassCaseSensitivity: true
+	checkTooWideReturnTypesInProtectedAndPublicMethods: true
+	polluteScopeWithAlwaysIterableForeach: false
+	polluteScopeWithLoopInitialAssignments: false
+	reportAlwaysTrueInLastCondition: true
+	reportStaticMethodSignatures: true
+	reportWrongPhpDocTypeInVarTag: true
+
+	# Configuration
+	level: 8
+	phpVersion:
+		min: 80200
+		max: 80500

@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+
+	"core": null,
+	"port": 8888,
+	"testsEnvironment": false,
+	"plugins": [
+		"./plugins/onedesign",
+		"./plugins/onesearch",
+		"./tests/_data/plugins/localhost-helper.php"
+	],
+	"config": {
+		"WP_DEVELOPMENT_MODE": "plugin",
+		"WP_ENVIRONMENT_TYPE": "development",
+		"WP_DEBUG": true,
+		"WP_DEBUG_LOG": "/var/www/html/wp-content/_output/debug.log"
+	},
+	"mappings": {
+		"wp-content/_output": "./tests/_output",
+		"wp-content/packages": "./packages",
+		"wp-content/tests/_data": "./tests/_data"
+	}
+}

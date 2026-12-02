@@ -1,10 +1,20 @@
-const wpConfig = require( '@wordpress/prettier-config' );
+/**
+ * Prettier formats the whole repository from its root: the plugins, packages/config and the root files.
+ *
+ * @see https://prettier.io/docs/configuration
+ */
 
 /**
- * @see https://prettier.io/docs/configuration
- * @type {import("prettier").Config}
+ * External dependencies
  */
-const config = {
+import type { Config } from 'prettier';
+
+/**
+ * WordPress dependencies
+ */
+import wpConfig from '@wordpress/prettier-config';
+
+const config: Config = {
 	...wpConfig,
 	overrides: [
 		...wpConfig.overrides,
@@ -27,4 +37,4 @@ const config = {
 	],
 };
 
-module.exports = config;
+export default config;

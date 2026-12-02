@@ -1,4 +1,5 @@
 packages:
+  - 'packages/*'
   - 'plugins/*'
 
 overrides:
@@ -49,7 +50,7 @@ catalog:
   react-dom: ^18.3.1
   react: ^18.3.1
   rimraf: ^6.1.4
-  # Types for stylelint.config.mjs.
+  # Types for stylelint.config.ts.
   stylelint: ^17.16.0
   typescript: ^6.0.3
   typescript-eslint: ^8.74.0

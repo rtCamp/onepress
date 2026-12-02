@@ -1,14 +1,23 @@
 {
 	"name": "onepress",
 	"private": true,
+	"type": "module",
 	"engines": {
 		"node": ">=24.20.0"
 	},
 	"packageManager": "pnpm@11.20.0",
 	"scripts": {
-		"prepare": "lefthook install"
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"prepare": "lefthook install",
+		"wp-env": "wp-env",
+		"wp-env:child": "wp-env --config=.wp-env.child.json"
 	},
 	"devDependencies": {
-		"lefthook": "catalog:"
+		"@wordpress/env": "catalog:",
+		"@wordpress/prettier-config": "catalog:",
+		"lefthook": "catalog:",
+		"lint-staged": "catalog:",
+		"prettier": "catalog:"
 	}
 }

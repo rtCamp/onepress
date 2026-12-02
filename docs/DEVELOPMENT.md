@@ -20,6 +20,7 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
     - [Linting and Formatting](#linting-and-formatting)
     - [Building and Watching Assets](#building-and-watching-assets)
   - [JavaScript dependencies](#javascript-dependencies)
+  - [Shared tooling](#shared-tooling)
 - [Code Contributions (Pull Requests)](#code-contributions-pull-requests)
   - [Workflow](#workflow)
   - [Code Quality / Code Standards](#code-quality--code-standards)
@@ -53,16 +54,39 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
 │
 ├── docs/                      # Contributing, development, security and code of conduct guides.
 │
+├── packages/
+│   └── config/                # Shared tooling configuration. See "Shared tooling".
+│
 │   # See plugins/<plugin>/docs/DEVELOPMENT.md for its tree.
 ├── plugins/
 │   ├── onedesign/
 │   └── onesearch/
 │
-├── lefthook.yml               # Git hooks for every plugin.
+├── tests/
+│   ├── _data/
+│   │   └── plugins/
+│   │       └── localhost-helper.php # Lets the wp-env sites reach each other. Used in every site.
+│   └── _output/               # Debug logs of the governing and brand sites.
+│
+│   # Prettier config.
+├── .prettierignore
+├── prettier.config.ts
+│
+│   # wp-env developer environment with all plugins.
+│   # Plugin-specific environments are defined within each plugin's directory.
+├── .wp-env.json               # wp-env: governing site with every plugin.
+├── .wp-env.child.json         # wp-env: brand site with every plugin.
+│
+│   # release-please configuration for automated releases.
+├── release-please-config.json
+├── .release-please-manifest.json
+│
+│   # Git hooks and pre-commit configuration.
+├── lefthook.yml
+├── lint-staged.config.ts
+│
 ├── package.json
-├── pnpm-workspace.yaml        # Monorepo workspace. All deps should be managed here.
-├── release-please-config.json # One release package per plugin.
-└── .release-please-manifest.json
+└── pnpm-workspace.yaml        # Monorepo workspace. All deps should be managed here.
 ```
 
 ## Local setup
@@ -101,17 +125,18 @@ You can use Docker and the `wp-env` tool to set up a local development environme
    pnpm run build:dev
    ```
 
-4. Start the plugin's local development environment:
+4. Start the local development environments.
+   The governing and brand sites are shared by every plugin (`pnpm run wp-env` runs the root `.wp-env.json` from the repository root or any plugin's directory). Each plugin has its own test site:
 
    ```bash
-   # cd plugins/<plugin>
-
    pnpm run wp-env start
    pnpm run wp-env:child start
+
+   # cd plugins/<plugin>
    pnpm run wp-env:test start
    ```
 
-   This will start a local WordPress environment with the plugin installed and the following default configuration:
+   The governing and brand sites have every plugin active, along with `tests/_data/plugins/localhost-helper.php`, so the two sites can reach each other. Their default configuration:
 
    **Governing Site (wp-env):**
 
@@ -122,19 +147,19 @@ You can use Docker and the `wp-env` tool to set up a local development environme
 
    **Brand Site (wp-env:child):**
 
-   - Site URL: <http://localhost:8890>
-   - WP Admin URL: <http://localhost:8890/wp-admin/>
-     - WP Admin Username: `admin`
-     - WP Admin Password: `password`
-
-   **Test Environment (wp-env:test):**
-
    - Site URL: <http://localhost:8889>
    - WP Admin URL: <http://localhost:8889/wp-admin/>
      - WP Admin Username: `admin`
      - WP Admin Password: `password`
 
-   Each plugin has its own environment, and they all use these ports: stop one plugin's environment (`pnpm run wp-env stop`) before you start another's.
+   **Test Environment (wp-env:test), one per plugin, with only that plugin:**
+
+   - Site URL: <http://localhost:8891> (OneDesign), <http://localhost:8892> (OneSearch). Each plugin's port is in its `.wp-env.test.json`.
+   - WP Admin URL: the site URL followed by `/wp-admin/`
+     - WP Admin Username: `admin`
+     - WP Admin Password: `password`
+
+   Every site has its own port, so they can all run at the same time. A new plugin's test site takes the next free port from 8891 up.
 
 5. Install the plugin's PHP dependencies using Composer, using either your local Composer installation or wp-env's built-in Composer:
 
@@ -164,10 +189,10 @@ Unless a section says otherwise, the commands in this guide run one plugin's scr
 
 #### Accessing the Local Environment
 
-- `pnpm run wp-env start`: Start the local development environment (governing site on port 8888).
-- `pnpm run wp-env:child start`: Start the local development environment (brand site on port 8890).
-- `pnpm run wp-env:test start`: Start the local test environment (on port 8889).
-- `pnpm run wp-env stop`: Stop the local development environment.
+- `pnpm run wp-env start`: Start the shared development environment (governing site on port 8888).
+- `pnpm run wp-env:child start`: Start the shared brand site (on port 8889).
+- `pnpm run wp-env:test start`: Start the plugin's test environment (on its own port, from 8891 up).
+- `pnpm run wp-env stop`: Stop the shared development environment.
 - `pnpm run wp-env run cli --env-cwd=wp-content/plugins/<plugin> {YOUR_CMD_HERE}`: Run WP-CLI commands in the local environment.
 - `pnpm run wp-env:test run cli --env-cwd=wp-content/plugins/<plugin> {YOUR_CMD_HERE}`: Run Composer/PHP tooling in the tests container.
 
@@ -175,7 +200,7 @@ For more information on using `wp-env`, see the [wp-env documentation](https://d
 
 #### Linting and Formatting
 
-- `pnpm run format`: Formats code using Prettier.
+- `pnpm run format`: Formats code using Prettier. Runs at the repository root.
 - `pnpm run lint:css`: Runs stylelint on the CSS code.
 - `pnpm run lint:css:fix`: Autofixes stylelint issues.
 - `pnpm run lint:js`: Runs ESLint on the JavaScript code.
@@ -194,12 +219,30 @@ For more information on using `wp-env`, see the [wp-env documentation](https://d
 
 ### JavaScript dependencies
 
-The plugins form one [pnpm workspace](https://pnpm.io/workspaces) with one `pnpm-lock.yaml`. Each plugin keeps its own `composer.json` and `composer.lock`.
+The repository uses a PNPM monorepo to manage dependencies across multiple packages and plugins.
 
 [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) holds:
 
 - **`catalog`**: the version of each dependency that both plugins use. A plugin's `package.json` refers to it as `"catalog:"`. Dependencies only one plugin uses, or whose major versions differ between the plugins, keep their version in that plugin's `package.json`.
 - **`overrides`**: they apply to every plugin, since pnpm only reads overrides for the whole workspace. Each one says why it exists.
+
+### Shared tooling
+
+[`packages/config`](../packages/config) (`@onepress/config`) contains the shared tooling configs for reuse.
+
+| Plugin file            | Shared configuration                  | What the plugin adds                                  |
+| ---------------------- | ------------------------------------- | ----------------------------------------------------- |
+| `eslint.config.mjs`    | `@onepress/config/eslint`             | Its text domain.                                      |
+| `stylelint.config.ts`  | `@onepress/config/stylelint`          | Nothing.                                              |
+| `tsconfig.json`        | `@onepress/config/tsconfig/base.json` | Its paths, includes and excludes.                     |
+| `babel.config.js`      | `@onepress/config/babel`              | Nothing.                                              |
+| `webpack.config.ts`    | `@onepress/config/webpack`            | Its entry points.                                     |
+| `vitest.config.mts`    | `@onepress/config/vitest`             | Nothing.                                              |
+| `playwright.config.ts` | `@onepress/config/playwright`         | Nothing: the port comes from its `.wp-env.test.json`. |
+| `.phpcs.xml.dist`      | `packages/config/phpcs/ruleset.xml`   | The files to scan, its prefixes and text domain.      |
+| `phpstan.neon.dist`    | `packages/config/phpstan/base.neon`   | Its paths, stubs and scanned directories.             |
+
+Files use .ts where supported by `@wordpress/scripts`.
 
 ## Code Contributions (Pull Requests)
 
@@ -213,13 +256,13 @@ Pull requests are **squash-merged** into `main`. Use a [Conventional Commits](ht
 
 ### Code Quality / Code Standards
 
-This project uses several tools to ensure code quality and standards are maintained. Each plugin has its own configuration for each of them, in its directory.
+This project uses several tools to ensure code quality and standards are maintained. Prettier runs once for the whole repository. The other tools run per plugin, with the plugin's config file around a shared configuration (see [Shared tooling](#shared-tooling)).
 
 #### ESLint
 
 This project uses [ESLint](https://eslint.org) through `@wordpress/scripts` and `@wordpress/eslint-plugin` for JavaScript linting, following WordPress coding standards and best practices.
 
-Each plugin's ESLint configuration is defined in its `eslint.config.mjs` file.
+The ESLint configuration is defined in [`packages/config/eslint`](../packages/config/eslint/index.ts) and used by each plugin's `eslint.config.mjs`.
 
 You can run ESLint on JavaScript files using:
 
@@ -237,7 +280,7 @@ pnpm run lint:js:fix
 
 This project uses [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer/) to enforce WordPress Coding Standards. We use [rtCamp's coding-standards-d ruleset](https://github.com/rtCamp/coding-standards-d), which is tailored for modern WordPress development.
 
-Each plugin's ruleset is defined in its `.phpcs.xml.dist` file.
+The shared ruleset is [`packages/config/phpcs/ruleset.xml`](../packages/config/phpcs/ruleset.xml) and used by each plugin's `.phpcs.xml.dist`.
 
 You can run the PHP_CodeSniffer checks using the following command:
 
@@ -255,7 +298,7 @@ pnpm run lint:php:fix
 
 This project uses [PHPStan](https://phpstan.org/) to perform static analysis on the PHP code. PHPStan is a PHP Static Analysis Tool that focuses on finding errors in your code without actually running it.
 
-Each plugin's configuration is defined in its `phpstan.neon.dist` file.
+The shared rules are in [`packages/config/phpstan/base.neon`](../packages/config/phpstan/base.neon) and used by each plugin's `phpstan.neon.dist`.
 
 You can run PHPStan using the following command:
 
@@ -267,19 +310,20 @@ pnpm run lint:php:stan
 
 This project uses [wp-prettier](https://www.npmjs.com/package/wp-prettier), a WordPress-specific fork of Prettier for code formatting that is compatible with WordPress Coding Standards.
 
-Each plugin's Prettier configuration is defined in its `.prettierrc.js` file.
+Prettier runs from the repository root. Its configuration is the root [`prettier.config.ts`](../prettier.config.ts), files in [`.prettierignore`](../.prettierignore) and `.gitignore` are skipped.
 
 You can run Prettier to format the code using:
 
 ```bash
 pnpm run format
+pnpm run format:check
 ```
 
 #### Stylelint
 
 This project uses [Stylelint](https://stylelint.io/) through `@wordpress/scripts` for CSS linting, following WordPress coding standards and best practices.
 
-Each plugin's Stylelint configuration is defined in its `stylelint.config.mjs` file.
+The Stylelint configuration is defined in [`packages/config/stylelint`](../packages/config/stylelint/index.ts), which is used by each plugin's `stylelint.config.ts`.
 
 You can run Stylelint on CSS files using:
 
@@ -295,7 +339,7 @@ pnpm run lint:css:fix
 
 #### TypeScript
 
-This project uses [TypeScript](https://www.typescriptlang.org/) for type checking in JavaScript files. Each plugin's configuration is in its `tsconfig.json` file, which extends the base configuration in its `tsconfig.base.json`.
+This project uses [TypeScript](https://www.typescriptlang.org/) for type checking in JavaScript files. Each plugin's configuration is in its `tsconfig.json` file, which extends the shared base configuration in [`packages/config/tsconfig/base.json`](../packages/config/tsconfig/base.json).
 
 You can run the TypeScript compiler to check for type errors using:
 
@@ -307,7 +351,7 @@ pnpm run lint:js:types
 
 This project uses [Lefthook](https://lefthook.dev/) to manage Git hooks. The configuration is defined in the root [`lefthook.yml`](../lefthook.yml) file, and `pnpm install` installs the hooks (run `pnpm run prepare` from the repository root to reinstall them).
 
-Before each commit, lefthook calls [lint-staged](https://github.com/okonet/lint-staged) in every plugin that has staged changes, to run linters on its staged files. Each plugin's lint-staged configuration is defined in its `.lintstagedrc.mjs` file.
+Before each commit, lefthook runs [lint-staged](https://github.com/lint-staged/lint-staged) with the root [`lint-staged.config.ts`](../lint-staged.config.ts).
 
 ### WordPress Playground Previews
 
@@ -337,7 +381,7 @@ You should see the html coverage report in the plugin's `tests/_output/html` dir
 
 ### Vitest (JavaScript Unit Tests)
 
-The plugins use [Vitest](https://vitest.dev/) for JavaScript/TypeScript unit testing, configured via each plugin's `vitest.config.mjs` and run through `wp-scripts test-unit-js`.
+The plugins use [Vitest](https://vitest.dev/) for JavaScript/TypeScript unit testing, using the shared configuration in [`@onepress/config/vitest`](../packages/config/vitest) and used by each plugin's `vitest.config.mts`.
 
 ```bash
 # Run all tests
@@ -352,7 +396,7 @@ pnpm run test:js:coverage
 
 ### Playwright
 
-End-to-end tests using Playwright can be run with the following command:
+End-to-end tests run against the plugin's own test site (`pnpm run wp-env:test start` first). Run them with the following command:
 
 ```bash
 pnpm run test:e2e

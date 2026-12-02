@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "./tsconfig/base.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"composite": false,
+		"incremental": false,
+		// Node.js runs these files as they are, stripping the types: only use syntax it can strip.
+		"erasableSyntaxOnly": true,
+		"allowImportingTsExtensions": true,
+		"types": [ "node" ]
+	},
+	"include": [ "**/*.ts", "**/*.mjs" ],
+	"exclude": [ "node_modules" ]
+}
