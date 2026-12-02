@@ -47,7 +47,8 @@ add_filter( // phpcs:ignore WordPressVIPMinimum.Hooks.RestrictedHooks.http_reque
 add_filter(
 	'pre_http_request',
 	static function ( $preempt, array $args, string $url ) {
-		if ( ! str_contains( $url, '://localhost' ) ) {
+		// Bail if another filter is already providing a response.
+		if ( false !== $preempt ) {
 			return $preempt;
 		}
 

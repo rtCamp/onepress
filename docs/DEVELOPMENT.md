@@ -46,9 +46,7 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
 ```bash
 .
 ├── .github/
-│   ├── workflows/
-│   │   ├── ...
-│   │   └── README.md # Documentation for GitHub workflows.
+│   ├── workflows/     # See "GitHub Workflows".
 │   ├── .codecov.yml   # Codecov configuration for test coverage reporting.
 │   └── dependabot.yml # Dependabot configuration for automated dependency updates.
 │
@@ -412,9 +410,14 @@ pnpm run test:e2e --ui
 
 The workflow files are located in the root [`.github/workflows/`](../.github/workflows) directory:
 
+- [`ci.yml`](../.github/workflows/ci.yml): runs on pull requests to `main` and `release/**`, pushes to `main`, and manual dispatch. It runs actionlint when a workflow changes, the root Prettier check, and `packages/config`'s ESLint and TypeScript checks when it changes. Each plugin's checks run in [`plugin-ci.yml`](../.github/workflows/plugin-ci.yml): PHPCS, PHPStan, ESLint, TypeScript, Stylelint, unit tests, PHPUnit on PHP 8.2–8.5 and E2E tests, each only when the plugin's files of that kind (or the shared files they use) change. Every run builds each plugin's zip. Draft pull requests only build the zips, and a manual run runs every check.
+- [`wp-playground-pr-preview.yml`](../.github/workflows/wp-playground-pr-preview.yml): after `ci.yml` succeeds on a pull request, publishes its zips and adds a "Preview in WordPress Playground" button, with every plugin installed, to the pull request description.
 - [`release.yml`](../.github/workflows/release.yml): releases the plugins. See [Releasing](#releasing).
 - [`pr-title.yml`](../.github/workflows/pr-title.yml): checks that pull request titles follow Conventional Commits.
 - [`pr-cleanup.yml`](../.github/workflows/pr-cleanup.yml): when a pull request is closed, cancels its runs and deletes their artifacts and Playground preview zips.
+- [`copilot-setup-steps.yml`](../.github/workflows/copilot-setup-steps.yml): sets up the environment for the GitHub Copilot cloud agent. Copilot code review reuses it.
+
+Coverage is uploaded to Codecov with one flag per plugin and language (`<plugin>-js`, `<plugin>-php`). See [`.codecov.yml`](../.github/.codecov.yml).
 
 ## Internationalization
 
@@ -470,5 +473,7 @@ Each plugin is released on its own:
 4. Release Please tags the plugin as `<plugin>/v<version>` and creates its GitHub Release, and the same workflow then builds the plugin zip and uploads it to the release. It also replaces the zip on the rolling `stable` release, so `https://github.com/rtCamp/onepress/releases/download/stable/<plugin>.zip` is always the latest released version. The first release creates `stable`.
 
 Releasing one plugin never releases the other.
+
+Set the `RELEASE_PLEASE_TOKEN` repository secret to a token that can write contents, issues and pull requests. Without it, Release Please uses `GITHUB_TOKEN`, and pull requests created with that token don't start CI on their own.
 
 > **Note:** In `readme.txt` the Release Please markers are written as `<!-- x-release-please-start-version: -->` (with a colon). The WordPress.org readme parser stops reading the header at the first line without a colon, so a plain HTML comment would hide `Stable tag`, `Requires PHP` and `License`. With the colon the line is parsed as an unknown header key and ignored, and Release Please still matches the marker text.

@@ -18,15 +18,20 @@ coverage:
         target: 60%
         informational: true
 
-# One flag per plugin, so each plugin's coverage is reported on its own. Uploads must set `flags: <plugin>`.
+# One flag per plugin and language, so each is reported and carried forward on its own.
+# Uploads must set `flags: <plugin>-js` or `flags: <plugin>-php`.
 flag_management:
   default_rules:
-    # preserve old reports when a run only uploads the other plugin's coverage.
+    # preserve old reports when a run only uploads some of the flags.
     carryforward: true
   individual_flags:
-    - name: onedesign
+    - name: onedesign-js
       paths: ['plugins/onedesign/']
-    - name: onesearch
+    - name: onedesign-php
+      paths: ['plugins/onedesign/']
+    - name: onesearch-js
+      paths: ['plugins/onesearch/']
+    - name: onesearch-php
       paths: ['plugins/onesearch/']
 
 ignore:

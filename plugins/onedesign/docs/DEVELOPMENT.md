@@ -15,11 +15,6 @@ This guide only holds what is specific to OneDesign.
 
 ```bash
 .
-├── .github/
-│   └── workflows/
-│       ├── ...
-│       └── README.md # Documentation for GitHub workflows.
-│
 ├── assets/  # Sources that webpack compiles into build/.
 │   └── src/
 │       ├── admin/
@@ -108,7 +103,7 @@ This guide only holds what is specific to OneDesign.
 ├── tests/
 │   │   # Generated results and caches.
 │   ├── _output/
-│   │   ├── debug.log        # WordPress debug log.
+│   │   ├── debug-test.log   # WordPress debug log of the test site.
 │   │   ├── js-coverage/     # Vitest code coverage reports.
 │   │   └── php-coverage.xml # PHPUnit code coverage report (XML).
 │   │   # Playwright end-to-end tests.
