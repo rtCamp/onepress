@@ -18,3 +18,5 @@ jobs:
       pr-number: ${{ github.event.pull_request.number }}
       head-ref: ${{ github.event.pull_request.head.ref }}
       head-repo-id: ${{ github.event.pull_request.head.repo.id }}
+      # Must match `release-tag` in wp-playground-pr-preview.yml.
+      release-tag: pr-previews
