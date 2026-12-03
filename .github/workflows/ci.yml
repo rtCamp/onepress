@@ -155,7 +155,7 @@ jobs:
         run: pnpm run lint:js:types
 
   framework:
-    name: Framework PHPUnit
+    name: lib/framework
     needs: detect
     if: needs.detect.outputs.framework == 'true'
     runs-on: ubuntu-24.04
@@ -182,7 +182,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
           php-version: '8.2'
-          coverage: none
+          coverage: xdebug
 
       - name: Install Composer dependencies
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v4.0.0
@@ -200,10 +200,25 @@ jobs:
         with:
           timeout_minutes: 10
           max_attempts: 3
-          command: cd lib/framework && pnpm run wp-env:test start
+          command: cd lib/framework && pnpm run wp-env:test start --xdebug=coverage
 
       - name: Run PHPUnit tests
         run: pnpm run test:php
+
+      - name: Upload code coverage report
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lib/framework/tests/_output/php-coverage.xml
+          flags: framework-php
+          fail_ci_if_error: false
+
+      - name: Upload HTML coverage report as artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: framework-wp-code-coverage
+          path: lib/framework/tests/_output/html
+          overwrite: true
 
   onedesign:
     name: OneDesign
