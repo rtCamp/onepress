@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/rtCamp/onepress/compare/onedesign/v2.0.0...onedesign/v2.0.1) (2026-12-03)
+
+
+### Changed
+
+* **deps-dev:** bump the composer-dev-minor-patch group across 2 directories with 3 updates ([#1](https://github.com/rtCamp/onepress/issues/1)) ([1f3d900](https://github.com/rtCamp/onepress/commit/1f3d9006153195609009eace8900d555004d609d))
+
 ## [2.0.0](https://github.com/rtCamp/onedesign/compare/v1.1.3...v2.0.0) (2026-11-23)
 
 ### ⚠ BREAKING CHANGES
