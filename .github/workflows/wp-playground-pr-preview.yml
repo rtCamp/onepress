@@ -88,3 +88,5 @@ jobs:
     with:
       blueprint: ${{ needs.blueprint.outputs.blueprint }}
       artifacts-to-keep: '2'
+      # `pr-previews` is an immutable release and its tag can never be reused. Keep in sync with pr-cleanup.yml.
+      release-tag: pr-previews
