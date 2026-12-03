@@ -55,7 +55,7 @@
 	],
 	"require": {
 		"php": "^8.2",
-		"algolia/algoliasearch-client-php": "^4.0",
+		"algolia/algoliasearch-client-php": "^4.55",
 		"woocommerce/action-scheduler": "^4.2"
 	},
 	"require-dev": {
