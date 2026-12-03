@@ -48,8 +48,6 @@ final class SingletonTest extends TestCase {
 		$fixture = SingletonTestDouble::instance();
 
 		$fixture->__clone();
-
-		$this->assertTrue( true );
 	}
 
 	/**
@@ -61,7 +59,5 @@ final class SingletonTest extends TestCase {
 		$fixture = SingletonTestDouble::instance();
 
 		$fixture->__wakeup();
-
-		$this->assertTrue( true );
 	}
 }

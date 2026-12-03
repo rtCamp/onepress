@@ -52,7 +52,10 @@ class EncryptorTest extends TestCase {
 	 */
 	public function test_decrypt_returns_false_on_tampered_ciphertext(): void {
 		$encrypted = Encryptor::encrypt( 'Sensitive data: ' . uniqid( '', true ) );
-		$decoded   = base64_decode( $encrypted, true );
+		$this->assertIsString( $encrypted );
+
+		$decoded = base64_decode( $encrypted, true );
+		$this->assertIsString( $decoded );
 
 		$iv_length   = openssl_cipher_iv_length( 'aes-256-ctr' );
 		$iv          = substr( $decoded, 0, $iv_length );

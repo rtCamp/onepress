@@ -56,6 +56,8 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.nvmrc'
               - 'lib/framework/**'
+              - 'packages/config/phpcs/**'
+              - 'packages/config/phpstan/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -188,6 +190,12 @@ jobs:
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v4.0.0
         with:
           working-directory: lib/framework
+
+      - name: Run PHPCS
+        run: composer run-script lint
+
+      - name: Run PHPStan
+        run: composer run-script phpstan
 
       - name: Install pnpm dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0

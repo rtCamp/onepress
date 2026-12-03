@@ -1,0 +1,12 @@
+# https://phpstan.org/config-reference
+
+includes:
+	- ../../packages/config/phpstan/base.neon
+
+parameters:
+	# The tests extend WP_UnitTestCase, which wp-phpunit declares without a Composer autoloader.
+	scanDirectories:
+		- vendor/wp-phpunit/wp-phpunit/includes/
+	paths:
+		- src/
+		- tests/phpunit/
