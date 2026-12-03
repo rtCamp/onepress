@@ -47,6 +47,7 @@ jobs:
             php:
               - 'plugins/${{ inputs.plugin }}/**/*.php'
               - 'plugins/${{ inputs.plugin }}/composer.*'
+              - 'lib/**'
               - 'tests/_data/**/*.php'
             phpcs:
               - '.github/workflows/plugin-ci.yml'
