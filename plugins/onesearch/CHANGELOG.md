@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.1](https://github.com/rtCamp/onepress/compare/onesearch/v2.0.0...onesearch/v2.0.1) (2026-12-03)
+
+
+### Changed
+
+* **deps-dev:** bump the composer-dev-minor-patch group across 2 directories with 3 updates ([#1](https://github.com/rtCamp/onepress/issues/1)) ([1f3d900](https://github.com/rtCamp/onepress/commit/1f3d9006153195609009eace8900d555004d609d))
+* **deps:** bump algolia/algoliasearch-client-php from 4.50.0 to 4.55.0 in /plugins/onesearch ([#2](https://github.com/rtCamp/onepress/issues/2)) ([54f41a5](https://github.com/rtCamp/onepress/commit/54f41a57afa7655305631eb18fcdb982388f5b99))
+* **deps:** bump algolia/algoliasearch-client-php in /plugins/onesearch ([54f41a5](https://github.com/rtCamp/onepress/commit/54f41a57afa7655305631eb18fcdb982388f5b99))
+
 ## [2.0.0](https://github.com/rtCamp/onesearch/compare/v1.1.2...v2.0.0) (2026-11-24)
 
 ### ⚠ BREAKING CHANGES
