@@ -4,8 +4,71 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "52b6a46dba1ac2ac2b7397536ad6d643",
-    "packages": [],
+    "content-hash": "e845ad22507684e6ad9b954d7be4bcc6",
+    "packages": [
+        {
+            "name": "rtcamp/onepress-framework",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../../lib/framework"
+            },
+            "require": {
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
+                "phpstan/extension-installer": "^1.3",
+                "phpstan/phpstan": "^2.2.9",
+                "phpstan/phpstan-deprecation-rules": "^2.0.5",
+                "phpstan/phpstan-phpunit": "^2.0.18",
+                "rtcamp/coding-standards-d": "^0.1.1",
+                "szepeviktor/phpstan-wordpress": "^2.0.4",
+                "wp-phpunit/wp-phpunit": "^7.1",
+                "yoast/phpunit-polyfills": "^4.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "rtCamp\\OnePress\\Framework\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "rtCamp\\OnePress\\Framework\\Tests\\": "tests/phpunit/"
+                }
+            },
+            "scripts": {
+                "format": [
+                    "phpcbf"
+                ],
+                "lint": [
+                    "phpcs"
+                ],
+                "phpstan": [
+                    "phpstan analyse --memory-limit=1G"
+                ],
+                "test": [
+                    "vendor/bin/phpunit -c phpunit.xml.dist"
+                ]
+            },
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "rtCamp",
+                    "email": "marketing@rtcamp.com",
+                    "homepage": "https://rtcamp.com"
+                }
+            ],
+            "description": "Shared PHP framework for the OnePress plugins.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        }
+    ],
     "packages-dev": [
         {
             "name": "automattic/vipwpcs",
@@ -3146,15 +3209,15 @@
     ],
     "aliases": [],
     "minimum-stability": "alpha",
-    "stability-flags": {},
+    "stability-flags": [],
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.2"
     },
-    "platform-dev": {},
+    "platform-dev": [],
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }

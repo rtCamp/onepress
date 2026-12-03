@@ -4,12 +4,12 @@
  *
  * Registrable classes are those that register hooks (actions/filters) with WordPress.
  *
- * @package OneDesign\Contracts\Interfaces
+ * @package rtCamp\OnePress\Framework\Contracts\Interfaces
  */
 
 declare( strict_types = 1 );
 
-namespace OneDesign\Contracts\Interfaces;
+namespace rtCamp\OnePress\Framework\Contracts\Interfaces;
 
 /**
  * Interface - Registrable

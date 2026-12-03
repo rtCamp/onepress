@@ -2,16 +2,16 @@
 /**
  * Singleton trait unit tests.
  *
- * @package OneDesign\Tests\Integration\Contracts\Traits
+ * @package rtCamp\OnePress\Framework\Tests\Integration\Contracts\Traits
  */
 
 declare( strict_types = 1 );
 
-namespace OneDesign\Tests\Integration\Contracts\Traits;
+namespace rtCamp\OnePress\Framework\Tests\Integration\Contracts\Traits;
 
-use OneDesign\Contracts\Traits\Singleton;
-use OneDesign\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use rtCamp\OnePress\Framework\Contracts\Traits\Singleton;
+use rtCamp\OnePress\Framework\Tests\TestCase;
 
 /**
  * Test double for the singleton trait.
@@ -30,7 +30,7 @@ final class SingletonTestDouble {
 /**
  * Class SingletonTest
  */
-#[CoversClass( \OneDesign\Contracts\Traits\Singleton::class )]
+#[CoversClass( \rtCamp\OnePress\Framework\Contracts\Traits\Singleton::class )]
 final class SingletonTest extends TestCase {
 	/**
 	 * Tests that instance returns the same object.

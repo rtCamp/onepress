@@ -23,6 +23,19 @@
 		"process-timeout": 0,
 		"optimize-autoloader": true
 	},
+	"extra": {
+		"strauss": {
+			"target_directory": "vendor-prefixed",
+			"namespace_prefix": "OneDesign\\Vendor\\",
+			"classmap_prefix": "OneDesign_Vendor_",
+			"constant_prefix": "ONEDESIGN_VENDOR_",
+			"update_call_sites": false,
+			"delete_vendor_packages": true,
+			"packages": [
+				"rtcamp/onepress-framework"
+			]
+		}
+	},
 	"minimum-stability": "alpha",
 	"prefer-stable": true,
 	"autoload": {
@@ -33,12 +46,21 @@
 	},
 	"repositories": [
 		{
+			"type": "path",
+			"url": "../../lib/framework",
+			"options": {
+				"symlink": false,
+				"reference": "none"
+			}
+		},
+		{
 			"type": "vcs",
 			"url": "https://github.com/rtCamp/coding-standards-d.git"
 		}
 	],
 	"require": {
-		"php": "^8.2"
+		"php": "^8.2",
+		"rtcamp/onepress-framework": "^1.0"
 	},
 	"require-dev": {
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.2",
@@ -52,10 +74,25 @@
 		"yoast/phpunit-polyfills": "^4.0"
 	},
 	"scripts": {
+		"clean": "rm -rf vendor vendor-prefixed",
 		"format": "phpcbf",
 		"lint": "phpcs",
 		"phpstan": "phpstan analyse --memory-limit=1G",
 		"test": "vendor/bin/phpunit -c phpunit.xml.dist",
-		"test-multisite": "WP_MULTISITE=1 phpunit --exclude-group=ms-excluded"
+		"test-multisite": "WP_MULTISITE=1 phpunit --exclude-group=ms-excluded",
+		"prefix-namespaces": [
+			"sh -c 'test -d vendor-prefixed || mkdir vendor-prefixed'",
+			"sh -c 'test -s ./tests/_output/strauss.phar || { curl --fail --retry 3 -sSL -o ./tests/_output/strauss.phar.tmp https://github.com/BrianHenryIE/strauss/releases/download/0.31.1/strauss.phar && mv ./tests/_output/strauss.phar.tmp ./tests/_output/strauss.phar; }'",
+			"sh -c 'rm -f vendor-prefixed/autoload.php'",
+			"@php ./tests/_output/strauss.phar",
+			"sh -c 'test -f vendor-prefixed/autoload.php || { echo \"Strauss did not create vendor-prefixed/autoload.php. Delete tests/_output/strauss.phar and run composer install again.\" >&2; exit 1; }'",
+			"@composer dump-autoload"
+		],
+		"post-install-cmd": [
+			"@prefix-namespaces"
+		],
+		"post-update-cmd": [
+			"@prefix-namespaces"
+		]
 	}
 }

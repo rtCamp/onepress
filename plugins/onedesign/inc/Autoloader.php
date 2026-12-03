@@ -35,6 +35,12 @@ final class Autoloader {
 			return self::$is_loaded;
 		}
 
+		// Load prefixed dependencies first (Strauss-generated).
+		$prefixed_autoloader = ONEDESIGN_DIR . 'vendor-prefixed/autoload.php';
+		if ( ! self::require_autoloader( $prefixed_autoloader ) ) {
+			return false;
+		}
+
 		$autoloader      = ONEDESIGN_DIR . 'vendor/autoload.php';
 		self::$is_loaded = self::require_autoloader( $autoloader );
 
@@ -68,7 +74,7 @@ final class Autoloader {
 			add_action(
 				$hook,
 				static function (): void {
-					$error_message = __( 'OneDesign: The Composer autoloader was not found. If you installed the plugin from the GitHub source code, make sure to run `composer install`.', 'onedesign' );
+					$error_message = __( 'OneDesign: The Composer autoloader was not found. If you are running the plugin from the OnePress repository source code, run `composer install` in the plugin directory of a full repository checkout. Otherwise, install the plugin zip from the GitHub releases.', 'onedesign' );
 
 					if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 						error_log( esc_html( $error_message ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- This is a development notice.

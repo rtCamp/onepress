@@ -4,12 +4,12 @@
  *
  * Runtime exceptions are _not_ translated to allow this class to be used whenever needed.
  *
- * @package OneDesign
+ * @package rtCamp\OnePress\Framework
  */
 
 declare( strict_types = 1 );
 
-namespace OneDesign;
+namespace rtCamp\OnePress\Framework;
 
 /**
  * Class - Encryptor

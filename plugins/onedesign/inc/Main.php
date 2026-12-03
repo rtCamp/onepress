@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace OneDesign;
 
-use OneDesign\Contracts\Traits\Singleton;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Traits\Singleton;
 
 /**
  * Class - Main
@@ -21,7 +21,7 @@ final class Main {
 	 * Registrable classes are entrypoints that "hook" into WordPress.
 	 * They should implement the Registrable interface.
 	 *
-	 * @var class-string<\OneDesign\Contracts\Interfaces\Registrable>[]
+	 * @var class-string<\OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable>[]
 	 */
 	private const REGISTRABLE_CLASSES = [
 		Modules\Core\Assets::class,

@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneDesign\Modules\Settings;
 
-use OneDesign\Contracts\Interfaces\Registrable;
-use OneDesign\Encryptor;
 use OneDesign\Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Encryptor;
 
 /**
  * Class - Settings
