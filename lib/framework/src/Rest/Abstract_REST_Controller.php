@@ -3,7 +3,8 @@
  * Base REST controller class.
  *
  * Includes the hook registration and the authentication of requests between a governing site and its brand sites.
- * The plugin's controllers set the REST namespace and the headers that carry the API key and the sender's URL.
+ * The plugin's controllers set the REST namespace and the headers that carry the API key and the sender's URL,
+ * and read the site's connection settings from the plugin's own storage.
  *
  * @package rtCamp\OnePress\Framework\Rest
  */
@@ -13,7 +14,6 @@ declare( strict_types = 1 );
 namespace rtCamp\OnePress\Framework\Rest;
 
 use WP_REST_Controller;
-use rtCamp\OnePress\Framework\Connection\Site_Connection;
 use rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 use rtCamp\OnePress\Framework\Utils;
 
@@ -82,13 +82,11 @@ abstract class Abstract_REST_Controller extends WP_REST_Controller implements Re
 	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
 	 */
 	public function is_brand_request( $request ): bool {
-		$connection = $this->get_site_connection();
-
-		if ( ! $connection->is_governing_site() ) {
+		if ( ! $this->is_governing_site() ) {
 			return false;
 		}
 
-		$shared_sites = $connection->get_shared_sites();
+		$shared_sites = $this->get_shared_sites();
 		$site_url     = $this->get_requesting_site_url( $request );
 
 		return $this->has_api_key( $request, $shared_sites[ $site_url ]['api_key'] ?? '' );
@@ -100,23 +98,43 @@ abstract class Abstract_REST_Controller extends WP_REST_Controller implements Re
 	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
 	 */
 	public function is_governing_request( $request ): bool {
-		$connection = $this->get_site_connection();
-
-		if ( ! $connection->is_consumer_site() ) {
+		if ( ! $this->is_consumer_site() ) {
 			return false;
 		}
 
-		$governing_site_url = $connection->get_parent_site_url();
+		$governing_site_url = $this->get_parent_site_url();
 		$governing_site_url = ! empty( $governing_site_url ) ? Utils::normalize_url( $governing_site_url ) : null;
 
 		return $governing_site_url === $this->get_requesting_site_url( $request )
-			&& $this->has_api_key( $request, $connection->get_api_key() );
+			&& $this->has_api_key( $request, $this->get_api_key() );
 	}
 
 	/**
-	 * Gets the plugin's site connection, whose settings authenticate the requests.
+	 * Whether this site is a governing site.
 	 */
-	abstract protected function get_site_connection(): Site_Connection;
+	abstract protected function is_governing_site(): bool;
+
+	/**
+	 * Whether this site is a brand (consumer) site.
+	 */
+	abstract protected function is_consumer_site(): bool;
+
+	/**
+	 * Gets the brand sites of this governing site, keyed by their normalized URL.
+	 *
+	 * @return array<string,array{api_key: string}>
+	 */
+	abstract protected function get_shared_sites(): array;
+
+	/**
+	 * Gets the URL of the governing site this brand site is connected to.
+	 */
+	abstract protected function get_parent_site_url(): ?string;
+
+	/**
+	 * Gets this site's API key.
+	 */
+	abstract protected function get_api_key(): string;
 
 	/**
 	 * Gets the normalized URL of the site that sent the request, from its site URL header.

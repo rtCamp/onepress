@@ -2,7 +2,8 @@
 /**
  * Base REST controller class.
  *
- * Includes the shared namespace and headers. The hook registration and the request authentication come from the framework.
+ * Includes the shared namespace, the request headers and the connection settings.
+ * The hook registration and the request authentication come from the framework.
  *
  * @package OneDesign\Modules\Rest
  */
@@ -12,7 +13,6 @@ declare( strict_types = 1 );
 namespace OneDesign\Modules\Rest;
 
 use OneDesign\Modules\Settings\Settings;
-use OneDesign\Vendor\rtCamp\OnePress\Framework\Connection\Site_Connection;
 use OneDesign\Vendor\rtCamp\OnePress\Framework\Rest\Abstract_REST_Controller as Framework_Abstract_REST_Controller;
 
 /**
@@ -23,16 +23,6 @@ abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controll
 	 * The namespace for the REST API.
 	 */
 	public const NAMESPACE = 'onedesign/v1';
-
-	/**
-	 * The header that carries the API key of a request between sites.
-	 */
-	public const TOKEN_HEADER = 'X-OneDesign-Token';
-
-	/**
-	 * The header that carries the URL of the site that sent a request between sites.
-	 */
-	public const SITE_URL_HEADER = 'X-OneDesign-Site-URL';
 
 	/**
 	 * {@inheritDoc}
@@ -46,12 +36,12 @@ abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controll
 	/**
 	 * {@inheritDoc}
 	 */
-	protected string $token_header = self::TOKEN_HEADER;
+	protected string $token_header = 'X-OneDesign-Token';
 
 	/**
 	 * {@inheritDoc}
 	 */
-	protected string $site_url_header = self::SITE_URL_HEADER;
+	protected string $site_url_header = 'X-OneDesign-Site-URL';
 
 	/**
 	 * Gets one of this site's brand sites.
@@ -67,7 +57,35 @@ abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controll
 	/**
 	 * {@inheritDoc}
 	 */
-	protected function get_site_connection(): Site_Connection {
-		return Settings::get_site_connection();
+	protected function is_governing_site(): bool {
+		return Settings::is_governing_site();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function is_consumer_site(): bool {
+		return Settings::is_consumer_site();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_shared_sites(): array {
+		return Settings::get_shared_sites();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_parent_site_url(): ?string {
+		return Settings::get_parent_site_url();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_api_key(): string {
+		return Settings::get_api_key();
 	}
 }

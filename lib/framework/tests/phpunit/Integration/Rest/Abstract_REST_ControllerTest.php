@@ -12,8 +12,8 @@ namespace rtCamp\OnePress\Framework\Tests\Integration\Rest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
-use rtCamp\OnePress\Framework\Connection\Site_Connection;
 use rtCamp\OnePress\Framework\Rest\Abstract_REST_Controller;
+use rtCamp\OnePress\Framework\Tests\Fixtures\Test_REST_Controller;
 use rtCamp\OnePress\Framework\Tests\TestCase;
 
 /**
@@ -22,14 +22,9 @@ use rtCamp\OnePress\Framework\Tests\TestCase;
 #[CoversClass( Abstract_REST_Controller::class )]
 final class Abstract_REST_ControllerTest extends TestCase {
 	/**
-	 * The connection the controller authenticates against.
-	 */
-	private Site_Connection $connection;
-
-	/**
 	 * The controller under test.
 	 */
-	private Abstract_REST_Controller $controller;
+	private Test_REST_Controller $controller;
 
 	/**
 	 * {@inheritDoc}
@@ -37,61 +32,7 @@ final class Abstract_REST_ControllerTest extends TestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		$this->connection = new Site_Connection(
-			site_type_option: 'onepress_test_site_type',
-			api_key_option: 'onepress_test_api_key',
-			parent_site_url_option: 'onepress_test_parent_site_url',
-			shared_sites_option: 'onepress_test_shared_sites',
-			consumer_site_type: 'brand-site',
-			governing_site_type: 'governing-site'
-		);
-
-		$this->controller = new class( $this->connection ) extends Abstract_REST_Controller {
-			/**
-			 * The connection to authenticate against.
-			 */
-			private Site_Connection $connection;
-
-			/**
-			 * {@inheritDoc}
-			 *
-			 * @var string
-			 */
-			protected $namespace = 'test-plugin/v1';
-
-			/**
-			 * {@inheritDoc}
-			 */
-			protected string $token_header = 'X-Test-Token';
-
-			/**
-			 * {@inheritDoc}
-			 */
-			protected string $site_url_header = 'X-Test-Site-URL';
-
-			/**
-			 * Constructor.
-			 *
-			 * @param \rtCamp\OnePress\Framework\Connection\Site_Connection $connection The connection to authenticate against.
-			 */
-			public function __construct( Site_Connection $connection ) {
-				$this->connection = $connection;
-			}
-
-			/**
-			 * {@inheritDoc}
-			 */
-			public function register_routes(): void {
-				// The tests call the authentication methods directly.
-			}
-
-			/**
-			 * {@inheritDoc}
-			 */
-			protected function get_site_connection(): Site_Connection {
-				return $this->connection;
-			}
-		};
+		$this->controller = new Test_REST_Controller();
 	}
 
 	/**
@@ -120,19 +61,14 @@ final class Abstract_REST_ControllerTest extends TestCase {
 	 * A governing site accepts a request from one of its brand sites, signed with that brand's key.
 	 */
 	public function test_is_brand_request(): void {
-		$this->connection->set_shared_sites(
-			[
-				[
-					'url'     => 'https://brand.example',
-					'api_key' => 'brand-key',
-				],
-			]
-		);
+		$this->controller->shared_sites = [
+			'https://brand.example/' => [ 'api_key' => 'brand-key' ],
+		];
 
 		// Not a governing site yet.
 		$this->assertFalse( $this->controller->is_brand_request( self::request( 'brand-key', 'https://brand.example' ) ) );
 
-		update_option( 'onepress_test_site_type', 'governing-site' );
+		$this->controller->site_type = 'governing-site';
 
 		$this->assertTrue( $this->controller->is_brand_request( self::request( 'brand-key', 'https://brand.example' ) ) );
 		$this->assertTrue( $this->controller->is_brand_request( self::request( 'brand-key', 'https://brand.example/' ) ) );
@@ -146,13 +82,13 @@ final class Abstract_REST_ControllerTest extends TestCase {
 	 * A brand site accepts a request from its governing site, signed with the brand site's own key.
 	 */
 	public function test_is_governing_request(): void {
-		$api_key = $this->connection->get_api_key();
-		$this->connection->set_parent_site_url( 'https://governing.example/' );
+		$api_key                           = $this->controller->api_key;
+		$this->controller->parent_site_url = 'https://governing.example/';
 
 		// Not a brand site yet.
 		$this->assertFalse( $this->controller->is_governing_request( self::request( $api_key, 'https://governing.example' ) ) );
 
-		update_option( 'onepress_test_site_type', 'brand-site' );
+		$this->controller->site_type = 'brand-site';
 
 		$this->assertTrue( $this->controller->is_governing_request( self::request( $api_key, 'https://governing.example' ) ) );
 		$this->assertFalse( $this->controller->is_governing_request( self::request( 'wrong-key', 'https://governing.example' ) ) );
@@ -165,9 +101,9 @@ final class Abstract_REST_ControllerTest extends TestCase {
 	 * Only the plugin's own headers count.
 	 */
 	public function test_ignores_other_plugins_headers(): void {
-		$api_key = $this->connection->get_api_key();
-		$this->connection->set_parent_site_url( 'https://governing.example' );
-		update_option( 'onepress_test_site_type', 'brand-site' );
+		$api_key                           = $this->controller->api_key;
+		$this->controller->parent_site_url = 'https://governing.example';
+		$this->controller->site_type       = 'brand-site';
 
 		$request = new \WP_REST_Request( 'POST', '/test-plugin/v1/route' );
 		$request->set_header( 'X-Other-Token', $api_key );
