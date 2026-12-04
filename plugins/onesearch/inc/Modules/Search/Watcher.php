@@ -9,10 +9,10 @@ declare(strict_types = 1);
 
 namespace OneSearch\Modules\Search;
 
-use OneSearch\Contracts\Interfaces\Registrable;
 use OneSearch\Modules\Search\Jobs\Index_Site_Job;
 use OneSearch\Modules\Search\Jobs\Jobs;
 use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Watcher

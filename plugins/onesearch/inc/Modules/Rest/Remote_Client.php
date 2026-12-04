@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneSearch\Modules\Rest;
 
-use OneSearch\Encryptor;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
 
 /**
  * Class - Remote_Client

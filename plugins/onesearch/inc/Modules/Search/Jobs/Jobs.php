@@ -9,8 +9,8 @@ declare(strict_types = 1);
 
 namespace OneSearch\Modules\Search\Jobs;
 
-use OneSearch\Contracts\Interfaces\Registrable;
 use OneSearch\Jobs\Job_Registry;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Jobs
