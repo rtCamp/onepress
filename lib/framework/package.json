@@ -1,6 +1,6 @@
 {
 	"name": "@onepress/framework",
-	"version": "1.0.0",
+	"version": "0.1.0",
 	"private": true,
 	"description": "Shared PHP framework for the OnePress plugins. Consumed through Composer; this manifest exposes its scripts to the pnpm workspace.",
 	"license": "GPL-2.0-or-later",

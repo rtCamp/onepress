@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e845ad22507684e6ad9b954d7be4bcc6",
+    "content-hash": "d57ccfcb1fae14c2a33b75d54c927f43",
     "packages": [
         {
             "name": "rtcamp/onepress-framework",
-            "version": "1.0.0",
+            "version": "0.1.0",
             "dist": {
                 "type": "path",
                 "url": "../../lib/framework"

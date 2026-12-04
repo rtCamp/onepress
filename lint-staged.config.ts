@@ -17,7 +17,7 @@ import path from 'node:path';
 const root = import.meta.dirname;
 
 /**
- * Groups files by the workspace directory they belong to, such as `plugins/onesearch`. Root files are left out.
+ * Groups files by the workspace directory they belong to, such as `plugins/onesearch` or `lib/framework`. Root files are left out.
  *
  * @param files Absolute paths of staged files.
  */
@@ -25,7 +25,7 @@ const byWorkspace = ( files: readonly string[] ): [ string, string[] ][] => {
 	const groups = new Map< string, string[] >();
 
 	for ( const file of files ) {
-		const workspace = /^((?:packages|plugins)\/[^/]+)\//.exec(
+		const workspace = /^((?:lib|packages|plugins)\/[^/]+)\//.exec(
 			path.relative( root, file )
 		)?.[ 1 ];
 
@@ -80,7 +80,7 @@ const config: Configuration = {
 					// phpcbf 3.x exits 1 when it fixed everything.
 					`sh -c 'cd ${ workspace } && ./vendor/bin/phpcbf "$@" || [ $? -eq 1 ]' -- ${ quote( workspaceFiles ) }`
 			),
-			// PHP outside the plugins (the wp-env helper in tests/_data) gets the shared rules only. The root has no
+			// PHP outside the workspaces (the wp-env helper in tests/_data) gets the shared rules only. The root has no
 			// Composer dependencies of its own, so this borrows OneSearch's PHPCS and its installed rtCamp standard.
 			...( rootFiles.length
 				? [

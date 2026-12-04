@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "54681d49b8d3cd51fe5615fc58387643",
+    "content-hash": "e762a977b1fc6b88b91b6962f229cc61",
     "packages": [
         {
             "name": "algolia/algoliasearch-client-php",
@@ -407,7 +407,7 @@
         },
         {
             "name": "rtcamp/onepress-framework",
-            "version": "1.0.0",
+            "version": "0.1.0",
             "dist": {
                 "type": "path",
                 "url": "../../lib/framework"

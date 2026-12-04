@@ -65,7 +65,7 @@
 	"require": {
 		"php": "^8.2",
 		"algolia/algoliasearch-client-php": "^4.55",
-		"rtcamp/onepress-framework": "^1.0",
+		"rtcamp/onepress-framework": "^0.1",
 		"woocommerce/action-scheduler": "^4.2"
 	},
 	"require-dev": {
