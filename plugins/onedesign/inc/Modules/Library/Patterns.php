@@ -9,8 +9,8 @@ declare(strict_types = 1);
 
 namespace OneDesign\Modules\Library;
 
-use OneDesign\Contracts\Interfaces\Registrable;
 use OneDesign\Modules\Settings\Settings;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Patterns

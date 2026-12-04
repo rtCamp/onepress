@@ -2,12 +2,12 @@
 /**
  * Singleton trait.
  *
- * @package OneSearch\Contracts\Traits
+ * @package rtCamp\OnePress\Framework\Contracts\Traits
  */
 
-declare(strict_types = 1);
+declare( strict_types = 1 );
 
-namespace OneSearch\Contracts\Traits;
+namespace rtCamp\OnePress\Framework\Contracts\Traits;
 
 /**
  * Singleton trait.
@@ -47,8 +47,7 @@ trait Singleton {
 		_doing_it_wrong(
 			__FUNCTION__,
 			sprintf(
-				// translators: %s: Class name.
-				esc_html__( 'The %s class should not be cloned.', 'onesearch' ),
+				'The %s class should not be cloned.',
 				esc_html( static::class ),
 			),
 			'0.0.1'
@@ -62,8 +61,7 @@ trait Singleton {
 		_doing_it_wrong(
 			__FUNCTION__,
 			sprintf(
-				// translators: %s: Class name.
-				esc_html__( 'De-serializing instances of %s is not allowed.', 'onesearch' ),
+				'De-serializing instances of %s is not allowed.',
 				esc_html( static::class ),
 			),
 			'0.0.1'

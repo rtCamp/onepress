@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneSearch\Modules\Settings;
 
-use OneSearch\Contracts\Interfaces\Registrable;
-use OneSearch\Encryptor;
 use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
 
 /**
  * Class - Settings

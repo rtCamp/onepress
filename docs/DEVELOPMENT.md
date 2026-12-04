@@ -417,7 +417,7 @@ The workflow files are located in the root [`.github/workflows/`](../.github/wor
 - [`pr-cleanup.yml`](../.github/workflows/pr-cleanup.yml): when a pull request is closed, cancels its runs and deletes their artifacts and Playground preview zips.
 - [`copilot-setup-steps.yml`](../.github/workflows/copilot-setup-steps.yml): sets up the environment for the GitHub Copilot cloud agent. Copilot code review reuses it.
 
-Coverage is uploaded to Codecov with one flag per plugin and language (`<plugin>-js`, `<plugin>-php`). See [`.codecov.yml`](../.github/.codecov.yml).
+Coverage is uploaded to Codecov with one flag per plugin and language (`<plugin>-js`, `<plugin>-php`), plus `framework-php` for [`lib/framework`](../lib/framework). See [`.codecov.yml`](../.github/.codecov.yml).
 
 ## Internationalization
 

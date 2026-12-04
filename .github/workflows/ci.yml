@@ -29,6 +29,7 @@ jobs:
     outputs:
       actionlint: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.actionlint }}
       config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.config }}
+      framework: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.framework }}
 
     steps:
       - name: Checkout repository
@@ -49,6 +50,15 @@ jobs:
               - '.nvmrc'
               - 'package.json'
               - 'packages/config/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+            framework:
+              - '.github/workflows/ci.yml'
+              - '.nvmrc'
+              - 'lib/framework/**'
+              - 'packages/config/phpcs/**'
+              - 'packages/config/phpstan/**'
+              - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
 
@@ -145,6 +155,78 @@ jobs:
       - name: Run TypeScript check
         if: ${{ !cancelled() && steps.pnpm-install.outcome == 'success' }}
         run: pnpm run lint:js:types
+
+  framework:
+    name: lib/framework
+    needs: detect
+    if: needs.detect.outputs.framework == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: lib/framework
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
+          persist-credentials: false
+
+      - name: Configure environment variables
+        run: |
+          echo "PHP_FPM_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "PHP_FPM_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.2'
+          coverage: xdebug
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v4.0.0
+        with:
+          working-directory: lib/framework
+
+      - name: Run PHPCS
+        run: composer run-script lint
+
+      - name: Run PHPStan
+        run: composer run-script phpstan
+
+      - name: Install pnpm dependencies
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+
+      - name: Start the Docker testing environment
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          command: cd lib/framework && pnpm run wp-env:test start --xdebug=coverage
+
+      - name: Run PHPUnit tests
+        run: pnpm run test:php
+
+      - name: Upload code coverage report
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lib/framework/tests/_output/php-coverage.xml
+          flags: framework-php
+          fail_ci_if_error: false
+
+      - name: Upload HTML coverage report as artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: framework-wp-code-coverage
+          path: lib/framework/tests/_output/html
+          overwrite: true
 
   onedesign:
     name: OneDesign

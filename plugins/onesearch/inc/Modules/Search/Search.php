@@ -9,11 +9,11 @@ declare(strict_types = 1);
 
 namespace OneSearch\Modules\Search;
 
-use OneSearch\Contracts\Interfaces\Registrable;
 use OneSearch\Modules\Rest\Remote_Client;
 use OneSearch\Modules\Search\Settings as Search_Settings;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Search

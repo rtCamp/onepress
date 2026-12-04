@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneSearch\Tests\Integration\Modules\Settings;
 
-use OneSearch\Encryptor;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Tests\TestCase;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /** Class SettingsTest */

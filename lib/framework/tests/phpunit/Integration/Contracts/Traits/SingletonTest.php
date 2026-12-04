@@ -2,16 +2,16 @@
 /**
  * Singleton trait unit tests.
  *
- * @package OneSearch\Tests\Integration\Contracts\Traits
+ * @package rtCamp\OnePress\Framework\Tests\Integration\Contracts\Traits
  */
 
 declare( strict_types = 1 );
 
-namespace OneSearch\Tests\Integration\Contracts\Traits;
+namespace rtCamp\OnePress\Framework\Tests\Integration\Contracts\Traits;
 
-use OneSearch\Contracts\Traits\Singleton;
-use OneSearch\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use rtCamp\OnePress\Framework\Contracts\Traits\Singleton;
+use rtCamp\OnePress\Framework\Tests\TestCase;
 
 /**
  * Test double for the singleton trait.
@@ -30,7 +30,7 @@ final class SingletonTestDouble {
 /**
  * Class SingletonTest
  */
-#[CoversClass( \OneSearch\Contracts\Traits\Singleton::class )]
+#[CoversClass( \rtCamp\OnePress\Framework\Contracts\Traits\Singleton::class )]
 final class SingletonTest extends TestCase {
 	/**
 	 * Tests that instance returns the same object.
@@ -48,8 +48,6 @@ final class SingletonTest extends TestCase {
 		$fixture = SingletonTestDouble::instance();
 
 		$fixture->__clone();
-
-		$this->assertTrue( true );
 	}
 
 	/**
@@ -61,7 +59,5 @@ final class SingletonTest extends TestCase {
 		$fixture = SingletonTestDouble::instance();
 
 		$fixture->__wakeup();
-
-		$this->assertTrue( true );
 	}
 }

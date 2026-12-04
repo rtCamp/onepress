@@ -17,6 +17,7 @@
 	},
 	"mappings": {
 		"wp-content/_output": "./tests/_output",
+		"wp-content/lib": "./lib",
 		"wp-content/packages": "./packages",
 		"wp-content/tests/_data": "./tests/_data"
 	}

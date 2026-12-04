@@ -2,22 +2,22 @@
 /**
  * Encryptor unit tests.
  *
- * @package OneDesign\Tests\Integration
+ * @package rtCamp\OnePress\Framework\Tests\Integration
  */
 
 declare( strict_types = 1 );
 
-namespace OneDesign\Tests\Integration;
+namespace rtCamp\OnePress\Framework\Tests\Integration;
 
-use OneDesign\Encryptor;
-use OneDesign\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use rtCamp\OnePress\Framework\Encryptor;
+use rtCamp\OnePress\Framework\Tests\TestCase;
 
 /**
  * Class EncryptorTest
  */
-#[CoversClass( \OneDesign\Encryptor::class )]
+#[CoversClass( \rtCamp\OnePress\Framework\Encryptor::class )]
 class EncryptorTest extends TestCase {
 	/**
 	 * Test encrypt/decrypt roundtrip with various inputs.
@@ -52,7 +52,10 @@ class EncryptorTest extends TestCase {
 	 */
 	public function test_decrypt_returns_false_on_tampered_ciphertext(): void {
 		$encrypted = Encryptor::encrypt( 'Sensitive data: ' . uniqid( '', true ) );
-		$decoded   = base64_decode( $encrypted, true );
+		$this->assertIsString( $encrypted );
+
+		$decoded = base64_decode( $encrypted, true );
+		$this->assertIsString( $decoded );
 
 		$iv_length   = openssl_cipher_iv_length( 'aes-256-ctr' );
 		$iv          = substr( $decoded, 0, $iv_length );
@@ -74,7 +77,7 @@ class EncryptorTest extends TestCase {
 			'random string' => [ 'Sensitive data: ' . uniqid( '', true ) ],
 			'unicode'       => [ 'こんにちは 👋 Привет مرحبا café' ],
 			'empty string'  => [ '' ],
-			'long string'   => [ str_repeat( 'OneDesign long string 12345 ', 500 ) ],
+			'long string'   => [ str_repeat( 'OnePress long string 12345 ', 500 ) ],
 		];
 	}
 

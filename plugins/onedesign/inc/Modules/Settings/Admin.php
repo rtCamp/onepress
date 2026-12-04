@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneDesign\Modules\Settings;
 
-use OneDesign\Contracts\Interfaces\Registrable;
 use OneDesign\Modules\Core\Assets;
 use OneDesign\Modules\Multisite\Utils as MU_Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Admin
