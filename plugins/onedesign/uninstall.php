@@ -19,6 +19,6 @@ if ( ! defined( 'ONEDESIGN_DIR' ) ) {
 
 require_once __DIR__ . '/inc/Autoloader.php';
 
-if ( Autoloader::autoload() ) {
+if ( class_exists( Autoloader::class, false ) && Autoloader::autoload() ) {
 	Modules\Core\Uninstaller::uninstall();
 }

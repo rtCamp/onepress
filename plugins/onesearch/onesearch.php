@@ -64,7 +64,7 @@ constants();
 
 // If autoloader fails, we cannot proceed.
 require_once __DIR__ . '/inc/Autoloader.php';
-if ( ! \OneSearch\Autoloader::autoload() ) {
+if ( ! class_exists( \OneSearch\Autoloader::class, false ) || ! \OneSearch\Autoloader::autoload() ) {
 	return;
 }
 

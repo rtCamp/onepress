@@ -11,16 +11,36 @@ declare(strict_types = 1);
 
 namespace OneSearch;
 
+use OneSearch\Vendor\rtCamp\OnePress\Framework\AutoloaderTrait;
+
+if ( ! trait_exists( AutoloaderTrait::class ) ) {
+	if ( ! is_readable( ONESEARCH_DIR . 'vendor-prefixed/rtcamp/onepress-framework/src/AutoloaderTrait.php' ) ) {
+		foreach ( [ 'admin_notices', 'network_admin_notices' ] as $onesearch_hook ) {
+			add_action(
+				$onesearch_hook,
+				static function (): void {
+					wp_admin_notice(
+						esc_html( __( 'OneSearch: The Composer autoloader was not found. If you installed the plugin from the GitHub source code, make sure to run `composer install`.', 'onesearch' ) ),
+						[
+							'type'    => 'error',
+							'dismiss' => false,
+						]
+					);
+				}
+			);
+		}
+
+		return;
+	}
+
+	require_once ONESEARCH_DIR . 'vendor-prefixed/rtcamp/onepress-framework/src/AutoloaderTrait.php';
+}
+
 /**
  * Class - Autoloader
  */
 final class Autoloader {
-	/**
-	 * Whether the autoloader has been loaded.
-	 *
-	 * @var bool
-	 */
-	protected static bool $is_loaded = false;
+	use AutoloaderTrait;
 
 	/**
 	 * Attempts to autoload the Composer dependencies.
@@ -31,61 +51,21 @@ final class Autoloader {
 			return true;
 		}
 
-		if ( self::$is_loaded ) {
-			return self::$is_loaded;
-		}
-
 		// Load prefixed dependencies first (Strauss-generated).
-		$prefixed_autoloader = ONESEARCH_DIR . 'vendor-prefixed/autoload.php';
-		if ( ! self::require_autoloader( $prefixed_autoloader ) ) {
+		if ( ! self::require_autoloader( ONESEARCH_DIR . 'vendor-prefixed/autoload.php' ) ) {
 			return false;
 		}
 
-		$autoloader      = ONESEARCH_DIR . 'vendor/autoload.php';
-		self::$is_loaded = self::require_autoloader( $autoloader );
-
-		return self::$is_loaded;
+		return self::require_autoloader( ONESEARCH_DIR . 'vendor/autoload.php' );
 	}
 
 	/**
-	 * Attempts to load the autoloader file, if it exists.
+	 * The error message to display when the Composer autoloader is missing.
 	 *
-	 * @param string $autoloader_file The path to the autoloader file.
+	 * Required by AutoloaderTrait, whose `missing_autoloader_notice()` calls it. The fallback notice at the top of this
+	 * file repeats the string, because it runs when this class cannot be declared.
 	 */
-	protected static function require_autoloader( string $autoloader_file ): bool {
-		if ( ! is_readable( $autoloader_file ) ) {
-			self::missing_autoloader_notice();
-			return false;
-		}
-
-		return (bool) require_once $autoloader_file; // phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable -- Autoloader is a Composer file.
-	}
-
-	/**
-	 * Displays a notice if the autoloader is missing.
-	 */
-	protected static function missing_autoloader_notice(): void {
-		$hooks = [
-			'admin_notices',
-			'network_admin_notices',
-		];
-
-		foreach ( $hooks as $hook ) {
-			add_action(
-				$hook,
-				static function (): void {
-					$error_message = __( 'OneSearch: The Composer autoloader was not found. If you are running the plugin from the OnePress repository source code, run `composer install` in the plugin directory of a full repository checkout. Otherwise, install the plugin zip from the GitHub releases.', 'onesearch' );
-
-					if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-						error_log( esc_html( $error_message ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- This is a development notice.
-					}
-
-					wp_admin_notice(
-						$error_message,
-						[ 'type' => 'error' ]
-					);
-				}
-			);
-		}
+	private static function get_autoloader_error_message(): string {
+		return __( 'OneSearch: The Composer autoloader was not found. If you installed the plugin from the GitHub source code, make sure to run `composer install`.', 'onesearch' );
 	}
 }
