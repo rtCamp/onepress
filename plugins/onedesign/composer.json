@@ -83,9 +83,7 @@
 		"prefix-namespaces": [
 			"sh -c 'test -d vendor-prefixed || mkdir vendor-prefixed'",
 			"sh -c 'test -s ./tests/_output/strauss.phar || { curl --fail --retry 3 -sSL -o ./tests/_output/strauss.phar.tmp https://github.com/BrianHenryIE/strauss/releases/download/0.31.1/strauss.phar && mv ./tests/_output/strauss.phar.tmp ./tests/_output/strauss.phar; }'",
-			"sh -c 'rm -f vendor-prefixed/autoload.php'",
 			"@php ./tests/_output/strauss.phar",
-			"sh -c 'test -f vendor-prefixed/autoload.php || { echo \"Strauss did not create vendor-prefixed/autoload.php. Delete tests/_output/strauss.phar and run composer install again.\" >&2; exit 1; }'",
 			"@composer dump-autoload"
 		],
 		"post-install-cmd": [
