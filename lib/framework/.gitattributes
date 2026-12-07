@@ -8,3 +8,5 @@
 /tests export-ignore
 /vendor export-ignore
 /composer.lock export-ignore
+# Untracked, but pnpm creates it because this is a workspace package, and Composer would copy it into the plugins.
+/node_modules export-ignore
