@@ -11,6 +11,7 @@ namespace OneDesign\Modules\Rest;
 
 use OneDesign\Modules\Settings\Settings;
 use OneDesign\Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils as Framework_Utils;
 
 /**
  * Class - Remote_Client
@@ -225,7 +226,7 @@ class Remote_Client {
 					'Accept'               => 'application/json',
 					'Content-Type'         => 'application/json',
 					'X-OneDesign-Token'    => $api_key,
-					'X-OneDesign-Site-URL' => Utils::get_current_site_url(),
+					'X-OneDesign-Site-URL' => Framework_Utils::get_current_site_url(),
 				],
 			]
 		);

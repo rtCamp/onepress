@@ -11,9 +11,9 @@ namespace OneSearch\Modules\Core;
 
 use OneSearch\Modules\Search\Settings as Search_Settings;
 use OneSearch\Modules\Settings\Settings;
-use OneSearch\Utils;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\AssetLoaderTrait;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class Assets

@@ -11,7 +11,7 @@ namespace OneSearch\Modules\Rest;
 
 use OneSearch\Modules\Search\Index_Status;
 use OneSearch\Modules\Settings\Settings;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Response;
 use WP_REST_Server;
 

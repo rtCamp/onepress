@@ -14,6 +14,7 @@ use OneSearch\Modules\Search\Settings as Search_Settings;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Utils;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils as Framework_Utils;
 
 /**
  * Class - Search
@@ -666,7 +667,7 @@ final class Search implements Registrable {
 		if ( ! Settings::is_consumer_site() ) {
 			$all_sites = Search_Settings::get_search_settings();
 
-			$search_config = $all_sites[ Utils::get_current_site_url() ] ?? null;
+			$search_config = $all_sites[ Framework_Utils::get_current_site_url() ] ?? null;
 		} else {
 			$brand_config  = Remote_Client::get_brand_config();
 			$search_config = is_array( $brand_config ) && ! empty( $brand_config['search_settings'] ) ? $brand_config['search_settings'] : null;
@@ -758,7 +759,7 @@ final class Search implements Registrable {
 		}
 
 		// Add Site URL filters.
-		$site_urls            = array_map( [ Utils::class, 'normalize_url' ], $searchable_sites );
+		$site_urls            = array_map( [ Framework_Utils::class, 'normalize_url' ], $searchable_sites );
 		$site_url_filters_str = Indexer::filter_any_of( 'site_url', $site_urls );
 
 		$default_params['filters'] = isset( $default_params['filters'] )
@@ -766,7 +767,7 @@ final class Search implements Registrable {
 			: $site_url_filters_str;
 
 		// Boost the results of this site, when it's one of the searched ones.
-		$current_site_url = Utils::get_current_site_url();
+		$current_site_url = Framework_Utils::get_current_site_url();
 		if ( in_array( $current_site_url, $site_urls, true ) ) {
 			// Unlike `filters`, optional filters match a quoted value literally.
 			$default_params['optionalFilters'] = [ 'site_url:' . $current_site_url ];
@@ -811,7 +812,7 @@ final class Search implements Registrable {
 		// Parent: use local data.
 		if ( Settings::is_governing_site() ) {
 			$search_config  = Search_Settings::get_search_settings();
-			$selected_sites = $search_config[ Utils::get_current_site_url() ] ?? [];
+			$selected_sites = $search_config[ Framework_Utils::get_current_site_url() ] ?? [];
 			return $selected_sites['searchable_sites'] ?? [];
 		}
 
@@ -835,10 +836,10 @@ final class Search implements Registrable {
 		}
 
 		// The query's own cache priming is off (see `cache_results` in `get_algolia_results()`), so load the local hits in one go.
-		$site_url  = Utils::get_current_site_url();
+		$site_url  = Framework_Utils::get_current_site_url();
 		$local_ids = [];
 		foreach ( $records as $record ) {
-			if ( isset( $record['post_id'], $record['site_url'] ) && Utils::normalize_url( $record['site_url'] ) === $site_url ) {
+			if ( isset( $record['post_id'], $record['site_url'] ) && Framework_Utils::normalize_url( $record['site_url'] ) === $site_url ) {
 				$local_ids[] = (int) $record['post_id'];
 			}
 		}
@@ -871,13 +872,13 @@ final class Search implements Registrable {
 	 * @return PostRecord[]
 	 */
 	private function get_all_chunks_for_records( array $records ): array {
-		$site_url      = Utils::get_current_site_url();
+		$site_url      = Framework_Utils::get_current_site_url();
 		$site_post_ids = [];
 
 		foreach ( $records as $record ) {
 			if (
 				isset( $record['site_url'], $record['site_post_id'] )
-				&& Utils::normalize_url( $record['site_url'] ) !== $site_url
+				&& Framework_Utils::normalize_url( $record['site_url'] ) !== $site_url
 				&& (int) ( $record['total_chunks'] ?? 0 ) > 1
 			) {
 				$site_post_ids[] = $record['site_post_id'];
@@ -917,10 +918,10 @@ final class Search implements Registrable {
 			return null;
 		}
 
-		$site_url = isset( $record['site_url'] ) ? Utils::normalize_url( $record['site_url'] ) : '';
+		$site_url = isset( $record['site_url'] ) ? Framework_Utils::normalize_url( $record['site_url'] ) : '';
 
 		// If sites are local, use the local post.
-		if ( Utils::get_current_site_url() === $site_url ) {
+		if ( Framework_Utils::get_current_site_url() === $site_url ) {
 			$post = get_post( (int) $record['post_id'] );
 
 			if ( ! $post instanceof \WP_Post ) {

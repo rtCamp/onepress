@@ -11,16 +11,23 @@ declare(strict_types = 1);
 
 namespace OneDesign;
 
-use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils as Framework_Utils;
-
 /**
  * Class - Utils
  *
- * `normalize_url()`, `get_current_site_url()` and `log()` come from the framework.
+ * Shared utilities, such as `normalize_url()`, live in the framework's `Utils`.
  */
-final class Utils extends Framework_Utils {
+final class Utils {
 	/**
-	 * {@inheritDoc}
+	 * Logs a message to the PHP error log when debugging is enabled.
+	 *
+	 * @param string $message The message to log. Will be prefixed with the plugin name.
 	 */
-	protected const LOG_PREFIX = 'OneDesign';
+	public static function log( string $message ): void {
+		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only logging.
+		error_log( 'OneDesign: ' . $message );
+	}
 }

@@ -15,8 +15,8 @@ use OneSearch\Modules\Search\Search;
 use OneSearch\Modules\Search\Settings as Search_Settings;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Tests\TestCase;
-use OneSearch\Utils;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 

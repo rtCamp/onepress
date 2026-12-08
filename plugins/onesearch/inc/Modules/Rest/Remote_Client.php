@@ -12,6 +12,7 @@ namespace OneSearch\Modules\Rest;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Utils;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils as Framework_Utils;
 
 /**
  * Class - Remote_Client
@@ -476,7 +477,7 @@ class Remote_Client {
 					'Accept'               => 'application/json',
 					'Content-Type'         => 'application/json',
 					'X-OneSearch-Token'    => $api_key,
-					'X-OneSearch-Site-URL' => Utils::get_current_site_url(),
+					'X-OneSearch-Site-URL' => Framework_Utils::get_current_site_url(),
 				],
 			]
 		);

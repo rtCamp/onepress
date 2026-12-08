@@ -11,7 +11,7 @@ namespace OneSearch\Modules\Search\Jobs;
 
 use OneSearch\Jobs\Abstract_Job;
 use OneSearch\Modules\Search\Indexer;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Delete_Site_Records_Job

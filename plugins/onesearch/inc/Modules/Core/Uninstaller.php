@@ -13,7 +13,7 @@ use OneSearch\Jobs\Queue;
 use OneSearch\Modules\Rest\Remote_Client;
 use OneSearch\Modules\Search\Indexer;
 use OneSearch\Modules\Settings\Settings;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Uninstaller

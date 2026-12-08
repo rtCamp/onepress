@@ -11,7 +11,7 @@ namespace OneDesign\Modules\Multisite;
 
 use OneDesign\Modules\Settings\Admin as Settings_Admin;
 use OneDesign\Modules\Settings\Settings as AdminSettings;
-use OneDesign\Utils as Plugin_Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils as Framework_Utils;
 
 /**
  * Class Utils
@@ -51,7 +51,7 @@ final class Utils {
 			$sites_info[] = [
 				'id'                => (string) $site_id,
 				'name'              => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
-				'url'               => Plugin_Utils::get_current_site_url(),
+				'url'               => Framework_Utils::get_current_site_url(),
 				'siteType'          => (string) AdminSettings::get_site_type(),
 				'canAddAsBrandSite' => self::can_add_as_brand_site(),
 				'manageUrl'         => admin_url( 'admin.php?page=' . Settings_Admin::SCREEN_ID ),
@@ -97,7 +97,7 @@ final class Utils {
 	public static function add_brand_site( int $governing_site_id, int $site_id ): void {
 		switch_to_blog( $governing_site_id ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Only site options are read/written while switched.
 
-		$governing_site_url = Plugin_Utils::get_current_site_url();
+		$governing_site_url = Framework_Utils::get_current_site_url();
 
 		switch_to_blog( $site_id ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Only site options are read/written while switched.
 
@@ -108,7 +108,7 @@ final class Utils {
 		$brand_site = [
 			'id'      => (string) $site_id,
 			'name'    => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
-			'url'     => Plugin_Utils::get_current_site_url(),
+			'url'     => Framework_Utils::get_current_site_url(),
 			'logo'    => (string) wp_get_attachment_url( $logo_id ),
 			'logo_id' => 0,
 			'api_key' => AdminSettings::get_api_key(),
@@ -130,10 +130,10 @@ final class Utils {
 	 */
 	public static function is_network_site_url( string $url ): bool {
 		$network_site_urls = array_map(
-			static fn ( \WP_Site $site ): string => Plugin_Utils::normalize_url( (string) $site->home ),
+			static fn ( \WP_Site $site ): string => Framework_Utils::normalize_url( (string) $site->home ),
 			is_multisite() ? get_sites( [ 'number' => 0 ] ) : []
 		);
 
-		return in_array( Plugin_Utils::normalize_url( $url ), $network_site_urls, true );
+		return in_array( Framework_Utils::normalize_url( $url ), $network_site_urls, true );
 	}
 }

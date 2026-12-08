@@ -13,9 +13,9 @@ use OneSearch\Modules\Rest\Remote_Client;
 use OneSearch\Modules\Search\Jobs\Delete_Site_Records_Job;
 use OneSearch\Modules\Search\Jobs\Jobs;
 use OneSearch\Modules\Settings\Settings as Admin_Settings;
-use OneSearch\Utils;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Settings

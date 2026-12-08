@@ -12,7 +12,7 @@ namespace OneDesign\Tests\Integration\Modules\Rest;
 use OneDesign\Modules\Rest\Remote_Client;
 use OneDesign\Modules\Settings\Settings;
 use OneDesign\Tests\TestCase;
-use OneDesign\Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**

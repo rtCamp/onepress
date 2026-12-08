@@ -11,8 +11,8 @@ namespace OneSearch\Modules\Search;
 
 use OneSearch\Modules\Search\Jobs\Index_Site_Job;
 use OneSearch\Modules\Search\Jobs\Jobs;
-use OneSearch\Utils;
 use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Watcher
