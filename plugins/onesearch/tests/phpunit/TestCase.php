@@ -13,7 +13,7 @@ use OneSearch\Modules\Rest\Remote_Client;
 use OneSearch\Modules\Search\Jobs\Jobs;
 use OneSearch\Modules\Search\Settings as Search_Settings;
 use OneSearch\Modules\Settings\Settings;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_UnitTestCase;
 
 /**

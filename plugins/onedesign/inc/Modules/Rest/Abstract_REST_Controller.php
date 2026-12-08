@@ -11,9 +11,9 @@ declare( strict_types = 1 );
 
 namespace OneDesign\Modules\Rest;
 
-use OneDesign\Contracts\Interfaces\Registrable;
 use OneDesign\Modules\Settings\Settings;
-use OneDesign\Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Controller;
 
 /**

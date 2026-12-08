@@ -13,26 +13,10 @@ namespace OneSearch;
 
 /**
  * Class - Utils
+ *
+ * Shared utilities, such as `normalize_url()`, live in the framework's `Utils`.
  */
 final class Utils {
-	/**
-	 * Normalize a URL by trimming whitespace and ensuring it ends with a trailing slash.
-	 *
-	 * @param string $url The URL to normalize.
-	 */
-	public static function normalize_url( string $url ): string {
-		return (string) trailingslashit( trim( $url ) );
-	}
-
-	/**
-	 * Gets the normalized URL that identifies the current site across the network.
-	 *
-	 * Uses `get_option( 'home' )` since `get_home_url()` changes the scheme per the current request.
-	 */
-	public static function get_current_site_url(): string {
-		return self::normalize_url( (string) get_option( 'home' ) );
-	}
-
 	/**
 	 * Logs a message to the PHP error log when debugging is enabled.
 	 *

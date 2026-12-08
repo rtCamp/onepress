@@ -9,14 +9,14 @@ declare(strict_types = 1);
 
 namespace OneSearch\Tests\Integration\Modules\Search;
 
-use OneSearch\Encryptor;
 use OneSearch\Modules\Rest\Remote_Client;
 use OneSearch\Modules\Search\Indexer;
 use OneSearch\Modules\Search\Search;
 use OneSearch\Modules\Search\Settings as Search_Settings;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Tests\TestCase;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 

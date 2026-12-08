@@ -1,0 +1,10 @@
+# Keep non-production files out of the plugins' distributable zips.
+/.* export-ignore
+/CHANGELOG.md export-ignore
+/package.json export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/tests export-ignore
+/vendor export-ignore
+/composer.lock export-ignore
+/node_modules export-ignore

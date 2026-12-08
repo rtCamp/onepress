@@ -32,7 +32,8 @@
 			"update_call_sites": false,
 			"delete_vendor_packages": true,
 			"packages": [
-				"algolia/algoliasearch-client-php"
+				"algolia/algoliasearch-client-php",
+				"rtcamp/onepress-framework"
 			]
 		}
 	},
@@ -49,6 +50,14 @@
 	},
 	"repositories": [
 		{
+			"type": "path",
+			"url": "../../lib/framework",
+			"options": {
+				"symlink": false,
+				"reference": "none"
+			}
+		},
+		{
 			"type": "vcs",
 			"url": "https://github.com/rtCamp/coding-standards-d.git"
 		}
@@ -56,6 +65,7 @@
 	"require": {
 		"php": "^8.2",
 		"algolia/algoliasearch-client-php": "^4.55",
+		"rtcamp/onepress-framework": "^0.1",
 		"woocommerce/action-scheduler": "^4.2"
 	},
 	"require-dev": {

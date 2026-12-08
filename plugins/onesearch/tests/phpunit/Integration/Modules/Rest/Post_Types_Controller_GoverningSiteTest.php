@@ -13,7 +13,7 @@ use OneSearch\Modules\Rest\Abstract_REST_Controller;
 use OneSearch\Modules\Rest\Post_Types_Controller;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Tests\TestCase;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use WP_REST_Request;
 

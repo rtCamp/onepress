@@ -12,7 +12,6 @@ namespace OneDesign\Tests\Integration;
 use OneDesign\Tests\TestCase;
 use OneDesign\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Class UtilsTest
@@ -20,52 +19,27 @@ use PHPUnit\Framework\Attributes\DataProvider;
 #[CoversClass( \OneDesign\Utils::class )]
 final class UtilsTest extends TestCase {
 	/**
-	 * Ensures provider cases normalize as expected.
-	 *
-	 * @param string $input    Raw input URL.
-	 * @param string $expected Expected normalized URL.
+	 * Log lines are prefixed with the plugin's name.
 	 */
-	#[DataProvider( 'normalize_url_provider' )]
-	public function test_normalize_url_with_data_provider( string $input, string $expected ): void {
-		$this->assertSame( $expected, Utils::normalize_url( $input ) );
-	}
+	public function test_log_writes_the_message_with_the_plugin_prefix(): void {
+		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+			$this->markTestSkipped( 'Utils::log() only writes when WP_DEBUG is enabled.' );
+		}
 
-	/**
-	 * Provides URL normalization cases.
-	 *
-	 * @return array<string, array{0:string, 1:string}>
-	 */
-	public static function normalize_url_provider(): array {
-		return [
-			'adds trailing slash'  => [
-				'https://example.com',
-				'https://example.com/',
-			],
-			'trims whitespace'     => [
-				"\thttps://example.com/path \n",
-				'https://example.com/path/',
-			],
-			'keeps trailing slash' => [
-				'https://example.com/path/',
-				'https://example.com/path/',
-			],
-			'query string'         => [
-				'https://example.com?foo=bar',
-				'https://example.com?foo=bar/',
-			],
-			'empty string'         => [
-				'',
-				'/',
-			],
-		];
-	}
+		$log_file           = (string) tempnam( sys_get_temp_dir(), 'onedesign-log-' );
+		$previous_error_log = (string) ini_get( 'error_log' );
 
-	/**
-	 * The current site is identified by the normalized home URL.
-	 */
-	public function test_get_current_site_url_returns_the_normalized_home_url(): void {
-		add_filter( 'pre_option_home', static fn (): string => 'http://example.org/blog' );
+		// phpcs:disable WordPress.PHP.IniSet.Risky, WordPress.WP.AlternativeFunctions, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_unlink, WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- Captures the log in a temporary file.
+		ini_set( 'error_log', $log_file );
+		try {
+			Utils::log( 'test message' );
+			$contents = (string) file_get_contents( $log_file );
+		} finally {
+			ini_set( 'error_log', $previous_error_log );
+			unlink( $log_file );
+		}
+		// phpcs:enable
 
-		$this->assertSame( 'http://example.org/blog/', Utils::get_current_site_url() );
+		$this->assertStringContainsString( 'OneDesign: test message', $contents );
 	}
 }

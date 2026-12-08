@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneSearch\Modules\Search;
 
-use OneSearch\Contracts\Interfaces\Registrable;
 use OneSearch\Modules\Core\Assets;
 use OneSearch\Modules\Settings\Settings;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Admin

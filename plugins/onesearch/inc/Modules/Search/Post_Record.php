@@ -10,6 +10,7 @@ declare(strict_types = 1);
 namespace OneSearch\Modules\Search;
 
 use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils as Framework_Utils;
 
 /**
  * Class - Post_Record
@@ -134,7 +135,7 @@ final class Post_Record {
 	 * Constructor
 	 */
 	public function __construct() {
-		$this->site_url = Utils::get_current_site_url();
+		$this->site_url = Framework_Utils::get_current_site_url();
 
 		$this->site_key = sanitize_key( $this->site_url );
 

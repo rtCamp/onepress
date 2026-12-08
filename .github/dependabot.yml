@@ -12,9 +12,10 @@ updates:
       github-actions-updates:
         patterns: ['*']
 
-  # Each plugin has its own composer.json and composer.lock.
+  # Each plugin, and the shared framework, has its own composer.json and composer.lock.
   - package-ecosystem: composer
     directories:
+      - '/lib/framework'
       - '/plugins/*'
     schedule:
       interval: weekly

@@ -29,6 +29,7 @@ jobs:
     outputs:
       actionlint: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.actionlint }}
       config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.config }}
+      framework: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.framework }}
 
     steps:
       - name: Checkout repository
@@ -49,6 +50,16 @@ jobs:
               - '.nvmrc'
               - 'package.json'
               - 'packages/config/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+            framework:
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/package-ci.yml'
+              - '.nvmrc'
+              - 'lib/framework/**'
+              - 'packages/config/phpcs/**'
+              - 'packages/config/phpstan/**'
+              - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
 
@@ -146,25 +157,48 @@ jobs:
         if: ${{ !cancelled() && steps.pnpm-install.outcome == 'success' }}
         run: pnpm run lint:js:types
 
-  onedesign:
-    name: OneDesign
-    uses: ./.github/workflows/plugin-ci.yml
+  framework:
+    name: PHP Framework
+    needs: detect
+    if: needs.detect.outputs.framework == 'true'
+    uses: ./.github/workflows/package-ci.yml
     permissions:
       contents: read
       pull-requests: read
     with:
-      plugin: onedesign
+      directory: lib/framework
+      package: framework
+      jobs: '["phpcs", "phpstan", "phpunit"]'
+      php_versions: '["8.5", "8.4", "8.3", "8.2"]'
+      build_assets: false
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  onedesign:
+    name: OneDesign
+    uses: ./.github/workflows/package-ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      directory: plugins/onedesign
+      package: onedesign
+      jobs: '["phpcs", "phpstan", "phpunit", "js", "types", "css", "e2e", "vitest", "build"]'
+      php_versions: '["8.5", "8.4", "8.3", "8.2"]'
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   onesearch:
     name: OneSearch
-    uses: ./.github/workflows/plugin-ci.yml
+    uses: ./.github/workflows/package-ci.yml
     permissions:
       contents: read
       pull-requests: read
     with:
-      plugin: onesearch
+      directory: plugins/onesearch
+      package: onesearch
+      jobs: '["phpcs", "phpstan", "phpunit", "js", "types", "css", "e2e", "vitest", "build"]'
+      php_versions: '["8.5", "8.4", "8.3", "8.2"]'
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 

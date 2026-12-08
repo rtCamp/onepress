@@ -17,7 +17,7 @@ use OneSearch\Modules\Search\Jobs\Index_Site_Job;
 use OneSearch\Modules\Search\Jobs\Jobs;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Tests\TestCase;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use WP_REST_Request;
 

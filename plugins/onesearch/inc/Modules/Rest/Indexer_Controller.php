@@ -16,7 +16,7 @@ use OneSearch\Modules\Search\Jobs\Delete_Site_Records_Job;
 use OneSearch\Modules\Search\Jobs\Index_Site_Job;
 use OneSearch\Modules\Search\Jobs\Jobs;
 use OneSearch\Modules\Settings\Settings;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Server;
 
 /**

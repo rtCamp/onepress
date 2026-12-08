@@ -13,7 +13,7 @@ use OneSearch\Jobs\Job_Records;
 use OneSearch\Modules\Search\Jobs\Delete_Site_Records_Job;
 use OneSearch\Modules\Search\Jobs\Jobs;
 use OneSearch\Tests\TestCase;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**

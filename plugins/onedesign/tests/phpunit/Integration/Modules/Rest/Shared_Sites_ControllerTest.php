@@ -13,7 +13,7 @@ use OneDesign\Modules\Rest\Abstract_REST_Controller;
 use OneDesign\Modules\Rest\Shared_Sites_Controller;
 use OneDesign\Modules\Settings\Settings;
 use OneDesign\Tests\TestCase;
-use OneDesign\Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use WP_REST_Request;
 

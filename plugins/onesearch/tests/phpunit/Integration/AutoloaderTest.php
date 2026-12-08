@@ -11,6 +11,7 @@ namespace OneSearch\Tests\Integration;
 
 use OneSearch\Autoloader;
 use OneSearch\Tests\TestCase;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass( \OneSearch\Autoloader::class )]
@@ -19,19 +20,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 final class AutoloaderTest extends TestCase {
 	/**
-	 * Reset static state before each test.
-	 */
-	protected function setUp(): void {
-		parent::setUp();
-
-		$this->reset_autoloader();
-	}
-
-	/**
-	 * Clean up hooks and static state.
+	 * {@inheritDoc}
 	 */
 	protected function tearDown(): void {
-		$this->reset_autoloader();
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'network_admin_notices' );
 
 		parent::tearDown();
 	}
@@ -41,30 +34,39 @@ final class AutoloaderTest extends TestCase {
 	 */
 	public function test_autoload_returns_true_when_autoloader_exists(): void {
 		$this->assertTrue( Autoloader::autoload() );
-		$property = new \ReflectionProperty( Autoloader::class, 'is_loaded' );
-		$this->assertTrue( $property->getValue() );
 		$this->assertTrue( Autoloader::autoload(), 'Autoload should return true on subsequent calls' );
 	}
 
 	/**
-	 * Ensures missing autoloader notice registers both admin hooks.
+	 * Ensures autoload makes the prefixed framework available.
 	 */
-	public function test_missing_autoloader_notice_adds_admin_notices(): void {
-		$method = new \ReflectionMethod( Autoloader::class, 'missing_autoloader_notice' );
-		$method->invoke( null );
-
-		$this->expectOutputRegex( '/OneSearch: The Composer autoloader was not found./' );
-		do_action( 'admin_notices' );
-
-		$this->expectOutputRegex( '/OneSearch: The Composer autoloader was not found./' );
-		do_action( 'network_admin_notices' );
+	public function test_autoload_loads_prefixed_framework(): void {
+		$this->assertTrue( Autoloader::autoload() );
+		$this->assertTrue( class_exists( Utils::class ) );
 	}
 
 	/**
-	 * Reset the Autoloader.
+	 * Ensures the error message names the plugin.
 	 */
-	private function reset_autoloader(): void {
-		$property = new \ReflectionProperty( Autoloader::class, 'is_loaded' );
-		$property->setValue( null, false );
+	public function test_get_autoloader_error_message_contains_plugin_name(): void {
+		$method = new \ReflectionMethod( Autoloader::class, 'get_autoloader_error_message' );
+		$result = $method->invoke( null );
+
+		$this->assertIsString( $result );
+		$this->assertStringContainsString( 'OneSearch: The Composer autoloader was not found.', $result );
+	}
+
+	/**
+	 * Ensures the missing autoloader notice shows the plugin's message on both admin hooks.
+	 */
+	public function test_missing_autoloader_notice_adds_admin_notices(): void {
+		$this->setExpectedIncorrectUsage( Autoloader::class );
+
+		$method = new \ReflectionMethod( Autoloader::class, 'missing_autoloader_notice' );
+		$method->invoke( null );
+
+		$this->expectOutputRegex( '/OneSearch: The Composer autoloader was not found\..*OneSearch: The Composer autoloader was not found\./s' );
+		do_action( 'admin_notices' );
+		do_action( 'network_admin_notices' );
 	}
 }

@@ -15,7 +15,7 @@ use OneDesign\Modules\Library\Templates;
 use OneDesign\Modules\Multisite\Utils as MU_Utils;
 use OneDesign\Modules\Settings\Settings;
 use OneDesign\Tests\TestCase;
-use OneDesign\Utils;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 

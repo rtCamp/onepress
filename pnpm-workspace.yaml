@@ -1,4 +1,5 @@
 packages:
+  - 'lib/*'
   - 'packages/*'
   - 'plugins/*'
 
@@ -66,3 +67,4 @@ allowBuilds:
   core-js-pure: false
   fs-ext-extra-prebuilt: false
   lefthook: true
+  unrs-resolver: false

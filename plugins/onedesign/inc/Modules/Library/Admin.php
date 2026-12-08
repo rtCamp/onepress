@@ -9,10 +9,10 @@ declare(strict_types = 1);
 
 namespace OneDesign\Modules\Library;
 
-use OneDesign\Contracts\Interfaces\Registrable;
 use OneDesign\Modules\Core\Assets;
 use OneDesign\Modules\Settings\Admin as Settings_Admin;
 use OneDesign\Modules\Settings\Settings;
+use OneDesign\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Admin

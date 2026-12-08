@@ -12,7 +12,7 @@ namespace OneSearch\Tests\Integration\Modules\Rest;
 use OneSearch\Modules\Rest\Remote_Client;
 use OneSearch\Modules\Settings\Settings;
 use OneSearch\Tests\TestCase;
-use OneSearch\Utils;
+use OneSearch\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**

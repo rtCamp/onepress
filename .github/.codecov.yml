@@ -3,6 +3,7 @@
 
 # Fix path prefixes from Docker container paths to repo-relative paths
 fixes:
+  - '/var/www/html/wp-content/lib/framework/::lib/framework/'
   - '/var/www/html/wp-content/plugins/onedesign/::plugins/onedesign/'
   - '/var/www/html/wp-content/plugins/onesearch/::plugins/onesearch/'
 
@@ -18,13 +19,15 @@ coverage:
         target: 60%
         informational: true
 
-# One flag per plugin and language, so each is reported and carried forward on its own.
-# Uploads must set `flags: <plugin>-js` or `flags: <plugin>-php`.
+# One flag per package and language so each is reported and carried forward on its own.
+# Uploads must set `flags: <package>-js` or `flags: <package>-php`
 flag_management:
   default_rules:
     # preserve old reports when a run only uploads some of the flags.
     carryforward: true
   individual_flags:
+    - name: framework-php
+      paths: ['lib/framework/']
     - name: onedesign-js
       paths: ['plugins/onedesign/']
     - name: onedesign-php
