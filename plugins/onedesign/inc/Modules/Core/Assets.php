@@ -65,16 +65,10 @@ final class Assets implements Registrable {
 	 * Constructor.
 	 */
 	public function __construct() {
-		$this->plugin_dir = (string) ONEDESIGN_DIR;
-		$this->plugin_url = (string) ONEDESIGN_URL;
-		$this->assets_dir = 'build';
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	protected function get_script_translation_domain(): string {
-		return 'onedesign';
+		$this->plugin_dir         = (string) ONEDESIGN_DIR;
+		$this->plugin_url         = (string) ONEDESIGN_URL;
+		$this->assets_dir         = 'build';
+		$this->translation_domain = 'onedesign';
 	}
 
 	/**

@@ -30,9 +30,9 @@ trait AssetLoaderTrait {
 	private string $plugin_url;
 
 	/**
-	 * Gets the plugin's translation domain for registered scripts.
+	 * The plugin's translation domain, for registered scripts.
 	 */
-	abstract protected function get_script_translation_domain(): string;
+	private string $translation_domain;
 
 	/**
 	 * Register a script.
@@ -62,7 +62,7 @@ trait AssetLoaderTrait {
 		);
 
 		if ( $registered ) {
-			wp_set_script_translations( $handle, $this->get_script_translation_domain(), $this->plugin_dir . 'languages' );
+			wp_set_script_translations( $handle, $this->translation_domain, $this->plugin_dir . 'languages' );
 		}
 
 		return $registered;

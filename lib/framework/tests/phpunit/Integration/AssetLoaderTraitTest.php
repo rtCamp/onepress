@@ -26,16 +26,10 @@ final class AssetLoaderTraitTestDouble {
 	 * @param string $plugin_url Plugin URL, with a trailing slash.
 	 */
 	public function __construct( string $plugin_dir, string $plugin_url ) {
-		$this->plugin_dir = $plugin_dir;
-		$this->plugin_url = $plugin_url;
-		$this->assets_dir = 'build';
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	protected function get_script_translation_domain(): string {
-		return 'asset-loader-test';
+		$this->plugin_dir         = $plugin_dir;
+		$this->plugin_url         = $plugin_url;
+		$this->assets_dir         = 'build';
+		$this->translation_domain = 'asset-loader-test';
 	}
 
 	/**
