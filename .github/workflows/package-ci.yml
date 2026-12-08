@@ -510,6 +510,21 @@ jobs:
           working-directory: ${{ inputs.directory }}
           composer-options: '--no-dev --optimize-autoloader'
 
+      # The root .wp-env.json mounts and activates every plugin, and each one fatals without its vendor-prefixed/ dir.
+      - name: Install Composer dependencies for sibling plugins
+        working-directory: .
+        env:
+          PACKAGE_PATH: ${{ inputs.directory }}
+        run: |
+          jq -r '.plugins[] | select(startswith("./plugins/")) | ltrimstr("./")' .wp-env.json | while read -r plugin; do
+            if [ "$plugin" = "$PACKAGE_PATH" ] || [ ! -f "$plugin/composer.json" ]; then
+              continue
+            fi
+            echo "::group::composer install ($plugin)"
+            composer install --working-dir="$plugin" --no-dev --optimize-autoloader --no-interaction --no-progress
+            echo "::endgroup::"
+          done
+
       - name: Install pnpm dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
