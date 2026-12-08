@@ -2,9 +2,6 @@
 /**
  * Autoloader unit tests.
  *
- * The shared loading and notice logic is tested in the framework's AutoloaderTraitTest. These tests cover the plugin's
- * use of it.
- *
  * @package OneDesign\Tests\Integration
  */
 
@@ -23,7 +20,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 final class AutoloaderTest extends TestCase {
 	/**
-	 * Remove the notices the tests register.
+	 * {@inheritDoc}
 	 */
 	protected function tearDown(): void {
 		remove_all_actions( 'admin_notices' );

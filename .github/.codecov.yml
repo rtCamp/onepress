@@ -19,8 +19,8 @@ coverage:
         target: 60%
         informational: true
 
-# One flag per plugin and language, plus one for the shared framework, so each is reported and carried forward on its own.
-# Uploads must set `flags: <plugin>-js`, `flags: <plugin>-php` or `flags: framework-php`.
+# One flag per package and language so each is reported and carried forward on its own.
+# Uploads must set `flags: <package>-js` or `flags: <package>-php`
 flag_management:
   default_rules:
     # preserve old reports when a run only uploads some of the flags.

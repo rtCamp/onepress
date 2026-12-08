@@ -1,5 +1,4 @@
-# Composer honours `export-ignore` when it mirrors this library into a plugin's vendor directory,
-# which keeps tests and tooling out of the plugins' distributable zips.
+# Keep non-production files out of the plugins' distributable zips.
 /.* export-ignore
 /CHANGELOG.md export-ignore
 /package.json export-ignore
@@ -8,5 +7,4 @@
 /tests export-ignore
 /vendor export-ignore
 /composer.lock export-ignore
-# Untracked, but pnpm creates it because this is a workspace package, and Composer would copy it into the plugins.
 /node_modules export-ignore

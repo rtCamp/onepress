@@ -64,7 +64,7 @@ constants();
 
 // If autoloader fails, we cannot proceed.
 require_once __DIR__ . '/inc/Autoloader.php';
-if ( ! class_exists( \OneDesign\Autoloader::class, false ) || ! \OneDesign\Autoloader::autoload() ) {
+if ( ! \OneDesign\Autoloader::autoload() ) {
 	return;
 }
 
