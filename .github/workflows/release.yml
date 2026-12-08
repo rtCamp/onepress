@@ -88,7 +88,7 @@ jobs:
         with:
           timeout_minutes: 10
           max_attempts: 3
-          command: cd "$PLUGIN_PATH" && pnpm run wp-env start
+          command: cd "$PLUGIN_PATH" && pnpm run wp-env:test start
 
       - name: Generate Translation files
         run: pnpm run i18n:make-pot

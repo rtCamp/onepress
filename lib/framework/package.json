@@ -5,6 +5,9 @@
 	"description": "Shared PHP framework for the OnePress plugins. Consumed through Composer; this manifest exposes its scripts to the pnpm workspace.",
 	"license": "GPL-2.0-or-later",
 	"scripts": {
+		"lint:php:fix": "composer run-script format",
+		"lint:php:stan": "composer run-script phpstan",
+		"lint:php": "composer run-script lint",
 		"test:php": "pnpm run wp-env:test run cli --env-cwd=wp-content/lib/framework/ vendor/bin/phpunit -c phpunit.xml.dist",
 		"wp-env:test": "wp-env --config=.wp-env.test.json"
 	},

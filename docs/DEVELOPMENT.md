@@ -93,9 +93,7 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
 
 - [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) 11 + [NVM](https://nvm.sh/)
 - [Docker](https://www.docker.com/)
-- Optional: [Composer](https://getcomposer.org/) (if you prefer to run the Composer tools locally instead of using wp-env's built-in Composer)
-
-You can use Docker and the `wp-env` tool to set up a local development environment, instead of manually installing the specific testing versions of WordPress, PHP, and Composer. For more information, see the [wp-env documentation](https://developer.wordpress.org/block-editor/packages/packages-env/).
+- [PHP](https://www.php.net/) 8.2+ and [Composer](https://getcomposer.org/)
 
 ### Installation
 
@@ -159,15 +157,11 @@ You can use Docker and the `wp-env` tool to set up a local development environme
 
    Every site has its own port, so they can all run at the same time. A new plugin's test site takes the next free port from 8891 up.
 
-5. Install the plugin's PHP dependencies using Composer, using either your local Composer installation or wp-env's built-in Composer:
+5. Install the plugin's PHP dependencies with Composer:
 
    ```bash
    # cd plugins/<plugin>
 
-   # With wp-env:
-   pnpm run wp-env:cli composer install
-
-   # Or with local Composer:
    composer install
    ```
 
@@ -183,7 +177,6 @@ Unless a section says otherwise, the commands in this guide run one plugin's scr
 
 - `pnpm install`: Install the JavaScript dependencies of every plugin, from anywhere in the repository.
 - `composer install`: Install the plugin's PHP dependencies.
-  - To use wp-env's built-in Composer, you can run `pnpm run wp-env:cli composer install` to run the command in the local environment.
 
 #### Accessing the Local Environment
 
@@ -192,7 +185,7 @@ Unless a section says otherwise, the commands in this guide run one plugin's scr
 - `pnpm run wp-env:test start`: Start the plugin's test environment (on its own port, from 8891 up).
 - `pnpm run wp-env stop`: Stop the shared development environment.
 - `pnpm run wp-env run cli --env-cwd=wp-content/plugins/<plugin> {YOUR_CMD_HERE}`: Run WP-CLI commands in the local environment.
-- `pnpm run wp-env:test run cli --env-cwd=wp-content/plugins/<plugin> {YOUR_CMD_HERE}`: Run Composer/PHP tooling in the tests container.
+- `pnpm run wp-env:test run cli --env-cwd=wp-content/plugins/<plugin> {YOUR_CMD_HERE}`: Run commands, such as PHPUnit, in the tests container.
 
 For more information on using `wp-env`, see the [wp-env documentation](https://developer.wordpress.org/block-editor/packages/packages-env/).
 
@@ -424,6 +417,9 @@ Coverage is uploaded to Codecov with one flag per package and language (`<packag
 To generate a plugin's translation files, you can use the following commands:
 
 ```bash
+# Start the plugin's test environment, if it isn't running.
+pnpm run wp-env:test start
+
 # Build the production assets before generating the POT file.
 pnpm run build:prod
 
@@ -443,7 +439,7 @@ To build a plugin for distribution, you can use the following commands:
 nvm use && pnpm install --frozen-lockfile
 
 # Only install production dependencies with Composer:
-pnpm run wp-env:cli composer install --optimize-autoloader --no-dev
+composer install --optimize-autoloader --no-dev
 
 # Create a production-ready build:
 pnpm run build:prod
