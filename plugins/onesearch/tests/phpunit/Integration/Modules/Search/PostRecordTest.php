@@ -264,7 +264,7 @@ final class PostRecordTest extends TestCase {
 	 * Markup that grows when escaped still chunks into records under the limit.
 	 */
 	public function test_to_records_chunks_markup_by_encoded_size(): void {
-		$content = trim( str_repeat( '<a href="https://example.org/a/b/c/" class="link">Read the "guide"</a> ', 400 ) );
+		$content = trim( str_repeat( '<a href="https://example.org/a/b/c/">Read the "guide"</a> ', 400 ) );
 		$post    = self::factory()->post->create_and_get( [ 'post_content' => $content ] );
 
 		$records = ( new Post_Record() )->to_records( $post );
