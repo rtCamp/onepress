@@ -1,15 +1,9 @@
 import { __ } from '@wordpress/i18n';
-import { ToggleControl } from '@wordpress/components';
 import {
-	SettingsCard,
-	getErrorMessage,
-	useBooleanSetting,
+	DeactivationSettings as SharedDeactivationSettings,
 	type SetNotice,
 	type SiteType,
 } from '@onepress/ui';
-
-const OPTION = 'onesearch_delete_data_on_deactivation';
-const SITE_TYPE = ( window.OneSearchSettings.siteType as SiteType ) || '';
 
 const HELP: Record< SiteType, string > = {
 	'governing-site': __(
@@ -26,55 +20,20 @@ const HELP: Record< SiteType, string > = {
 	),
 };
 
-const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => {
-	const {
-		value: isEnabled,
-		isSaving,
-		save,
-	} = useBooleanSetting(
-		OPTION,
-		!! window.OneSearchSettings.deleteDataOnDeactivation
-	);
-
-	const onChange = async ( value: boolean ) => {
-		try {
-			await save( value );
-			setNotice( {
-				type: 'success',
-				message: __( 'Settings saved.', 'onesearch' ),
-			} );
-		} catch ( error ) {
-			setNotice( {
-				type: 'error',
-				message: getErrorMessage(
-					error,
-					__(
-						'Failed to save the setting. Please try again.',
-						'onesearch'
-					)
-				),
-			} );
-		}
-	};
-
-	return (
-		<SettingsCard
-			title={ __( 'Deactivation', 'onesearch' ) }
-			style={ { marginTop: '30px' } }
-		>
-			<ToggleControl
-				label={ __(
-					'Delete plugin data on deactivation',
-					'onesearch'
-				) }
-				help={ HELP[ SITE_TYPE ] }
-				checked={ isEnabled }
-				disabled={ isSaving }
-				onChange={ onChange }
-				__nextHasNoMarginBottom
-			/>
-		</SettingsCard>
-	);
-};
+const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => (
+	<SharedDeactivationSettings
+		option="onesearch_delete_data_on_deactivation"
+		initialValue={ !! window.OneSearchSettings.deleteDataOnDeactivation }
+		help={ HELP[ ( window.OneSearchSettings.siteType as SiteType ) || '' ] }
+		title={ __( 'Deactivation', 'onesearch' ) }
+		label={ __( 'Delete plugin data on deactivation', 'onesearch' ) }
+		saveSuccessMessage={ __( 'Settings saved.', 'onesearch' ) }
+		saveErrorMessage={ __(
+			'Failed to save the setting. Please try again.',
+			'onesearch'
+		) }
+		setNotice={ setNotice }
+	/>
+);
 
 export default DeactivationSettings;

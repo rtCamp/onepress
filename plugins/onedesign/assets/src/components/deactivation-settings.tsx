@@ -1,15 +1,10 @@
 import { __ } from '@wordpress/i18n';
-import { ToggleControl } from '@wordpress/components';
+
 import {
-	SettingsCard,
-	getErrorMessage,
-	useBooleanSetting,
+	DeactivationSettings as DeactivationSettingsCard,
 	type SetNotice,
 	type SiteType,
 } from '@onepress/ui';
-
-const OPTION = 'onedesign_delete_data_on_deactivation';
-const SITE_TYPE = ( window.OneDesignSettings.siteType as SiteType ) || '';
 
 const HELP: Record< SiteType, string > = {
 	'governing-site': __(
@@ -26,55 +21,20 @@ const HELP: Record< SiteType, string > = {
 	),
 };
 
-const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => {
-	const {
-		value: isEnabled,
-		isSaving,
-		save,
-	} = useBooleanSetting(
-		OPTION,
-		!! window.OneDesignSettings.deleteDataOnDeactivation
-	);
-
-	const onChange = async ( value: boolean ) => {
-		try {
-			await save( value );
-			setNotice( {
-				type: 'success',
-				message: __( 'Settings saved.', 'onedesign' ),
-			} );
-		} catch ( error ) {
-			setNotice( {
-				type: 'error',
-				message: getErrorMessage(
-					error,
-					__(
-						'Failed to save the setting. Please try again.',
-						'onedesign'
-					)
-				),
-			} );
-		}
-	};
-
-	return (
-		<SettingsCard
-			title={ __( 'Deactivation', 'onedesign' ) }
-			style={ { marginTop: '30px' } }
-		>
-			<ToggleControl
-				label={ __(
-					'Delete plugin data on deactivation',
-					'onedesign'
-				) }
-				help={ HELP[ SITE_TYPE ] }
-				checked={ isEnabled }
-				disabled={ isSaving }
-				onChange={ onChange }
-				__nextHasNoMarginBottom
-			/>
-		</SettingsCard>
-	);
-};
+const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => (
+	<DeactivationSettingsCard
+		option="onedesign_delete_data_on_deactivation"
+		initialValue={ !! window.OneDesignSettings.deleteDataOnDeactivation }
+		help={ HELP[ ( window.OneDesignSettings.siteType as SiteType ) || '' ] }
+		title={ __( 'Deactivation', 'onedesign' ) }
+		label={ __( 'Delete plugin data on deactivation', 'onedesign' ) }
+		saveSuccessMessage={ __( 'Settings saved.', 'onedesign' ) }
+		saveErrorMessage={ __(
+			'Failed to save the setting. Please try again.',
+			'onedesign'
+		) }
+		setNotice={ setNotice }
+	/>
+);
 
 export default DeactivationSettings;

@@ -1,5 +1,6 @@
 export { default as ConfirmModal } from './components/confirm-modal';
 export type { ConfirmModalProps } from './components/confirm-modal';
+export { default as DeactivationSettings } from './components/deactivation-settings';
 export { default as SettingsCard } from './components/settings-card';
 export type { SettingsCardProps } from './components/settings-card';
 export { default as useApiKey } from './hooks/use-api-key';
