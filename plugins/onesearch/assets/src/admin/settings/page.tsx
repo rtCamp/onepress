@@ -2,19 +2,13 @@ import { useState, useRef, useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import type { NoticeType } from '@onepress/ui';
 import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
 import AlgoliaSettings from '@/components/AlgoliaSettings';
 import SiteTypeSettings from '@/components/SiteTypeSettings';
 import DeactivationSettings from '@/components/deactivation-settings';
-
-export interface NoticeType {
-	// Set by the settings page, so each notice gets its own Snackbar.
-	id?: number;
-	type: 'success' | 'error' | 'warning' | 'info';
-	message: string;
-}
 
 export interface BrandSite {
 	id?: string;

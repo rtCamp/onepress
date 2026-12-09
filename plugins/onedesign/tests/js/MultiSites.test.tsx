@@ -3,7 +3,8 @@ import { useState } from '@wordpress/element';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import SiteTable from '@/components/SiteTable';
-import type { BrandSite, NoticeType } from '@/admin/settings/page';
+import type { NoticeType } from '@onepress/ui';
+import type { BrandSite } from '@/admin/settings/page';
 import { findNotice } from './library-routes';
 
 // The network sites a network admin can add, as the governing site's settings screen localizes them before the component loads.

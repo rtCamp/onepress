@@ -1,14 +1,12 @@
-import apiFetch from '@wordpress/api-fetch';
-import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { ToggleControl } from '@wordpress/components';
 import {
-	Card,
-	CardBody,
-	CardHeader,
-	ToggleControl,
-} from '@wordpress/components';
-import type { NoticeType } from '@/admin/settings/page';
-import type { SiteType } from '@/types/global';
+	SettingsCard,
+	getErrorMessage,
+	useBooleanSetting,
+	type SetNotice,
+	type SiteType,
+} from '@onepress/ui';
 
 const OPTION = 'onesearch_delete_data_on_deactivation';
 const SITE_TYPE = ( window.OneSearchSettings.siteType as SiteType ) || '';
@@ -28,27 +26,19 @@ const HELP: Record< SiteType, string > = {
 	),
 };
 
-const DeactivationSettings = ( {
-	setNotice,
-}: {
-	setNotice: ( notice: NoticeType ) => void;
-} ) => {
-	const [ isEnabled, setIsEnabled ] = useState(
+const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => {
+	const {
+		value: isEnabled,
+		isSaving,
+		save,
+	} = useBooleanSetting(
+		OPTION,
 		!! window.OneSearchSettings.deleteDataOnDeactivation
 	);
-	const [ isSaving, setIsSaving ] = useState( false );
 
 	const onChange = async ( value: boolean ) => {
-		setIsSaving( true );
-
 		try {
-			const settings = await apiFetch< Record< string, unknown > >( {
-				path: '/wp/v2/settings',
-				method: 'POST',
-				data: { [ OPTION ]: value },
-			} );
-
-			setIsEnabled( !! settings?.[ OPTION ] );
+			await save( value );
 			setNotice( {
 				type: 'success',
 				message: __( 'Settings saved.', 'onesearch' ),
@@ -56,37 +46,34 @@ const DeactivationSettings = ( {
 		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message:
-					( error as { message?: string } )?.message ||
+				message: getErrorMessage(
+					error,
 					__(
 						'Failed to save the setting. Please try again.',
 						'onesearch'
-					),
+					)
+				),
 			} );
-		} finally {
-			setIsSaving( false );
 		}
 	};
 
 	return (
-		<Card style={ { marginTop: '30px' } }>
-			<CardHeader>
-				<h2>{ __( 'Deactivation', 'onesearch' ) }</h2>
-			</CardHeader>
-			<CardBody>
-				<ToggleControl
-					label={ __(
-						'Delete plugin data on deactivation',
-						'onesearch'
-					) }
-					help={ HELP[ SITE_TYPE ] }
-					checked={ isEnabled }
-					disabled={ isSaving }
-					onChange={ onChange }
-					__nextHasNoMarginBottom
-				/>
-			</CardBody>
-		</Card>
+		<SettingsCard
+			title={ __( 'Deactivation', 'onesearch' ) }
+			style={ { marginTop: '30px' } }
+		>
+			<ToggleControl
+				label={ __(
+					'Delete plugin data on deactivation',
+					'onesearch'
+				) }
+				help={ HELP[ SITE_TYPE ] }
+				checked={ isEnabled }
+				disabled={ isSaving }
+				onChange={ onChange }
+				__nextHasNoMarginBottom
+			/>
+		</SettingsCard>
 	);
 };
 

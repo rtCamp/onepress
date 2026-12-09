@@ -1,0 +1,49 @@
+{
+	"name": "@onepress/ui",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Shared React components for the OnePress plugins' admin screens.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"lint:js": "wp-scripts lint-js",
+		"lint:js:fix": "wp-scripts lint-js --fix",
+		"lint:js:types": "tsc --noEmit",
+		"test:js": "wp-scripts test-unit-js",
+		"test:js:watch": "wp-scripts test-unit-js --watch",
+		"test:js:coverage": "wp-scripts test-unit-js --coverage"
+	},
+	"peerDependencies": {
+		"@wordpress/api-fetch": "catalog:",
+		"@wordpress/components": "catalog:",
+		"@wordpress/element": "catalog:",
+		"react": "catalog:"
+	},
+	"devDependencies": {
+		"@onepress/config": "workspace:*",
+		"@testing-library/jest-dom": "catalog:",
+		"@testing-library/react": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@vitest/coverage-v8": "catalog:",
+		"@wordpress/api-fetch": "catalog:",
+		"@wordpress/babel-preset-default": "catalog:",
+		"@wordpress/components": "catalog:",
+		"@wordpress/element": "catalog:",
+		"@wordpress/eslint-plugin": "catalog:",
+		"@wordpress/scripts": "catalog:",
+		"jsdom": "catalog:",
+		"prettier": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:",
+		"typescript-eslint": "catalog:",
+		"uuid": "catalog:",
+		"vite": "catalog:",
+		"vitest": "catalog:"
+	}
+}

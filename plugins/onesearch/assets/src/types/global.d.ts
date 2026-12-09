@@ -4,7 +4,7 @@
  * These types describe the window globals injected by WordPress PHP code.
  */
 
-export type SiteType = 'governing-site' | 'brand-site' | '';
+import type { SiteType } from '@onepress/ui';
 
 export interface OneSearchSharedSite {
 	id: string;

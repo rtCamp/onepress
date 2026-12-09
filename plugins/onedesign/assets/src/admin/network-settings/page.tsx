@@ -11,8 +11,8 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import MultiSites from '@/components/MultiSites';
-import type { NoticeType } from '@/admin/settings/page';
-import type { OneDesignMultisite, SiteType } from '@/types/global';
+import type { NoticeType, SiteType } from '@onepress/ui';
+import type { OneDesignMultisite } from '@/types/global';
 
 /**
  * Network Admin > Settings > OneDesign, where network admins see the network's sites, make them governing sites and add brand sites to them.

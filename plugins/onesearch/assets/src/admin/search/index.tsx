@@ -8,13 +8,16 @@ import {
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
-import type { NoticeType } from '@/admin/settings/page';
+import {
+	withTrailingSlash,
+	type NoticeType,
+	type SiteType,
+} from '@onepress/ui';
 import SiteIndexableEntities from '@/components/SiteIndexableEntities';
 import SiteSearchSettings, {
 	type PostTypeOption,
 } from '@/components/SiteSearchSettings';
-import { CURRENT_SITE_URL, withTrailingSlash } from '@/js/utils';
-import type { SiteType } from '@/types/global';
+import { CURRENT_SITE_URL } from '@/js/utils';
 
 interface AllPostTypesMap {
 	[ siteUrl: string ]: PostTypeOption[];

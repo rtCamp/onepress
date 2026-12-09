@@ -10,8 +10,7 @@ import {
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-import type { NoticeType } from '@/admin/settings/page';
-import { withTrailingSlash } from '@/js/utils';
+import { withTrailingSlash, type NoticeType } from '@onepress/ui';
 
 export interface PostTypeOption {
 	slug: string;

@@ -10,7 +10,7 @@ import { useInstanceId } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from '@wordpress/element';
 import type { defaultBrandSite } from '@/admin/settings/page';
-import { isValidUrl, withTrailingSlash } from '@/js/utils';
+import { isValidUrl, withTrailingSlash } from '@onepress/ui';
 
 /**
  * Identifies a site by its URL, ignoring the scheme so http and https duplicates match.

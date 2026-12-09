@@ -13,9 +13,8 @@ import apiFetch from '@wordpress/api-fetch';
 import MultiSelectChips from './MultiSelectChips';
 import IndexSummary from './IndexSummary';
 import JobStatus from './JobStatus';
-import { withTrailingSlash } from '@/js/utils';
 import { useIndexStatus } from '@/js/use-index-status';
-import type { NoticeType } from '@/admin/settings/page';
+import { withTrailingSlash, type NoticeType } from '@onepress/ui';
 import type { OneSearchSharedSite } from '@/types/global';
 import type { PostTypeOption } from './SiteSearchSettings';
 
