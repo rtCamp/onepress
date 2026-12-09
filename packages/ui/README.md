@@ -26,5 +26,23 @@ Each plugin translates its copy with static calls in its own text domain, such a
 - `useBooleanSetting( option, initialValue )`: a boolean option saved through `/wp/v2/settings`.
 - `useApiKey( slug, initialApiKey )`: the site's API key, and regenerating it.
 - `useGoverningSiteConnection( slug, onLoadError )`: a brand site's governing site, and disconnecting from it.
+- `useNoticeState()`: a screen's notice and its setter. Each notice gets a new `id`: use it as the `Snackbar`'s `key` to restart its timer. The plugin renders the notice.
 - `copyText()`, `getErrorMessage()`, `isValidUrl()`, `withTrailingSlash()`: helpers.
-- `SiteType`, `NoticeType`, `SetNotice`, `GoverningSiteDisconnection`: the types the screens share.
+- `normalizeSiteUrlForComparison()`: a site URL to compare with another, like when catching a duplicate brand site. It ignores whitespace, a trailing slash and an `http` or `https` scheme.
+- `SiteType`, `NoticeType`, `SetNotice`, `SharedSite`, `GoverningSiteDisconnection`: the types the screens share. `SharedSite` is a brand site as the plugins localize it in `sharedSites`, without its API key.
+
+## Styles
+
+The plugins' stylesheets can `@use` Sass partials from `src/styles`, through the `@onepress/ui/styles/*` export:
+
+```scss
+@use '@onepress/ui/styles/snackbar-notices';
+
+#plugin-settings-page {
+  @include snackbar-notices.snackbar-notices;
+  @include snackbar-notices.notice-colors( 'plugin' );
+}
+```
+
+- `snackbar-notices.snackbar-notices`: pins the screen's `Snackbar` to the bottom right and keeps a multiline notice's line breaks.
+- `snackbar-notices.notice-colors( $prefix )`: colors `.<prefix>-success-notice` and `.<prefix>-error-notice`. The plugin still sets those classes on its notices.

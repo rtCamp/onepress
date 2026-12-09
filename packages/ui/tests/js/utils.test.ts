@@ -3,6 +3,7 @@ import {
 	copyText,
 	getErrorMessage,
 	isValidUrl,
+	normalizeSiteUrlForComparison,
 	withTrailingSlash,
 } from '../../src/utils';
 
@@ -83,5 +84,40 @@ describe( 'copyText', () => {
 		);
 
 		await expect( copyText( 'api-key' ) ).rejects.toBe( 'Denied' );
+	} );
+} );
+
+describe( 'normalizeSiteUrlForComparison', () => {
+	it( 'trims whitespace and adds a trailing slash', () => {
+		expect(
+			normalizeSiteUrlForComparison( '  https://example.com ' )
+		).toBe( 'example.com/' );
+		expect( normalizeSiteUrlForComparison( 'https://example.com/' ) ).toBe(
+			'example.com/'
+		);
+	} );
+
+	it( 'ignores an http or https scheme, in any case', () => {
+		const key = normalizeSiteUrlForComparison( 'https://example.com/blog' );
+
+		expect(
+			normalizeSiteUrlForComparison( 'http://example.com/blog' )
+		).toBe( key );
+		expect(
+			normalizeSiteUrlForComparison( 'HTTPS://example.com/blog/' )
+		).toBe( key );
+	} );
+
+	it( 'keeps other schemes, the path and the port', () => {
+		expect( normalizeSiteUrlForComparison( 'ftp://example.com' ) ).toBe(
+			'ftp://example.com/'
+		);
+		expect(
+			normalizeSiteUrlForComparison( 'http://localhost:8890/site' )
+		).toBe( 'localhost:8890/site/' );
+	} );
+
+	it( 'returns an empty string for a blank url', () => {
+		expect( normalizeSiteUrlForComparison( '   ' ) ).toBe( '' );
 	} );
 } );

@@ -27,6 +27,17 @@ export const withTrailingSlash = ( url: string ): string => {
 };
 
 /**
+ * Normalizes a site URL so that two URLs for the same site compare equal, like when catching a duplicate brand site.
+ *
+ * Trims whitespace, adds a trailing slash and drops an `http://` or `https://` scheme, so http and https duplicates match.
+ *
+ * @param url The site URL.
+ * @return The URL to compare, not to request.
+ */
+export const normalizeSiteUrlForComparison = ( url: string ): string =>
+	withTrailingSlash( url.trim() ).replace( /^https?:\/\//i, '' );
+
+/**
  * Gets the error message of a failed `apiFetch()` request, or the fallback when it has none.
  *
  * @param error    What `apiFetch()` rejected with: a REST error response or an `Error`.

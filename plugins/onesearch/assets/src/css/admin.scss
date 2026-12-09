@@ -1,6 +1,8 @@
 /* stylelint-disable selector-class-pattern */
 /* stylelint-disable selector-id-pattern */
 
+@use "@onepress/ui/styles/snackbar-notices";
+
 .toplevel_page_onesearch {
 	.components-modal-header-heading {
 		font-size: 1.25rem;
@@ -10,26 +12,9 @@
 
 #onesearch-search-settings,
 #onesearch-settings-page {
-	.components-snackbar {
-		position: fixed;
-		bottom: 20px;
-		right: 20px;
-		z-index: 1000000;
-	}
+	@include snackbar-notices.snackbar-notices;
 
-	.components-notice__content {
-		white-space: pre-line !important;
-	}
-
-	.onesearch-success-notice {
-		background-color: #007017;
-		color: #fff;
-	}
-
-	.onesearch-error-notice {
-		background-color: #e11d1d;
-		color: #fff;
-	}
+	@include snackbar-notices.notice-colors("onesearch");
 }
 
 // Multi-select checkbox

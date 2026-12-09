@@ -1,8 +1,8 @@
-import { useState, useRef, useCallback } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
-import type { NoticeType } from '@onepress/ui';
+import { useNoticeState, type NoticeType } from '@onepress/ui';
 import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
@@ -41,14 +41,8 @@ const SettingsPage = () => {
 		window.OneSearchSettings.sharedSites ?? []
 	);
 	const [ formData, setFormData ] = useState< BrandSite >( defaultBrandSite );
-	const [ notice, setNoticeState ] = useState< NoticeType | null >( null );
-	const noticeId = useRef( 0 );
-
-	// A new id remounts the Snackbar, which restarts its timer for the new notice.
-	const setNotice = useCallback( ( next: NoticeType | null ) => {
-		noticeId.current += 1;
-		setNoticeState( next ? { ...next, id: noticeId.current } : null );
-	}, [] );
+	// Each notice gets a new id: as the Snackbar's key, it restarts the timer.
+	const [ notice, setNotice ] = useNoticeState();
 
 	// Kept until dismissed, since each one asks the admin to finish disconnecting a brand site.
 	const [ disconnectNotices, setDisconnectNotices ] = useState<

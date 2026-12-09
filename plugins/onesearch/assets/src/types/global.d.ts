@@ -4,15 +4,10 @@
  * These types describe the window globals injected by WordPress PHP code.
  */
 
-import type { SiteType } from '@onepress/ui';
+import type { SharedSite, SiteType } from '@onepress/ui';
 
-export interface OneSearchSharedSite {
-	id: string;
-	name: string;
-	url: string;
-	logo: string;
-	logo_id: number;
-}
+// The shared sites' contract is the same in every plugin.
+export type OneSearchSharedSite = SharedSite;
 
 export interface OneSearchSettings {
 	api_key: string;

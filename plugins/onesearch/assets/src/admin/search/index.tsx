@@ -3,12 +3,12 @@ import {
 	createRoot,
 	useCallback,
 	useEffect,
-	useRef,
 	useState,
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import {
+	useNoticeState,
 	withTrailingSlash,
 	type NoticeType,
 	type SiteType,
@@ -54,14 +54,8 @@ const OneSearchSettingsPage = () => {
 	const hasPrerequisites = sharedSites.length > 0 && hasAlgoliaCreds;
 
 	const siteType: SiteType = window.OneSearchSettings.siteType || '';
-	const [ notice, setNoticeState ] = useState< NoticeType | null >( null );
-	const noticeId = useRef( 0 );
-
-	// A new id remounts the Snackbar, which restarts its timer for the new notice.
-	const setNotice = useCallback( ( next: NoticeType | null ) => {
-		noticeId.current += 1;
-		setNoticeState( next ? { ...next, id: noticeId.current } : null );
-	}, [] );
+	// Each notice gets a new id: as the Snackbar's key, it restarts the timer.
+	const [ notice, setNotice ] = useNoticeState();
 
 	const [ allPostTypes, setAllPostTypes ] = useState< AllPostTypesMap >( {} );
 	const [ indexableEntities, setIndexableEntities ] =

@@ -11,3 +11,14 @@ export interface NoticeType {
 }
 
 export type SetNotice = ( notice: NoticeType ) => void;
+
+/**
+ * A brand site that a governing site shares with, as the plugins localize it: without its API key.
+ */
+export interface SharedSite {
+	id: string;
+	name: string;
+	url: string;
+	logo: string;
+	logo_id: number;
+}
