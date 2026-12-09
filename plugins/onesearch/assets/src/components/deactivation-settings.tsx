@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
+
 import {
-	DeactivationSettings as SharedDeactivationSettings,
+	DeactivationSettings as DeactivationSettingsCard,
 	type SetNotice,
 	type SiteType,
 } from '@onepress/ui';
@@ -21,17 +22,11 @@ const HELP: Record< SiteType, string > = {
 };
 
 const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => (
-	<SharedDeactivationSettings
+	<DeactivationSettingsCard
 		option="onesearch_delete_data_on_deactivation"
 		initialValue={ !! window.OneSearchSettings.deleteDataOnDeactivation }
 		help={ HELP[ ( window.OneSearchSettings.siteType as SiteType ) || '' ] }
-		title={ __( 'Deactivation', 'onesearch' ) }
-		label={ __( 'Delete plugin data on deactivation', 'onesearch' ) }
-		saveSuccessMessage={ __( 'Settings saved.', 'onesearch' ) }
-		saveErrorMessage={ __(
-			'Failed to save the setting. Please try again.',
-			'onesearch'
-		) }
+		textDomain="onesearch"
 		setNotice={ setNotice }
 	/>
 );

@@ -1,13 +1,12 @@
-import { Card, CardBody, CardHeader } from '@wordpress/components';
-import type { CSSProperties, ReactNode } from 'react';
-
 /**
  * External dependencies
  */
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * WordPress dependencies
  */
+import { Card, CardBody, CardHeader } from '@wordpress/components';
 
 export interface SettingsCardProps {
 	title: ReactNode;
