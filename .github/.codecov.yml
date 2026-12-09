@@ -36,8 +36,8 @@ flag_management:
       paths: ['plugins/onesearch/']
     - name: onesearch-php
       paths: ['plugins/onesearch/']
-    - name: ui-js
-      paths: ['packages/ui/']
+    - name: admin-js
+      paths: ['packages/admin/']
 
 ignore:
   - '**/tests/**'

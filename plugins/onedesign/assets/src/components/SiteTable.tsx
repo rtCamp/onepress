@@ -7,7 +7,7 @@ import {
 	Modal,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import type { NoticeType } from '@onepress/ui';
+import type { NoticeType } from '@onepress/admin';
 import type { BrandSite, EditingIndex } from '@/admin/settings/page';
 import { CURRENT_SITE_ID, MULTISITES, getInitials } from '@/js/utils';
 import MultiSites from './MultiSites';

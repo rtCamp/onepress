@@ -3,7 +3,7 @@ import { useState } from '@wordpress/element';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import SiteTable from '@/components/SiteTable';
-import type { NoticeType } from '@onepress/ui';
+import type { NoticeType } from '@onepress/admin';
 import type { BrandSite } from '@/admin/settings/page';
 import { findNotice } from './library-routes';
 

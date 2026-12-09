@@ -15,7 +15,7 @@ import {
 	useApiKey,
 	useGoverningSiteConnection,
 	type NoticeType,
-} from '@onepress/ui';
+} from '@onepress/admin';
 
 const API_KEY = window.OneDesignSettings.api_key;
 

@@ -101,7 +101,7 @@ vi.mock( '@/components/AlgoliaSettings', () => ( {
 } ) );
 
 import SettingsPage from '@/admin/settings/page';
-import type { SiteType } from '@onepress/ui';
+import type { SiteType } from '@onepress/admin';
 import type { OneSearchSharedSite } from '@/types/global';
 
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;

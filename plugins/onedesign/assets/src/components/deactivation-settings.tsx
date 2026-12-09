@@ -4,7 +4,7 @@ import {
 	DeactivationSettings as DeactivationSettingsCard,
 	type SetNotice,
 	type SiteType,
-} from '@onepress/ui';
+} from '@onepress/admin';
 
 const HELP: Record< SiteType, string > = {
 	'governing-site': __(

@@ -1,4 +1,4 @@
-# @onepress/ui
+# @onepress/admin
 
 Reusable UI primitives, hooks and helpers for the OnePress plugins' admin screens.
 
@@ -6,7 +6,7 @@ The package ships its TypeScript source: each plugin's webpack build bundles wha
 
 ## Package boundary
 
-`@onepress/ui` holds what the plugins genuinely share: layout primitives, the requests behind shared settings, and helpers. Each plugin composes its own screens and sections from them. It owns the headings, labels, help text, notices and optional panels, and any UI only it needs.
+`@onepress/admin` holds what the plugins genuinely share: layout primitives, the requests behind shared settings, and helpers. Each plugin composes its own screens and sections from them. It owns the headings, labels, help text, notices and optional panels, and any UI only it needs.
 
 Don't add a plugin's section or copy here to support one plugin. When a shared component helps, give it slots (`children` or props that take React nodes) so the plugin supplies and arranges the content.
 
@@ -33,10 +33,10 @@ Each plugin translates its copy with static calls in its own text domain, such a
 
 ## Styles
 
-The plugins' stylesheets can `@use` Sass partials from `src/styles`, through the `@onepress/ui/styles/*` export:
+The plugins' stylesheets can `@use` Sass partials from `src/styles`, through the `@onepress/admin/styles/*` export:
 
 ```scss
-@use '@onepress/ui/styles/snackbar-notices';
+@use '@onepress/admin/styles/snackbar-notices';
 
 #plugin-settings-page {
   @include snackbar-notices.snackbar-notices;

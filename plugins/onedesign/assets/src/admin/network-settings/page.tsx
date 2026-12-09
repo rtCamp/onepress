@@ -11,7 +11,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import MultiSites from '@/components/MultiSites';
-import type { NoticeType, SiteType } from '@onepress/ui';
+import type { NoticeType, SiteType } from '@onepress/admin';
 import type { OneDesignMultisite } from '@/types/global';
 
 /**

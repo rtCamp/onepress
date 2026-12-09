@@ -14,7 +14,7 @@ import MultiSelectChips from './MultiSelectChips';
 import IndexSummary from './IndexSummary';
 import JobStatus from './JobStatus';
 import { useIndexStatus } from '@/js/use-index-status';
-import { withTrailingSlash, type NoticeType } from '@onepress/ui';
+import { withTrailingSlash, type NoticeType } from '@onepress/admin';
 import type { OneSearchSharedSite } from '@/types/global';
 import type { PostTypeOption } from './SiteSearchSettings';
 

@@ -15,7 +15,7 @@ import {
 	useApiKey,
 	useGoverningSiteConnection,
 	type NoticeType,
-} from '@onepress/ui';
+} from '@onepress/admin';
 import { API_KEY } from '@/js/utils';
 
 const SiteSettings = () => {

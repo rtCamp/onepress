@@ -1,6 +1,6 @@
 /* stylelint-disable selector-class-pattern */
 
-@use "@onepress/ui/styles/snackbar-notices";
+@use "@onepress/admin/styles/snackbar-notices";
 
 #onedesign-settings-page {
 	@include snackbar-notices.snackbar-notices;

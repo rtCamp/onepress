@@ -12,7 +12,7 @@ import {
 	withTrailingSlash,
 	type NoticeType,
 	type SiteType,
-} from '@onepress/ui';
+} from '@onepress/admin';
 import SiteIndexableEntities from '@/components/SiteIndexableEntities';
 import SiteSearchSettings, {
 	type PostTypeOption,

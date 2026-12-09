@@ -43,7 +43,7 @@
 		"wp-env:test": "wp-env --config=.wp-env.test.json"
 	},
 	"dependencies": {
-		"@onepress/ui": "workspace:*",
+		"@onepress/admin": "workspace:*",
 		"@wordpress/api-fetch": "catalog:",
 		"@wordpress/components": "catalog:",
 		"@wordpress/element": "catalog:",

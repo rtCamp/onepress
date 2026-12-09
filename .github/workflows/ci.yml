@@ -30,7 +30,7 @@ jobs:
       actionlint: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.actionlint }}
       config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.config }}
       framework: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.framework }}
-      ui: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.ui }}
+      admin: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.admin }}
 
     steps:
       - name: Checkout repository
@@ -63,11 +63,11 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
-            ui:
+            admin:
               - '.github/workflows/ci.yml'
               - '.github/workflows/package-ci.yml'
               - '.nvmrc'
-              - 'packages/ui/**'
+              - 'packages/admin/**'
               - 'packages/config/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -185,17 +185,17 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   # The shared admin UI has no PHP or build of its own: the plugins bundle it, and their checks rerun when it changes.
-  ui:
-    name: Shared UI
+  admin:
+    name: Shared Admin
     needs: detect
-    if: needs.detect.outputs.ui == 'true'
+    if: needs.detect.outputs.admin == 'true'
     uses: ./.github/workflows/package-ci.yml
     permissions:
       contents: read
       pull-requests: read
     with:
-      directory: packages/ui
-      package: ui
+      directory: packages/admin
+      package: admin
       jobs: '["js", "types", "vitest"]'
       # Required by the workflow, but unused: no PHP job runs.
       php_versions: '["8.2"]'

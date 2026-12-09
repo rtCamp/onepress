@@ -93,7 +93,7 @@ jobs:
               - '${{ inputs.directory }}/tsconfig*.json'
               - 'packages/config/**'
               # The plugins bundle the shared admin UI.
-              - 'packages/ui/**'
+              - 'packages/admin/**'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
             css:

@@ -6,7 +6,7 @@ import {
 	getErrorMessage,
 	useSiteTypeSetting,
 	type SiteType,
-} from '@onepress/ui';
+} from '@onepress/admin';
 
 const BRAND_SITE = 'brand-site' as const;
 const GOVERNING_SITE = 'governing-site' as const;

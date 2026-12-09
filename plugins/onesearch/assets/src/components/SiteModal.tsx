@@ -12,7 +12,7 @@ import {
 	isValidUrl,
 	normalizeSiteUrlForComparison,
 	withTrailingSlash,
-} from '@onepress/ui';
+} from '@onepress/admin';
 
 interface ErrorsType {
 	name: string;
