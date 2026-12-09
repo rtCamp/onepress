@@ -5,9 +5,8 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useState } from '@wordpress/element';
 
 /**
- * The site's API key, and regenerating it through `<slug>/v1/secret-key`.
- *
- * `regenerateApiKey()` resolves whether the server sent a new key, and rejects with the request's error.
+ * The site's API key, kept in state so a regenerated key shows without a reload. A response without a key resolves
+ * false rather than rejecting, so the plugin decides what to tell the user.
  *
  * @param slug          The plugin's slug.
  * @param initialApiKey The key the server localized.

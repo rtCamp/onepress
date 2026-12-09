@@ -11,10 +11,8 @@ export interface GoverningSiteDisconnection {
 }
 
 /**
- * A brand site's connection to its governing site: the `<slug>_parent_site_url` option, and disconnecting through
- * `<slug>/v1/governing-site`.
- *
- * `disconnect()` resolves with the server's response, and rejects with the request's error.
+ * A brand site's connection to its governing site. Errors go back to the plugin, through `onLoadError` or a rejection,
+ * so it words its own notices.
  *
  * @param slug        The plugin's slug.
  * @param onLoadError Called with the error when loading the governing site fails.
@@ -26,13 +24,12 @@ const useGoverningSiteConnection = (
 	const [ governingSite, setGoverningSite ] = useState( '' );
 	const [ isLoading, setIsLoading ] = useState( true );
 
-	// The site loads once, so call the latest callback rather than reload when it changes.
+	// A ref, so a new callback on each render doesn't load the site again.
 	const onLoadErrorRef = useRef( onLoadError );
 	useEffect( () => {
 		onLoadErrorRef.current = onLoadError;
 	} );
 
-	// Load once on mount.
 	useEffect( () => {
 		apiFetch< Record< string, unknown > >( { path: '/wp/v2/settings' } )
 			.then( ( data ) => {

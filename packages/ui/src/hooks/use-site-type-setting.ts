@@ -10,7 +10,8 @@ import { useState } from '@wordpress/element';
 import type { SiteType } from '../types';
 
 /**
- * Saves the `<slug>_site_type` option. `saveSiteType()` rejects with the request's error.
+ * The site's type, which decides what the plugin's screens show. Errors are rethrown rather than shown, so each plugin
+ * words its own notice.
  *
  * @param slug The plugin's slug.
  */
@@ -27,7 +28,7 @@ const useSiteTypeSetting = ( slug: string ) => {
 				data: { [ `${ slug }_site_type` ]: siteType },
 			} );
 
-			// Reload so the settings screen and menu match the new site type.
+			// The server builds the settings screen and admin menu for one site type, so only a reload shows the new one.
 			window.location.reload();
 		} finally {
 			setIsSaving( false );

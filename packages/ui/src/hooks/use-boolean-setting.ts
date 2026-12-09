@@ -5,7 +5,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { useState } from '@wordpress/element';
 
 /**
- * Saves a boolean option through `/wp/v2/settings`. `save()` rejects with the request's error.
+ * A boolean option that saves as it changes. Errors are rethrown rather than shown, so each plugin words its own notice.
  *
  * @param option       The option's name.
  * @param initialValue The value the server localized.
@@ -24,6 +24,7 @@ const useBooleanSetting = ( option: string, initialValue: boolean ) => {
 				data: { [ option ]: nextValue },
 			} );
 
+			// What the server stored, which its sanitize callback may have changed.
 			setValue( !! settings?.[ option ] );
 		} finally {
 			setIsSaving( false );
