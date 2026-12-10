@@ -16,21 +16,28 @@ const useGoverningSiteConnection = (
 ) => {
 	const [ governingSite, setGoverningSite ] =
 		useState( initialGoverningSite );
+	const [ isDisconnecting, setIsDisconnecting ] = useState( false );
 
 	const disconnect = useCallback( async () => {
-		const data = await apiFetch< {
-			governing_site_notified?: boolean;
-			message: string;
-		} >( {
-			path: `/${ slug }/v1/governing-site`,
-			method: 'DELETE',
-		} );
-		setGoverningSite( '' );
+		setIsDisconnecting( true );
 
-		return data;
+		try {
+			const data = await apiFetch< {
+				governing_site_notified?: boolean;
+				message: string;
+			} >( {
+				path: `/${ slug }/v1/governing-site`,
+				method: 'DELETE',
+			} );
+			setGoverningSite( '' );
+
+			return data;
+		} finally {
+			setIsDisconnecting( false );
+		}
 	}, [ slug ] );
 
-	return { governingSite, disconnect };
+	return { governingSite, isDisconnecting, disconnect };
 };
 
 export default useGoverningSiteConnection;

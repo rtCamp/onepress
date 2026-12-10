@@ -21,12 +21,12 @@ const SiteSettings = () => {
 	const [ notice, setNotice ] = useState< NoticeType | null >( null );
 	const [ showDisconnectionModal, setShowDisconnectionModal ] =
 		useState( false );
-	const [ isDisconnecting, setIsDisconnecting ] = useState( false );
 	const { apiKey, regenerateApiKey } = useApiKey( 'onesearch', API_KEY );
-	const { governingSite, disconnect } = useGoverningSiteConnection(
-		'onesearch',
-		window.OneSearchSettings.parentSiteUrl ?? ''
-	);
+	const { governingSite, isDisconnecting, disconnect } =
+		useGoverningSiteConnection(
+			'onesearch',
+			window.OneSearchSettings.parentSiteUrl ?? ''
+		);
 
 	const handleRegenerateApiKey = async () => {
 		try {
@@ -81,8 +81,6 @@ const SiteSettings = () => {
 	};
 
 	const deleteGoverningSiteConnection = async () => {
-		setIsDisconnecting( true );
-
 		try {
 			const data = await disconnect();
 
@@ -111,7 +109,6 @@ const SiteSettings = () => {
 				),
 			} );
 		} finally {
-			setIsDisconnecting( false );
 			setShowDisconnectionModal( false );
 		}
 	};

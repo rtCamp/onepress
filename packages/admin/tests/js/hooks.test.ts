@@ -156,6 +156,32 @@ describe( 'useGoverningSiteConnection', () => {
 		expect( result.current.governingSite ).toBe( '' );
 	} );
 
+	it( 'is disconnecting while the request runs', async () => {
+		let resolve: ( value: unknown ) => void = () => {};
+		mockedApiFetch.mockReturnValueOnce(
+			new Promise( ( r ) => ( resolve = r ) )
+		);
+		const { result } = renderHook( () =>
+			useGoverningSiteConnection(
+				'example',
+				'https://governing.example.com/'
+			)
+		);
+		expect( result.current.isDisconnecting ).toBe( false );
+
+		let disconnecting: Promise< unknown > = Promise.resolve();
+		act( () => {
+			disconnecting = result.current.disconnect();
+		} );
+		expect( result.current.isDisconnecting ).toBe( true );
+
+		await act( async () => {
+			resolve( { message: 'Disconnected.' } );
+			await disconnecting;
+		} );
+		expect( result.current.isDisconnecting ).toBe( false );
+	} );
+
 	it( 'keeps the governing site when disconnecting fails', async () => {
 		const error = new Error( 'Broke' );
 		mockedApiFetch.mockRejectedValueOnce( error );
@@ -169,6 +195,7 @@ describe( 'useGoverningSiteConnection', () => {
 		await act( () =>
 			expect( result.current.disconnect() ).rejects.toBe( error )
 		);
+		expect( result.current.isDisconnecting ).toBe( false );
 		expect( result.current.governingSite ).toBe(
 			'https://governing.example.com/'
 		);
