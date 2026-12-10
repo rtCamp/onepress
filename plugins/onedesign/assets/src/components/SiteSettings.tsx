@@ -28,6 +28,7 @@ const SiteSettings = (): JSX.Element => {
 	const [ notice, setNotice ] = useState< NoticeType | null >( null );
 	const [ showDisconnectionModal, setShowDisconnectionModal ] =
 		useState( false );
+	const [ isDisconnecting, setIsDisconnecting ] = useState( false );
 	const { apiKey, regenerateApiKey } = useApiKey( 'onedesign', API_KEY );
 	const { governingSite, isLoading, disconnect } = useGoverningSiteConnection(
 		'onedesign',
@@ -100,6 +101,8 @@ const SiteSettings = (): JSX.Element => {
 	};
 
 	const deleteGoverningSiteConnection = async () => {
+		setIsDisconnecting( true );
+
 		try {
 			const data = await disconnect();
 
@@ -128,6 +131,7 @@ const SiteSettings = (): JSX.Element => {
 				),
 			} );
 		} finally {
+			setIsDisconnecting( false );
 			setShowDisconnectionModal( false );
 		}
 	};
@@ -223,6 +227,7 @@ const SiteSettings = (): JSX.Element => {
 					onConfirm={ deleteGoverningSiteConnection }
 					onCancel={ () => setShowDisconnectionModal( false ) }
 					isDestructive
+					isBusy={ isDisconnecting }
 				>
 					<p>
 						{ __(

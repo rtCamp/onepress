@@ -150,6 +150,45 @@ describe( 'SiteSettings', () => {
 		expect( screen.getByDisplayValue( '' ) ).toBeInTheDocument();
 	} );
 
+	it( 'sends one disconnection while it runs', async () => {
+		let resolveDisconnect: ( value: unknown ) => void = () => {};
+		mockedApiFetch.mockImplementation( ( { method = 'GET' } ) =>
+			method === 'DELETE'
+				? new Promise( ( resolve ) => ( resolveDisconnect = resolve ) )
+				: Promise.resolve( {
+						onedesign_parent_site_url:
+							'https://governing.example.com/',
+					} )
+		);
+
+		render( <SiteSettings /> );
+
+		await screen.findByDisplayValue( 'https://governing.example.com/' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Disconnect Governing Site' } )
+		);
+		const confirm = screen.getByRole( 'button', { name: 'Disconnect' } );
+		fireEvent.click( confirm );
+		fireEvent.click( confirm );
+
+		expect( confirm ).toBeDisabled();
+		expect(
+			mockedApiFetch.mock.calls.filter(
+				( [ options ] ) => options.method === 'DELETE'
+			)
+		).toHaveLength( 1 );
+
+		resolveDisconnect( { message: 'Disconnected.' } );
+		expect(
+			await screen.findByText(
+				'Governing site disconnected successfully.',
+				{
+					selector: '.components-notice__content',
+				}
+			)
+		).toBeInTheDocument();
+	} );
+
 	it( 'warns when the governing site could not be notified of the disconnection', async () => {
 		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',

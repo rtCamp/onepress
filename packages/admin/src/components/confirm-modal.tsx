@@ -15,6 +15,7 @@ export interface ConfirmModalProps {
 	onConfirm: () => void;
 	onCancel: () => void;
 	isDestructive?: boolean;
+	isBusy?: boolean;
 	children: ReactNode;
 }
 
@@ -25,6 +26,7 @@ const ConfirmModal = ( {
 	onConfirm,
 	onCancel,
 	isDestructive = false,
+	isBusy = false,
 	children,
 }: ConfirmModalProps ) => (
 	<Modal
@@ -47,6 +49,8 @@ const ConfirmModal = ( {
 			<Button
 				variant="primary"
 				isDestructive={ isDestructive }
+				isBusy={ isBusy }
+				disabled={ isBusy }
 				onClick={ onConfirm }
 			>
 				{ confirmLabel }

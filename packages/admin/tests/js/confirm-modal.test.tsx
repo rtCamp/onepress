@@ -61,4 +61,30 @@ describe( 'ConfirmModal', () => {
 			screen.getByRole( 'button', { name: 'Cancel' } )
 		).not.toHaveClass( 'is-destructive' );
 	} );
+
+	it( 'disables the confirm button while busy', () => {
+		const onConfirm = vi.fn();
+		render(
+			<ConfirmModal
+				title="Disconnect Governing Site"
+				confirmLabel="Disconnect"
+				cancelLabel="Cancel"
+				onConfirm={ onConfirm }
+				onCancel={ vi.fn() }
+				isBusy
+			>
+				<p>Are you sure?</p>
+			</ConfirmModal>
+		);
+
+		const confirm = screen.getByRole( 'button', { name: 'Disconnect' } );
+		fireEvent.click( confirm );
+
+		expect( confirm ).toBeDisabled();
+		expect( confirm ).toHaveClass( 'is-busy' );
+		expect( onConfirm ).not.toHaveBeenCalled();
+		expect(
+			screen.getByRole( 'button', { name: 'Cancel' } )
+		).toBeEnabled();
+	} );
 } );
