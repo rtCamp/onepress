@@ -12,11 +12,7 @@ const renderDeactivationSettings = ( initialValue = false ) => {
 		<DeactivationSettings
 			option="example_delete_data"
 			initialValue={ initialValue }
-			title="Deactivation"
-			label="Delete data on deactivation"
 			help="Removes the plugin's data."
-			saveSuccessMessage="Saved."
-			saveErrorMessage="Couldn't save."
 			setNotice={ setNotice }
 		/>
 	);
@@ -24,7 +20,7 @@ const renderDeactivationSettings = ( initialValue = false ) => {
 	return {
 		setNotice,
 		toggle: screen.getByRole( 'checkbox', {
-			name: 'Delete data on deactivation',
+			name: 'Delete plugin data on deactivation',
 		} ),
 	};
 };
@@ -39,7 +35,7 @@ describe( 'DeactivationSettings', () => {
 		await waitFor( () =>
 			expect( setNotice ).toHaveBeenCalledWith( {
 				type: 'success',
-				message: 'Saved.',
+				message: 'Settings saved.',
 			} )
 		);
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
@@ -89,7 +85,7 @@ describe( 'DeactivationSettings', () => {
 		await waitFor( () =>
 			expect( setNotice ).toHaveBeenCalledWith( {
 				type: 'error',
-				message: "Couldn't save.",
+				message: 'Failed to save the setting. Please try again.',
 			} )
 		);
 	} );

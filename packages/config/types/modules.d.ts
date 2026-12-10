@@ -12,3 +12,8 @@ declare module '@wordpress/eslint-plugin' {
 	const plugin: { configs: { recommended: object[]; 'test-unit': object[] } };
 	export default plugin;
 }
+
+declare module '@automattic/babel-plugin-replace-textdomain' {
+	const plugin: ( babel: unknown, options: unknown ) => object;
+	export default plugin;
+}

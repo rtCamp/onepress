@@ -53,6 +53,7 @@
 		"react-dom": "catalog:"
 	},
 	"devDependencies": {
+		"@automattic/babel-plugin-replace-textdomain": "catalog:",
 		"@onepress/config": "workspace:*",
 		"@playwright/test": "catalog:",
 		"@testing-library/jest-dom": "catalog:",

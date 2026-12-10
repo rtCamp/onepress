@@ -1,6 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { ToggleControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import SettingsCard from './settings-card';
 import type { SetNotice } from '../types';
 import { getErrorMessage } from '../utils';
@@ -9,19 +10,11 @@ const DeactivationSettings = ( {
 	option,
 	initialValue,
 	help,
-	title,
-	label,
-	saveSuccessMessage,
-	saveErrorMessage,
 	setNotice,
 }: {
 	option: string;
 	initialValue: boolean;
 	help: string;
-	title: string;
-	label: string;
-	saveSuccessMessage: string;
-	saveErrorMessage: string;
 	setNotice: SetNotice;
 } ) => {
 	const [ isEnabled, setIsEnabled ] = useState( initialValue );
@@ -41,12 +34,18 @@ const DeactivationSettings = ( {
 			setIsEnabled( !! settings?.[ option ] );
 			setNotice( {
 				type: 'success',
-				message: saveSuccessMessage,
+				message: __( 'Settings saved.', 'onepress-admin' ),
 			} );
 		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: getErrorMessage( error, saveErrorMessage ),
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to save the setting. Please try again.',
+						'onepress-admin'
+					)
+				),
 			} );
 		} finally {
 			setIsSaving( false );
@@ -54,9 +53,15 @@ const DeactivationSettings = ( {
 	};
 
 	return (
-		<SettingsCard title={ title } style={ { marginTop: '30px' } }>
+		<SettingsCard
+			title={ __( 'Deactivation', 'onepress-admin' ) }
+			style={ { marginTop: '30px' } }
+		>
 			<ToggleControl
-				label={ label }
+				label={ __(
+					'Delete plugin data on deactivation',
+					'onepress-admin'
+				) }
 				help={ help }
 				checked={ isEnabled }
 				disabled={ isSaving }

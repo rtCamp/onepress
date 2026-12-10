@@ -21,6 +21,7 @@
 		"@wordpress/api-fetch": "catalog:",
 		"@wordpress/components": "catalog:",
 		"@wordpress/element": "catalog:",
+		"@wordpress/i18n": "catalog:",
 		"react": "catalog:"
 	},
 	"devDependencies": {
@@ -36,6 +37,7 @@
 		"@wordpress/components": "catalog:",
 		"@wordpress/element": "catalog:",
 		"@wordpress/eslint-plugin": "catalog:",
+		"@wordpress/i18n": "catalog:",
 		"@wordpress/scripts": "catalog:",
 		"jsdom": "catalog:",
 		"prettier": "catalog:",

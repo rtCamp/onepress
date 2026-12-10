@@ -226,7 +226,7 @@ The repository uses a PNPM monorepo to manage dependencies across multiple packa
 | `eslint.config.mjs`    | `@onepress/config/eslint`             | Its text domain.                                      |
 | `stylelint.config.ts`  | `@onepress/config/stylelint`          | Nothing.                                              |
 | `tsconfig.json`        | `@onepress/config/tsconfig/base.json` | Its paths, includes and excludes.                     |
-| `babel.config.js`      | `@onepress/config/babel`              | Nothing.                                              |
+| `babel.config.js`      | `@onepress/config/babel`              | Its text domain, for the shared packages' strings.    |
 | `webpack.config.ts`    | `@onepress/config/webpack`            | Its entry points.                                     |
 | `vitest.config.mts`    | `@onepress/config/vitest`             | Nothing.                                              |
 | `playwright.config.ts` | `@onepress/config/playwright`         | Nothing: the port comes from its `.wp-env.test.json`. |

@@ -26,13 +26,6 @@ const DeactivationSettings = ( { setNotice }: { setNotice: SetNotice } ) => (
 		option="onedesign_delete_data_on_deactivation"
 		initialValue={ !! window.OneDesignSettings.deleteDataOnDeactivation }
 		help={ HELP[ ( window.OneDesignSettings.siteType as SiteType ) || '' ] }
-		title={ __( 'Deactivation', 'onedesign' ) }
-		label={ __( 'Delete plugin data on deactivation', 'onedesign' ) }
-		saveSuccessMessage={ __( 'Settings saved.', 'onedesign' ) }
-		saveErrorMessage={ __(
-			'Failed to save the setting. Please try again.',
-			'onedesign'
-		) }
 		setNotice={ setNotice }
 	/>
 );

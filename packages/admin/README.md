@@ -22,7 +22,9 @@ src/
 import { ConfirmModal, useNoticeState } from '@onepress/admin';
 ```
 
-The package has no strings of its own: plugins pass translated copy as props or children.
+### Translations
+
+Strings that every plugin shares use the `onepress-admin` text domain. Each plugin's build replaces it with the plugin's own text domain ([`@onepress/config/babel`](../config/babel/index.ts)), so the strings land in the plugin's POT file. Plugin-specific copy is passed in as props or children.
 
 ### Styles
 
