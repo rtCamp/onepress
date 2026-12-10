@@ -5,7 +5,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useState } from '@wordpress/element';
 
 /**
- * A brand site's governing site URL, and disconnecting from it.
+ * Returns a brand site's governing site URL, and a function to disconnect from it.
  *
  * @param slug                 The plugin's slug.
  * @param initialGoverningSite The localized governing site URL.

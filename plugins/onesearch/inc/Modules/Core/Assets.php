@@ -27,17 +27,12 @@ final class Assets implements Registrable {
 	private const PREFIX = 'onesearch-';
 
 	/**
-	 * The `@onepress/admin` styles from this plugin's build, under a handle of its own
-	 * so another OnePress plugin's copy doesn't replace them.
-	 */
-	public const SHARED_STYLES_HANDLE = self::PREFIX . 'onepress-admin';
-
-	/**
 	 * Asset handles
 	 */
 	public const ADMIN_STYLES_HANDLE    = self::PREFIX . 'admin';
 	public const SEARCH_SCRIPT_HANDLE   = self::PREFIX . 'search';
 	public const SETTINGS_SCRIPT_HANDLE = self::PREFIX . 'settings';
+	public const SHARED_STYLES_HANDLE   = self::PREFIX . 'onepress-admin';
 
 	/**
 	 * Localized data for scripts.

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 vi.mock( '@wordpress/api-fetch' );
 
-// Report jsdom errors (like its unimplemented navigation) through the test's console, like Jest did.
+// Send jsdom errors, like its unimplemented navigation, to `console.error`, where tests can spy on them.
 const { jsdom } = globalThis as unknown as {
 	jsdom: { virtualConsole: EventEmitter };
 };

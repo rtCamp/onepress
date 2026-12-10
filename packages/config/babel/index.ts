@@ -23,15 +23,14 @@ import defaultConfig from '@wordpress/babel-preset-default';
 const SHARED_TEXT_DOMAIN = 'onepress-admin';
 
 type Options = {
-	/** The plugin's text domain, which replaces the shared packages' text domain in its build. */
 	textDomain: string;
 };
 
 /**
- * Creates a plugin's Babel config.
+ * Creates a plugin's Babel config, which moves the shared packages' strings to the plugin's text domain.
  *
  * @param options
- * @param options.textDomain The plugin's text domain, which replaces the shared packages' text domain in its build.
+ * @param options.textDomain The plugin's text domain.
  */
 export const createConfig =
 	( { textDomain }: Options ) =>
@@ -39,7 +38,6 @@ export const createConfig =
 		const preset = defaultConfig( api );
 		const plugins = [
 			...preset.plugins,
-			// Shared packages translate with their own text domain; give their strings to the plugin's POT file.
 			[
 				replaceTextdomain,
 				{ textdomain: { [ SHARED_TEXT_DOMAIN ]: textDomain } },

@@ -12,7 +12,7 @@ export const isValidUrl = ( url: string ): boolean => {
 };
 
 /**
- * Adds a trailing slash to a URL that lacks one. An empty URL stays empty.
+ * Adds a trailing slash to a non-empty URL that lacks one.
  *
  * @param url The URL.
  */
@@ -24,10 +24,9 @@ export const withTrailingSlash = ( url: string ): string => {
 };
 
 /**
- * Normalizes a site URL to compare with another: trims it, adds a trailing slash and drops an `http(s)://` scheme.
+ * Normalizes a site URL for duplicate checks: trims it, adds a trailing slash and drops an `http(s)://` scheme.
  *
  * @param url The site URL.
- * @return A key to compare, not a URL to request.
  */
 export const normalizeSiteUrlForComparison = ( url: string ): string =>
 	withTrailingSlash( url.trim() ).replace( /^https?:\/\//i, '' );

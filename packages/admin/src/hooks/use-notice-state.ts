@@ -9,7 +9,7 @@ import { useCallback, useRef, useState } from '@wordpress/element';
 import type { NoticeType } from '../types';
 
 /**
- * A screen's Snackbar notice. Each notice gets a new `id`: use it as the Snackbar's `key` to restart its timer.
+ * Returns a Snackbar notice and its setter. Use `notice.id` as the Snackbar's `key`, so each notice restarts its timer.
  */
 const useNoticeState = () => {
 	const [ notice, setNoticeState ] = useState<

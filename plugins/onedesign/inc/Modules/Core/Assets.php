@@ -25,12 +25,6 @@ final class Assets implements Registrable {
 	private const PREFIX = 'onedesign-';
 
 	/**
-	 * The `@onepress/admin` styles from this plugin's build, under a handle of its own
-	 * so another OnePress plugin's copy doesn't replace them.
-	 */
-	public const SHARED_STYLES_HANDLE = self::PREFIX . 'onepress-admin';
-
-	/**
 	 * Asset handles
 	 */
 	public const ADMIN_STYLES_HANDLE            = self::PREFIX . 'admin';
@@ -38,6 +32,7 @@ final class Assets implements Registrable {
 	public const NETWORK_SETTINGS_SCRIPT_HANDLE = self::PREFIX . 'network-settings';
 	public const PATTERN_LIBRARY_SCRIPT_HANDLE  = self::PREFIX . 'patterns-library';
 	public const SETTINGS_SCRIPT_HANDLE         = self::PREFIX . 'settings';
+	public const SHARED_STYLES_HANDLE           = self::PREFIX . 'onepress-admin';
 	public const TEMPLATE_LIBRARY_SCRIPT_HANDLE = self::PREFIX . 'templates-library';
 
 	/**

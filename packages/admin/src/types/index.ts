@@ -11,7 +11,7 @@ export interface NoticeType {
 export type SetNotice = ( notice: NoticeType ) => void;
 
 /**
- * A brand site, as localized for the governing site: without its API key.
+ * A brand site, without its API key.
  */
 export interface SharedSite {
 	id: string;

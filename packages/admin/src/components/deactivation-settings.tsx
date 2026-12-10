@@ -1,7 +1,14 @@
+/**
+ * WordPress dependencies
+ */
 import apiFetch from '@wordpress/api-fetch';
 import { ToggleControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
 import SettingsCard from './settings-card';
 import type { SetNotice } from '../types';
 import { getErrorMessage } from '../utils';
@@ -30,7 +37,6 @@ const DeactivationSettings = ( {
 				data: { [ option ]: value },
 			} );
 
-			// The stored value, in case sanitizing changed it.
 			setIsEnabled( !! settings?.[ option ] );
 			setNotice( {
 				type: 'success',
