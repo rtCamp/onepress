@@ -3,9 +3,12 @@
  *
  * Usage, in a plugin's vitest.config.mts (`.mts`, so Vite loads it as an ES module without a warning):
  *
+ *   import { mergeConfig } from 'vitest/config';
  *   import { createConfig } from '@onepress/config/vitest';
  *
- *   export default createConfig( import.meta.url );
+ *   export default mergeConfig( createConfig( import.meta.url ), {
+ *     test: { setupFiles: [ './tests/js/setup.ts' ] }, // The plugin's own globals, if any.
+ *   } );
  *
  * @see https://vitest.dev/config/
  */
@@ -31,7 +34,9 @@ export const createConfig = ( configUrl: string ) =>
 		},
 		test: {
 			environment: 'jsdom',
-			setupFiles: [ './tests/js/setup.ts' ],
+			setupFiles: [
+				fileURLToPath( new URL( './setup.ts', import.meta.url ) ),
+			],
 			exclude: [ ...configDefaults.exclude, 'tests/e2e/**' ],
 			// Testing Library advances Jest's fake timers while it waits but not Vitest's, so let them follow the real clock.
 			fakeTimers: { shouldAdvanceTime: true },

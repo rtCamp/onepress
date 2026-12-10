@@ -228,7 +228,7 @@ The repository uses a PNPM monorepo to manage dependencies across multiple packa
 | `tsconfig.json`        | `@onepress/config/tsconfig/base.json` | Its paths, includes and excludes.                     |
 | `babel.config.js`      | `@onepress/config/babel`              | Its text domain, for the shared packages' strings.    |
 | `webpack.config.ts`    | `@onepress/config/webpack`            | Its entry points.                                     |
-| `vitest.config.mts`    | `@onepress/config/vitest`             | Nothing.                                              |
+| `vitest.config.mts`    | `@onepress/config/vitest`             | Its setup file, for its own globals.                  |
 | `playwright.config.ts` | `@onepress/config/playwright`         | Nothing: the port comes from its `.wp-env.test.json`. |
 | `.phpcs.xml.dist`      | `packages/config/phpcs/ruleset.xml`   | The files to scan, its prefixes and text domain.      |
 | `phpstan.neon.dist`    | `packages/config/phpstan/base.neon`   | Its paths, stubs and scanned directories.             |
