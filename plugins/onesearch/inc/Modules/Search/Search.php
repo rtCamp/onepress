@@ -181,10 +181,11 @@ final class Search implements Registrable {
 		// WordPress reads this after `posts_pre_query`. Otherwise it caches the synthetic IDs in `post-queries`, where a native search (with Algolia off or failing) would read them back.
 		$query->set( 'cache_results', false );
 
-		$query->found_posts   = isset( $results['nbHits'] ) ? (int) $results['nbHits'] : $query->post_count;
-		$query->max_num_pages = isset( $results['nbPages'] )
-			? (int) $results['nbPages']
-			: (int) ceil( $query->found_posts / $this->get_hits_per_page( $query ) );
+		$query->found_posts   = absint( $results['nbHits'] ?? $query->post_count );
+		$query->max_num_pages = absint(
+			$results['nbPages']
+			?? ceil( $query->found_posts / $this->get_hits_per_page( $query ) )
+		);
 
 		return $posts_to_return;
 	}

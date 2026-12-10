@@ -88,6 +88,7 @@ final class Index_Posts_Job extends Abstract_Job {
 			throw new \RuntimeException( esc_html( Indexer::get_error_message( $errors ) ) );
 		}
 
+		/** @var int<1,max>[] $removed */
 		$removed    = array_values( array_diff( $post_ids, array_map( static fn ( \WP_Post $post ): int => $post->ID, $posts ) ) );
 		$is_deleted = $indexer->delete_posts( $removed );
 

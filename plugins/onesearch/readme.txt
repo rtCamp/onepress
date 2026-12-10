@@ -2,7 +2,7 @@
 Contributors: rtcamp, shreya0204, danish17, vishalkakadiya, rishavjeet, vishal4669, up1512001, justlevine, aviral-mittal
 Tags: OnePress, search, algolia, federated search, cross-site search
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 <!-- x-release-please-start-version: -->
 Stable tag: 2.0.0
 <!-- x-release-please-end: -->
