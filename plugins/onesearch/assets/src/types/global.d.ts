@@ -8,6 +8,7 @@ import type { SharedSite, SiteType } from '@onepress/admin';
 
 export interface OneSearchSettings {
 	api_key: string;
+	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType | null;
 	sharedSites?: SharedSite[];

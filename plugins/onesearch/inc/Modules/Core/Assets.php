@@ -61,6 +61,7 @@ final class Assets implements Registrable {
 				'hasAlgoliaCredentials'    => ! empty( $algolia_creds['app_id'] ) && ! empty( $algolia_creds['write_key'] ),
 				// Only brand sites use a key of their own, so governing sites don't generate one.
 				'api_key'                  => Settings::is_consumer_site() ? Settings::get_api_key() : '',
+				'parentSiteUrl'            => Settings::get_parent_site_url() ?? '',
 				'setupUrl'                 => admin_url( 'admin.php?page=onesearch-settings' ),
 				'sharedSites'              => Settings::get_shared_sites_without_keys(),
 				'siteType'                 => Settings::get_site_type(),

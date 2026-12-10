@@ -3,7 +3,6 @@ import {
 	TextareaControl,
 	Button,
 	Notice,
-	Spinner,
 	TextControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -30,19 +29,9 @@ const SiteSettings = (): JSX.Element => {
 		useState( false );
 	const [ isDisconnecting, setIsDisconnecting ] = useState( false );
 	const { apiKey, regenerateApiKey } = useApiKey( 'onedesign', API_KEY );
-	const { governingSite, isLoading, disconnect } = useGoverningSiteConnection(
+	const { governingSite, disconnect } = useGoverningSiteConnection(
 		'onedesign',
-		( error ) =>
-			setNotice( {
-				type: 'error',
-				message: getErrorMessage(
-					error,
-					__(
-						'Failed to fetch governing site. Please try again later.',
-						'onedesign'
-					)
-				),
-			} )
+		window.OneDesignSettings.parentSiteUrl ?? ''
 	);
 
 	const handleRegenerateApiKey = async () => {
@@ -133,10 +122,6 @@ const SiteSettings = (): JSX.Element => {
 		}
 	};
 
-	if ( isLoading ) {
-		return <Spinner />;
-	}
-
 	return (
 		<>
 			{ notice && (
@@ -194,9 +179,7 @@ const SiteSettings = (): JSX.Element => {
 						variant="secondary"
 						isDestructive
 						onClick={ () => setShowDisconnectionModal( true ) }
-						disabled={
-							governingSite.trim().length === 0 || isLoading
-						}
+						disabled={ governingSite.trim().length === 0 }
 					>
 						{ __( 'Disconnect Governing Site', 'onedesign' ) }
 					</Button>

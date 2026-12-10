@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { describe, expect, it, type MockedFunction, vi } from 'vitest';
 import useApiKey from '../../src/hooks/use-api-key';
@@ -114,82 +114,38 @@ describe( 'useApiKey', () => {
 } );
 
 describe( 'useGoverningSiteConnection', () => {
-	it( "loads the plugin's governing site", async () => {
-		mockedApiFetch.mockResolvedValueOnce( {
-			example_parent_site_url: 'https://governing.example.com/',
-			other_parent_site_url: 'https://other.example.com/',
-		} );
+	it( 'starts from the localized governing site, without a request', () => {
 		const { result } = renderHook( () =>
-			useGoverningSiteConnection( 'example', vi.fn() )
+			useGoverningSiteConnection(
+				'example',
+				'https://governing.example.com/'
+			)
 		);
-		expect( result.current.isLoading ).toBe( true );
 
-		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
-
-		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: '/wp/v2/settings',
-		} );
 		expect( result.current.governingSite ).toBe(
 			'https://governing.example.com/'
 		);
-	} );
-
-	it( 'has no governing site when the option is missing or not a string', async () => {
-		mockedApiFetch.mockResolvedValueOnce( {
-			example_parent_site_url: 42,
-		} );
-		const { result } = renderHook( () =>
-			useGoverningSiteConnection( 'example', vi.fn() )
-		);
-
-		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
-		expect( result.current.governingSite ).toBe( '' );
-	} );
-
-	it( 'reports a failed load to the latest callback', async () => {
-		const error = { message: 'Forbidden' };
-		let reject: ( reason: unknown ) => void = () => {};
-		mockedApiFetch.mockReturnValueOnce(
-			new Promise( ( _, r ) => ( reject = r ) )
-		);
-		const first = vi.fn();
-		const latest = vi.fn();
-		const { result, rerender } = renderHook(
-			( { onLoadError } ) =>
-				useGoverningSiteConnection( 'example', onLoadError ),
-			{ initialProps: { onLoadError: first } }
-		);
-		rerender( { onLoadError: latest } );
-
-		reject( error );
-		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
-
-		expect( latest ).toHaveBeenCalledWith( error );
-		expect( first ).not.toHaveBeenCalled();
-		// A new callback doesn't load the site again.
-		expect( mockedApiFetch ).toHaveBeenCalledTimes( 1 );
+		expect( mockedApiFetch ).not.toHaveBeenCalled();
 	} );
 
 	it( "disconnects through the plugin's route", async () => {
-		mockedApiFetch
-			.mockResolvedValueOnce( {
-				example_parent_site_url: 'https://governing.example.com/',
-			} )
-			.mockResolvedValueOnce( {
-				governing_site_notified: false,
-				message: 'Not notified',
-			} );
+		mockedApiFetch.mockResolvedValueOnce( {
+			governing_site_notified: false,
+			message: 'Not notified',
+		} );
 		const { result } = renderHook( () =>
-			useGoverningSiteConnection( 'example', vi.fn() )
+			useGoverningSiteConnection(
+				'example',
+				'https://governing.example.com/'
+			)
 		);
-		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 
 		let response: unknown;
 		await act( async () => {
 			response = await result.current.disconnect();
 		} );
 
-		expect( mockedApiFetch ).toHaveBeenLastCalledWith( {
+		expect( mockedApiFetch ).toHaveBeenCalledWith( {
 			path: '/example/v1/governing-site',
 			method: 'DELETE',
 		} );
@@ -202,15 +158,13 @@ describe( 'useGoverningSiteConnection', () => {
 
 	it( 'keeps the governing site when disconnecting fails', async () => {
 		const error = new Error( 'Broke' );
-		mockedApiFetch
-			.mockResolvedValueOnce( {
-				example_parent_site_url: 'https://governing.example.com/',
-			} )
-			.mockRejectedValueOnce( error );
+		mockedApiFetch.mockRejectedValueOnce( error );
 		const { result } = renderHook( () =>
-			useGoverningSiteConnection( 'example', vi.fn() )
+			useGoverningSiteConnection(
+				'example',
+				'https://governing.example.com/'
+			)
 		);
-		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 
 		await act( () =>
 			expect( result.current.disconnect() ).rejects.toBe( error )

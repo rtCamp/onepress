@@ -3,7 +3,6 @@ import {
 	TextareaControl,
 	Button,
 	Notice,
-	Spinner,
 	TextControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -24,19 +23,9 @@ const SiteSettings = () => {
 		useState( false );
 	const [ isDisconnecting, setIsDisconnecting ] = useState( false );
 	const { apiKey, regenerateApiKey } = useApiKey( 'onesearch', API_KEY );
-	const { governingSite, isLoading, disconnect } = useGoverningSiteConnection(
+	const { governingSite, disconnect } = useGoverningSiteConnection(
 		'onesearch',
-		( error ) =>
-			setNotice( {
-				type: 'error',
-				message: getErrorMessage(
-					error,
-					__(
-						'Failed to fetch governing site. Please try again later.',
-						'onesearch'
-					)
-				),
-			} )
+		window.OneSearchSettings.parentSiteUrl ?? ''
 	);
 
 	const handleRegenerateApiKey = async () => {
@@ -127,10 +116,6 @@ const SiteSettings = () => {
 		}
 	};
 
-	if ( isLoading ) {
-		return <Spinner />;
-	}
-
 	return (
 		<>
 			{ notice && (
@@ -188,9 +173,7 @@ const SiteSettings = () => {
 						variant="secondary"
 						isDestructive
 						onClick={ () => setShowDisconnectionModal( true ) }
-						disabled={
-							governingSite.trim().length === 0 || isLoading
-						}
+						disabled={ governingSite.trim().length === 0 }
 					>
 						{ __( 'Disconnect Governing Site', 'onesearch' ) }
 					</Button>

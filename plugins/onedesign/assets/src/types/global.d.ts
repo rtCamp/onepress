@@ -17,6 +17,7 @@ export interface OneDesignMultisite {
 
 export interface OneDesignSettings {
 	api_key: string;
+	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType | null;
 	sharedSites?: SharedSite[];
