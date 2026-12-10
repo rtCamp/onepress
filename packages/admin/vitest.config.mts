@@ -4,7 +4,7 @@
 import { mergeConfig } from 'vitest/config';
 import { createConfig } from '@onepress/config/vitest';
 
-// The shared config covers the plugins' `assets/src`; this package's source is in `src`.
+// The shared config covers `assets/src`; this package's source is in `src`.
 export default mergeConfig( createConfig( import.meta.url ), {
 	test: {
 		coverage: {

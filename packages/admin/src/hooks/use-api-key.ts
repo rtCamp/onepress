@@ -5,11 +5,10 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useState } from '@wordpress/element';
 
 /**
- * The site's API key, kept in state so a regenerated key shows without a reload. A response without a key resolves
- * false rather than rejecting, so the plugin decides what to tell the user.
+ * The site's API key, and regenerating it. `regenerateApiKey()` resolves `false` if the response has no key.
  *
  * @param slug          The plugin's slug.
- * @param initialApiKey The key the server localized.
+ * @param initialApiKey The localized API key.
  */
 const useApiKey = ( slug: string, initialApiKey: string ) => {
 	const [ apiKey, setApiKey ] = useState( initialApiKey );

@@ -54,7 +54,6 @@ const OneSearchSettingsPage = () => {
 	const hasPrerequisites = sharedSites.length > 0 && hasAlgoliaCreds;
 
 	const siteType: SiteType = window.OneSearchSettings.siteType || '';
-	// Each notice gets a new id: as the Snackbar's key, it restarts the timer.
 	const [ notice, setNotice ] = useNoticeState();
 
 	const [ allPostTypes, setAllPostTypes ] = useState< AllPostTypesMap >( {} );

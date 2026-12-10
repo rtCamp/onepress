@@ -5,17 +5,16 @@ import apiFetch from '@wordpress/api-fetch';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 
 export interface GoverningSiteDisconnection {
-	// False when the governing site couldn't be told, so it may still list this site.
+	// False if the governing site couldn't be notified, so it may still list this site.
 	governing_site_notified?: boolean;
 	message: string;
 }
 
 /**
- * A brand site's connection to its governing site. Errors go back to the plugin, through `onLoadError` or a rejection,
- * so it words its own notices.
+ * A brand site's governing site URL, and disconnecting from it.
  *
  * @param slug        The plugin's slug.
- * @param onLoadError Called with the error when loading the governing site fails.
+ * @param onLoadError Called with the error if loading the URL fails.
  */
 const useGoverningSiteConnection = (
 	slug: string,
@@ -24,7 +23,7 @@ const useGoverningSiteConnection = (
 	const [ governingSite, setGoverningSite ] = useState( '' );
 	const [ isLoading, setIsLoading ] = useState( true );
 
-	// A ref, so a new callback on each render doesn't load the site again.
+	// A ref, so a new callback doesn't refetch.
 	const onLoadErrorRef = useRef( onLoadError );
 	useEffect( () => {
 		onLoadErrorRef.current = onLoadError;

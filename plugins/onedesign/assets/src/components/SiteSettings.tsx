@@ -174,7 +174,7 @@ const SiteSettings = (): JSX.Element => {
 						label={ __( 'API Key', 'onedesign' ) }
 						hideLabelFromVision
 						value={ apiKey }
-						// Not disabled, so the key can still be selected and copied by hand.
+						// Not disabled, so the key can still be selected.
 						readOnly
 						help={ __(
 							'This key is used for secure communication with the Governing site.',

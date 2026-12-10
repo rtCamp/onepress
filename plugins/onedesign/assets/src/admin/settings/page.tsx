@@ -46,7 +46,6 @@ const SettingsPage = () => {
 		window.OneDesignSettings.sharedSites ?? []
 	);
 	const [ formData, setFormData ] = useState< BrandSite >( defaultBrandSite );
-	// Each notice gets a new id: as the Snackbar's key, it restarts the timer.
 	const [ notice, setNotice ] = useNoticeState();
 
 	// Kept until dismissed, since each one asks the admin to finish disconnecting a brand site.

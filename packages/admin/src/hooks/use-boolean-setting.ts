@@ -5,10 +5,10 @@ import apiFetch from '@wordpress/api-fetch';
 import { useState } from '@wordpress/element';
 
 /**
- * A boolean option that saves as it changes. Errors are rethrown rather than shown, so each plugin words its own notice.
+ * A boolean option, saved through `/wp/v2/settings`.
  *
- * @param option       The option's name.
- * @param initialValue The value the server localized.
+ * @param option       The option name.
+ * @param initialValue The localized value.
  */
 const useBooleanSetting = ( option: string, initialValue: boolean ) => {
 	const [ value, setValue ] = useState( initialValue );
@@ -24,7 +24,7 @@ const useBooleanSetting = ( option: string, initialValue: boolean ) => {
 				data: { [ option ]: nextValue },
 			} );
 
-			// What the server stored, which its sanitize callback may have changed.
+			// The stored value, in case sanitizing changed it.
 			setValue( !! settings?.[ option ] );
 		} finally {
 			setIsSaving( false );

@@ -1,9 +1,7 @@
 /**
- * Validates if a given string is a valid http or https URL.
+ * Checks whether a string is an http or https URL.
  *
- * @param {string} url - The URL string to validate.
- *
- * @return {boolean} True if the URL is valid, false otherwise.
+ * @param url The string to check.
  */
 export const isValidUrl = ( url: string ): boolean => {
 	try {
@@ -14,10 +12,9 @@ export const isValidUrl = ( url: string ): boolean => {
 };
 
 /**
- * Ensures that a URL string ends with a trailing slash.
+ * Adds a trailing slash to a URL that lacks one. An empty URL stays empty.
  *
- * @param {string} url - The URL string to normalize.
- * @return {string} The normalized URL with a trailing slash.
+ * @param url The URL.
  */
 export const withTrailingSlash = ( url: string ): string => {
 	if ( ! url ) {
@@ -27,21 +24,19 @@ export const withTrailingSlash = ( url: string ): string => {
 };
 
 /**
- * Normalizes a site URL so that two URLs for the same site compare equal, like when catching a duplicate brand site.
- *
- * Trims whitespace, adds a trailing slash and drops an `http://` or `https://` scheme, so http and https duplicates match.
+ * Normalizes a site URL to compare with another: trims it, adds a trailing slash and drops an `http(s)://` scheme.
  *
  * @param url The site URL.
- * @return The URL to compare, not to request.
+ * @return A key to compare, not a URL to request.
  */
 export const normalizeSiteUrlForComparison = ( url: string ): string =>
 	withTrailingSlash( url.trim() ).replace( /^https?:\/\//i, '' );
 
 /**
- * Gets the error message of a failed `apiFetch()` request, or the fallback when it has none.
+ * Gets the message of an `apiFetch()` error, or the fallback if it has none.
  *
- * @param error    What `apiFetch()` rejected with: a REST error response or an `Error`.
- * @param fallback The message to show when the error has none.
+ * @param error    A REST error response or an `Error`.
+ * @param fallback The message to use instead.
  */
 export const getErrorMessage = ( error: unknown, fallback: string ): string =>
 	( error as { message?: string } | null )?.message || fallback;

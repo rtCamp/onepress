@@ -46,7 +46,7 @@ describe( 'ConfirmModal', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 
-		// The modal's close button reports after its closing animation.
+		// The close button calls `onCancel` after the closing animation.
 		await waitFor( () => expect( onCancel ).toHaveBeenCalledTimes( 2 ) );
 		expect( onConfirm ).not.toHaveBeenCalled();
 	} );

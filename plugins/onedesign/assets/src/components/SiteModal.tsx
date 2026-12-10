@@ -147,7 +147,6 @@ const SiteModal = ( {
 			return;
 		}
 
-		// Ignore the scheme, so http and https duplicates match.
 		const formKey = normalizeSiteUrlForComparison( formData.url );
 		const isAlreadyExists = sites.some(
 			( site ) =>

@@ -1,5 +1,5 @@
 /**
- * The role of a site: a governing site manages the brand sites it connects. Empty until the admin chooses one.
+ * A site's role, or empty if it isn't set yet.
  */
 export type SiteType = 'governing-site' | 'brand-site' | '';
 
@@ -12,7 +12,7 @@ export interface NoticeType {
 export type SetNotice = ( notice: NoticeType ) => void;
 
 /**
- * A brand site that a governing site shares with, as the plugins localize it: without its API key.
+ * A brand site, as localized for the governing site: without its API key.
  */
 export interface SharedSite {
 	id: string;
