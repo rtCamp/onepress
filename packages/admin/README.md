@@ -23,7 +23,6 @@ Each plugin translates its copy with static calls in its own text domain, such a
 - `SettingsCard`: a settings section's card, with `title`, `actions` beside it, an optional `notice` above it, and the body as `children`.
 - `ConfirmModal`: a modal that asks to confirm an action, with the question as `children`.
 - `useSiteTypeSetting( slug )`: saves the site's type, then reloads the screen.
-- `useBooleanSetting( option, initialValue )`: a boolean option saved through `/wp/v2/settings`.
 - `useApiKey( slug, initialApiKey )`: the site's API key, and regenerating it.
 - `useGoverningSiteConnection( slug, onLoadError )`: a brand site's governing site, and disconnecting from it.
 - `useNoticeState()`: a screen's notice and its setter. Each notice gets a new `id`: use it as the `Snackbar`'s `key` to restart its timer. The plugin renders the notice.

@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { describe, expect, it, type MockedFunction, vi } from 'vitest';
 import useApiKey from '../../src/hooks/use-api-key';
-import useBooleanSetting from '../../src/hooks/use-boolean-setting';
 import useGoverningSiteConnection from '../../src/hooks/use-governing-site-connection';
 import useSiteTypeSetting from '../../src/hooks/use-site-type-setting';
 
@@ -61,41 +60,6 @@ describe( 'useSiteTypeSetting', () => {
 			resolve( {} );
 			await saving;
 		} );
-		expect( result.current.isSaving ).toBe( false );
-	} );
-} );
-
-describe( 'useBooleanSetting', () => {
-	it( 'saves the option and shows the value the server saved', async () => {
-		mockedApiFetch.mockResolvedValueOnce( { example_option: true } );
-		const { result } = renderHook( () =>
-			useBooleanSetting( 'example_option', false )
-		);
-		expect( result.current.value ).toBe( false );
-
-		await act( () => result.current.save( true ) );
-
-		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: '/wp/v2/settings',
-			method: 'POST',
-			data: { example_option: true },
-		} );
-		expect( result.current.value ).toBe( true );
-		expect( result.current.isSaving ).toBe( false );
-	} );
-
-	it( 'keeps the value when saving fails', async () => {
-		const error = new Error( 'Broke' );
-		mockedApiFetch.mockRejectedValueOnce( error );
-		const { result } = renderHook( () =>
-			useBooleanSetting( 'example_option', true )
-		);
-
-		await act( () =>
-			expect( result.current.save( false ) ).rejects.toBe( error )
-		);
-
-		expect( result.current.value ).toBe( true );
 		expect( result.current.isSaving ).toBe( false );
 	} );
 } );

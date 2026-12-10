@@ -1,6 +1,7 @@
-import SettingsCard from './settings-card';
-import useBooleanSetting from '../hooks/use-boolean-setting';
+import apiFetch from '@wordpress/api-fetch';
 import { ToggleControl } from '@wordpress/components';
+import { useState } from '@wordpress/element';
+import SettingsCard from './settings-card';
 import type { SetNotice } from '../types';
 import { getErrorMessage } from '../utils';
 
@@ -25,15 +26,21 @@ const DeactivationSettings = ( {
 	saveErrorMessage,
 	setNotice,
 }: DeactivationSettingsProps ) => {
-	const {
-		value: isEnabled,
-		isSaving,
-		save,
-	} = useBooleanSetting( option, initialValue );
+	const [ isEnabled, setIsEnabled ] = useState( initialValue );
+	const [ isSaving, setIsSaving ] = useState( false );
 
 	const onChange = async ( value: boolean ) => {
+		setIsSaving( true );
+
 		try {
-			await save( value );
+			const settings = await apiFetch< Record< string, unknown > >( {
+				path: '/wp/v2/settings',
+				method: 'POST',
+				data: { [ option ]: value },
+			} );
+
+			// The stored value, in case sanitizing changed it.
+			setIsEnabled( !! settings?.[ option ] );
 			setNotice( {
 				type: 'success',
 				message: saveSuccessMessage,
@@ -43,6 +50,8 @@ const DeactivationSettings = ( {
 				type: 'error',
 				message: getErrorMessage( error, saveErrorMessage ),
 			} );
+		} finally {
+			setIsSaving( false );
 		}
 	};
 
