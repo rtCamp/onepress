@@ -184,7 +184,6 @@ jobs:
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  # The shared admin UI has no PHP or build of its own: the plugins bundle it, and their checks rerun when it changes.
   admin:
     name: Shared Admin
     needs: detect
@@ -197,8 +196,6 @@ jobs:
       directory: packages/admin
       package: admin
       jobs: '["js", "types", "vitest"]'
-      # Required by the workflow, but unused: no PHP job runs.
-      php_versions: '["8.2"]'
       build_assets: false
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

@@ -18,8 +18,9 @@ on:
         type: string
       php_versions:
         description: 'JSON array of PHP versions for PHPUnit'
-        required: true
+        required: false
         type: string
+        default: '["8.2"]'
       build_assets:
         description: 'Build plugin development assets before PHPUnit runs'
         required: false
