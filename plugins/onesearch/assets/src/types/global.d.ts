@@ -6,13 +6,11 @@
 
 import type { SharedSite, SiteType } from '@onepress/admin';
 
-export type OneSearchSharedSite = SharedSite;
-
 export interface OneSearchSettings {
 	api_key: string;
 	setupUrl: string;
 	siteType: SiteType | null;
-	sharedSites?: OneSearchSharedSite[];
+	sharedSites?: SharedSite[];
 	currentSiteUrl: string;
 	algoliaAppId?: string;
 	hasAlgoliaCredentials?: '1' | '';

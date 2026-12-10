@@ -6,8 +6,6 @@
 
 import type { SharedSite, SiteType } from '@onepress/admin';
 
-export type OneDesignSharedSite = SharedSite;
-
 export interface OneDesignMultisite {
 	id: string;
 	name: string;
@@ -21,7 +19,7 @@ export interface OneDesignSettings {
 	api_key: string;
 	setupUrl: string;
 	siteType: SiteType | null;
-	sharedSites?: OneDesignSharedSite[];
+	sharedSites?: SharedSite[];
 	// Only the network screen and a governing site's settings screen for network admins list the network's sites.
 	multisites?: OneDesignMultisite[];
 	currentSiteId?: string;
