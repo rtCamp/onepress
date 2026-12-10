@@ -1,15 +1,6 @@
 /**
  * Shared Vitest configuration for the OnePress plugins.
  *
- * Usage, in a plugin's vitest.config.mts (`.mts`, so Vite loads it as an ES module without a warning):
- *
- *   import { mergeConfig } from 'vitest/config';
- *   import { createConfig } from '@onepress/config/vitest';
- *
- *   export default mergeConfig( createConfig( import.meta.url ), {
- *     test: { setupFiles: [ './tests/js/setup.ts' ] }, // The plugin's own globals, if any.
- *   } );
- *
  * @see https://vitest.dev/config/
  */
 
