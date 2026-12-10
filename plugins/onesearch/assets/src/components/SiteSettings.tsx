@@ -21,7 +21,10 @@ const SiteSettings = () => {
 	const [ notice, setNotice ] = useState< NoticeType | null >( null );
 	const [ showDisconnectionModal, setShowDisconnectionModal ] =
 		useState( false );
-	const { apiKey, regenerateApiKey } = useApiKey( 'onesearch', API_KEY );
+	const { apiKey, isRegenerating, regenerateApiKey } = useApiKey(
+		'onesearch',
+		API_KEY
+	);
 	const { governingSite, isDisconnecting, disconnect } =
 		useGoverningSiteConnection(
 			'onesearch',
@@ -138,6 +141,8 @@ const SiteSettings = () => {
 						<Button
 							variant="secondary"
 							onClick={ handleRegenerateApiKey }
+							disabled={ isRegenerating }
+							isBusy={ isRegenerating }
 							style={ { marginLeft: '10px' } }
 						>
 							{ __( 'Regenerate API Key', 'onesearch' ) }

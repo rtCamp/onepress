@@ -8,7 +8,7 @@ import useSiteTypeSetting from '../../src/hooks/use-site-type-setting';
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 
 describe( 'useSiteTypeSetting', () => {
-	it( "saves the plugin's site type option, then reloads", async () => {
+	it( "saves the plugin's site type option, then reloads, still saving", async () => {
 		const consoleErrorSpy = vi
 			.spyOn( console, 'error' )
 			.mockImplementation( () => {} );
@@ -24,7 +24,7 @@ describe( 'useSiteTypeSetting', () => {
 		} );
 		// jsdom reports the reload as an unimplemented navigation.
 		expect( consoleErrorSpy ).toHaveBeenCalled();
-		expect( result.current.isSaving ).toBe( false );
+		expect( result.current.isSaving ).toBe( true );
 		consoleErrorSpy.mockRestore();
 	} );
 
@@ -42,7 +42,7 @@ describe( 'useSiteTypeSetting', () => {
 		expect( result.current.isSaving ).toBe( false );
 	} );
 
-	it( 'is saving while the request runs', async () => {
+	it( 'is saving from the request until the page unloads', async () => {
 		let resolve: ( value: unknown ) => void = () => {};
 		mockedApiFetch.mockReturnValueOnce(
 			new Promise( ( r ) => ( resolve = r ) )
@@ -60,7 +60,7 @@ describe( 'useSiteTypeSetting', () => {
 			resolve( {} );
 			await saving;
 		} );
-		expect( result.current.isSaving ).toBe( false );
+		expect( result.current.isSaving ).toBe( true );
 	} );
 } );
 
@@ -110,6 +110,29 @@ describe( 'useApiKey', () => {
 			expect( result.current.regenerateApiKey() ).rejects.toBe( error )
 		);
 		expect( result.current.apiKey ).toBe( 'old' );
+		expect( result.current.isRegenerating ).toBe( false );
+	} );
+
+	it( 'is regenerating while the request runs', async () => {
+		let resolve: ( value: unknown ) => void = () => {};
+		mockedApiFetch.mockReturnValueOnce(
+			new Promise( ( r ) => ( resolve = r ) )
+		);
+		const { result } = renderHook( () => useApiKey( 'example', 'old' ) );
+		expect( result.current.isRegenerating ).toBe( false );
+
+		let regenerating: Promise< boolean > = Promise.resolve( false );
+		act( () => {
+			regenerating = result.current.regenerateApiKey();
+		} );
+		expect( result.current.isRegenerating ).toBe( true );
+
+		await act( async () => {
+			resolve( { secret_key: 'new' } );
+			await regenerating;
+		} );
+		expect( result.current.isRegenerating ).toBe( false );
+		expect( result.current.apiKey ).toBe( 'new' );
 	} );
 } );
 

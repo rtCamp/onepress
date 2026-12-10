@@ -10,7 +10,7 @@ import { useState } from '@wordpress/element';
 import type { SiteType } from '../types';
 
 /**
- * Saves the site type, then reloads the page.
+ * Saves the site type, then reloads the page. `isSaving` stays true after a save, until the page unloads.
  *
  * @param slug The plugin's slug.
  */
@@ -29,8 +29,9 @@ const useSiteTypeSetting = ( slug: string ) => {
 
 			// The admin menu and screens are rendered server-side for the site type.
 			window.location.reload();
-		} finally {
+		} catch ( error ) {
 			setIsSaving( false );
+			throw error;
 		}
 	};
 

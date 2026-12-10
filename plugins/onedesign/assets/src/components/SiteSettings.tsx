@@ -27,7 +27,10 @@ const SiteSettings = (): JSX.Element => {
 	const [ notice, setNotice ] = useState< NoticeType | null >( null );
 	const [ showDisconnectionModal, setShowDisconnectionModal ] =
 		useState( false );
-	const { apiKey, regenerateApiKey } = useApiKey( 'onedesign', API_KEY );
+	const { apiKey, isRegenerating, regenerateApiKey } = useApiKey(
+		'onedesign',
+		API_KEY
+	);
 	const { governingSite, isDisconnecting, disconnect } =
 		useGoverningSiteConnection(
 			'onedesign',
@@ -144,6 +147,8 @@ const SiteSettings = (): JSX.Element => {
 						<Button
 							variant="secondary"
 							onClick={ handleRegenerateApiKey }
+							disabled={ isRegenerating }
+							isBusy={ isRegenerating }
 							style={ { marginLeft: '10px' } }
 						>
 							{ __( 'Regenerate API Key', 'onedesign' ) }
