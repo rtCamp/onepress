@@ -4,7 +4,6 @@
 export type SiteType = 'governing-site' | 'brand-site' | '';
 
 export interface NoticeType {
-	id?: number;
 	type: 'success' | 'error' | 'warning' | 'info';
 	message: string;
 }
