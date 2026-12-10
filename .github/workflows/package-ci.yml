@@ -93,8 +93,8 @@ jobs:
               - '${{ inputs.directory }}/package.json'
               - '${{ inputs.directory }}/tsconfig*.json'
               - 'packages/config/**'
-              # The plugins bundle the shared admin UI.
-              - 'packages/admin/**'
+              - 'packages/admin/**/*.{cjs,js,jsx,mjs,cts,mts,ts,tsx}'
+              - 'packages/admin/package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
             css:
@@ -104,6 +104,7 @@ jobs:
               - '${{ inputs.directory }}/.browserslistrc'
               - '${{ inputs.directory }}/stylelint.config.ts'
               - 'packages/config/stylelint/**'
+              - 'packages/admin/**/*.{css,scss}'
             e2e:
               - '.github/workflows/package-ci.yml'
               - '${{ inputs.directory }}/tests/e2e/**'
