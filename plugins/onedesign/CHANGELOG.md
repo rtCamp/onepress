@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.0](https://github.com/rtCamp/onepress/compare/onedesign/v2.0.0...onedesign/v2.1.0) (2026-12-10)
+
+
+### Added
+
+* add compatibility for WordPress 7.2 ([#18](https://github.com/rtCamp/onepress/issues/18)) ([1681e59](https://github.com/rtCamp/onepress/commit/1681e59e21e17180234dd2783bbbddac13919dd4))
+* Introduce reusable OnePress PHP framework with dedicated tests ([#8](https://github.com/rtCamp/onepress/issues/8)) ([7852798](https://github.com/rtCamp/onepress/commit/7852798983cb98f71feaa62af078d879b5bfc179))
+
+
+### Changed
+
+* **deps-dev:** bump the composer-dev-minor-patch group across 2 directories with 3 updates ([#1](https://github.com/rtCamp/onepress/issues/1)) ([1f3d900](https://github.com/rtCamp/onepress/commit/1f3d9006153195609009eace8900d555004d609d))
+* **deps-dev:** bump the composer-dev-minor-patch group across 3 directories with 5 updates ([#12](https://github.com/rtCamp/onepress/issues/12)) ([b70b7c6](https://github.com/rtCamp/onepress/commit/b70b7c61486d2236b341b04c80c989cc9c9be597))
+* **rest:** move Abstract_REST_Controller to lib/framework ([#14](https://github.com/rtCamp/onepress/issues/14)) ([f9745f6](https://github.com/rtCamp/onepress/commit/f9745f688b9a3bd480a049008cfeb3c154e16a60))
+
 ## [2.0.0](https://github.com/rtCamp/onedesign/compare/v1.1.3...v2.0.0) (2026-11-23)
 
 ### ⚠ BREAKING CHANGES
