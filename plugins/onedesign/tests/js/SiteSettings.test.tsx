@@ -238,7 +238,6 @@ describe( 'SiteSettings', () => {
 				screen.getByRole( 'button', { name: 'Copy API Key' } )
 			);
 
-			// Exactly the message: no error text and no trailing space.
 			const notice = await screen.findByText(
 				'Failed to copy api key. Please try again.',
 				{ selector: '.components-notice__content' }

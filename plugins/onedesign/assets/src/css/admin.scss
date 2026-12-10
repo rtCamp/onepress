@@ -1,12 +1,6 @@
 /* stylelint-disable selector-class-pattern */
 
-@use "@onepress/admin/styles/snackbar-notices";
-
 #onedesign-settings-page {
-	@include snackbar-notices.snackbar-notices;
-
-	@include snackbar-notices.notice-colors("onedesign");
-
 	.onedesign-site-initials {
 		width: 36px;
 		height: 36px;

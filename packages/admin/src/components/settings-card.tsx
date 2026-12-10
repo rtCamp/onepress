@@ -8,15 +8,6 @@ import type { CSSProperties, ReactNode } from 'react';
  */
 import { Card, CardBody, CardHeader } from '@wordpress/components';
 
-export interface SettingsCardProps {
-	title: ReactNode;
-	actions?: ReactNode;
-	notice?: ReactNode;
-	className?: string;
-	style?: CSSProperties;
-	children: ReactNode;
-}
-
 const SettingsCard = ( {
 	title,
 	actions,
@@ -24,7 +15,14 @@ const SettingsCard = ( {
 	className,
 	style,
 	children,
-}: SettingsCardProps ) => (
+}: {
+	title: ReactNode;
+	actions?: ReactNode;
+	notice?: ReactNode;
+	className?: string;
+	style?: CSSProperties;
+	children: ReactNode;
+} ) => (
 	<Card className={ className } style={ style }>
 		{ notice }
 		<CardHeader>

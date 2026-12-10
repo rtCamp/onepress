@@ -147,8 +147,8 @@ const SettingsPage = () => {
 					onRemove={ () => setNotice( null ) }
 					className={
 						notice?.type === 'error'
-							? 'onesearch-error-notice'
-							: 'onesearch-success-notice'
+							? 'onepress-error-notice'
+							: 'onepress-success-notice'
 					}
 				>
 					{ notice?.message }

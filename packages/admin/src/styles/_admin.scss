@@ -1,6 +1,6 @@
 // stylelint-disable selector-class-pattern
 
-@mixin snackbar-notices {
+.onepress-admin {
 	.components-snackbar {
 		position: fixed;
 		bottom: 20px;
@@ -11,15 +11,13 @@
 	.components-notice__content {
 		white-space: pre-line !important;
 	}
-}
 
-@mixin notice-colors($prefix) {
-	.#{$prefix}-success-notice {
+	.onepress-success-notice {
 		background-color: #007017;
 		color: #fff;
 	}
 
-	.#{$prefix}-error-notice {
+	.onepress-error-notice {
 		background-color: #e11d1d;
 		color: #fff;
 	}

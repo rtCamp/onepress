@@ -6,7 +6,6 @@
 
 import type { SharedSite, SiteType } from '@onepress/admin';
 
-// The shared sites' contract is the same in every plugin.
 export type OneDesignSharedSite = SharedSite;
 
 export interface OneDesignMultisite {

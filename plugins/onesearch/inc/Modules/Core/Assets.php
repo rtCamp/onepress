@@ -27,6 +27,11 @@ final class Assets implements Registrable {
 	private const PREFIX = 'onesearch-';
 
 	/**
+	 * Shared by all OnePress plugins: the first plugin to register it wins.
+	 */
+	public const SHARED_STYLES_HANDLE = 'onepress-admin';
+
+	/**
 	 * Asset handles
 	 */
 	public const ADMIN_STYLES_HANDLE    = self::PREFIX . 'admin';
@@ -100,9 +105,15 @@ final class Assets implements Registrable {
 		);
 
 		$this->register_style(
+			self::SHARED_STYLES_HANDLE,
+			'onepress-admin',
+			[ 'wp-components' ],
+		);
+
+		$this->register_style(
 			self::ADMIN_STYLES_HANDLE,
 			'admin',
-			[ 'wp-components' ],
+			[ self::SHARED_STYLES_HANDLE ],
 		);
 	}
 

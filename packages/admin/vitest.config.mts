@@ -9,7 +9,7 @@ export default mergeConfig( createConfig( import.meta.url ), {
 	test: {
 		coverage: {
 			include: [ 'src/**/*.{js,jsx,ts,tsx}' ],
-			exclude: [ 'src/**/*.d.ts', 'src/**/index.{js,ts,tsx,jsx}' ],
+			exclude: [ 'src/**/*.d.ts', 'src/index.ts' ],
 		},
 	},
 } );

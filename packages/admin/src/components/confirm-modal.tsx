@@ -8,17 +8,6 @@ import type { ReactNode } from 'react';
  */
 import { Button, Modal } from '@wordpress/components';
 
-export interface ConfirmModalProps {
-	title: string;
-	confirmLabel: string;
-	cancelLabel: string;
-	onConfirm: () => void;
-	onCancel: () => void;
-	isDestructive?: boolean;
-	isBusy?: boolean;
-	children: ReactNode;
-}
-
 const ConfirmModal = ( {
 	title,
 	confirmLabel,
@@ -28,7 +17,16 @@ const ConfirmModal = ( {
 	isDestructive = false,
 	isBusy = false,
 	children,
-}: ConfirmModalProps ) => (
+}: {
+	title: string;
+	confirmLabel: string;
+	cancelLabel: string;
+	onConfirm: () => void;
+	onCancel: () => void;
+	isDestructive?: boolean;
+	isBusy?: boolean;
+	children: ReactNode;
+} ) => (
 	<Modal
 		title={ title }
 		onRequestClose={ onCancel }

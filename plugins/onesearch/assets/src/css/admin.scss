@@ -1,20 +1,11 @@
 /* stylelint-disable selector-class-pattern */
 /* stylelint-disable selector-id-pattern */
 
-@use "@onepress/admin/styles/snackbar-notices";
-
 .toplevel_page_onesearch {
 	.components-modal-header-heading {
 		font-size: 1.25rem;
 		margin-top: 1rem;
 	}
-}
-
-#onesearch-search-settings,
-#onesearch-settings-page {
-	@include snackbar-notices.snackbar-notices;
-
-	@include snackbar-notices.notice-colors("onesearch");
 }
 
 // Multi-select checkbox

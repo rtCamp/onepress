@@ -5,17 +5,6 @@ import SettingsCard from './settings-card';
 import type { SetNotice } from '../types';
 import { getErrorMessage } from '../utils';
 
-interface DeactivationSettingsProps {
-	option: string;
-	initialValue: boolean;
-	help: string;
-	title: string;
-	label: string;
-	saveSuccessMessage: string;
-	saveErrorMessage: string;
-	setNotice: SetNotice;
-}
-
 const DeactivationSettings = ( {
 	option,
 	initialValue,
@@ -25,7 +14,16 @@ const DeactivationSettings = ( {
 	saveSuccessMessage,
 	saveErrorMessage,
 	setNotice,
-}: DeactivationSettingsProps ) => {
+}: {
+	option: string;
+	initialValue: boolean;
+	help: string;
+	title: string;
+	label: string;
+	saveSuccessMessage: string;
+	saveErrorMessage: string;
+	setNotice: SetNotice;
+} ) => {
 	const [ isEnabled, setIsEnabled ] = useState( initialValue );
 	const [ isSaving, setIsSaving ] = useState( false );
 
