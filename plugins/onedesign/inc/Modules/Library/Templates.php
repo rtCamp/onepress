@@ -150,7 +150,14 @@ final class Templates implements Registrable {
 	/**
 	 * Gets the templates this brand site received.
 	 *
-	 * @return array<string,array{id: string, original_id: string, title: string, description: string, content: string, post_types?: string[]}> Templates keyed by the governing site's id for each.
+	 * @return array<string,array{
+	 *   id: lowercase-string&non-falsy-string,
+	 *   original_id: string,
+	 *   title: string,
+	 *   description: string,
+	 *   content: string,
+	 *   post_types?: string[]
+	 * }> Templates keyed by the governing site's id for each.
 	 */
 	public static function get_received_templates(): array {
 		return get_option( self::TEMPLATES_OPTION_KEY, [] );

@@ -67,8 +67,7 @@ class Shared_Sites_Controller extends Abstract_REST_Controller {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public function set_shared_sites( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
-
-		$body         = $request->get_body();
+		$body         = (string) $request->get_body();
 		$decoded_body = json_decode( $body, true );
 		$sites_data   = $decoded_body['sites_data'] ?? [];
 

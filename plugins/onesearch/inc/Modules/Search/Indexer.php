@@ -214,7 +214,11 @@ final class Indexer {
 			}
 		}
 
-		// Record which posts were successfully saved and which had errors.
+		/**
+		 * Record which posts were successfully saved and which had errors.
+		 *
+		 * @var int<1,max>[] $post_ids The post IDs.
+		 */
 		$post_ids = array_map(
 			static fn ( \WP_Post $post ): int => $post->ID,
 			$posts
@@ -234,7 +238,7 @@ final class Indexer {
 	/**
 	 * Deletes the records of the given posts.
 	 *
-	 * @param int[] $post_ids The post IDs.
+	 * @param int<1,max>[] $post_ids The post IDs.
 	 *
 	 * @return true|\WP_Error
 	 */

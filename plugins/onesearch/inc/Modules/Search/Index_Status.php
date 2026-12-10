@@ -31,7 +31,7 @@ final class Index_Status {
 	/**
 	 * Records that posts were indexed.
 	 *
-	 * @param int[] $post_ids The post IDs.
+	 * @param int<1,max>[] $post_ids The post IDs.
 	 */
 	public static function record_saved( array $post_ids ): void {
 		foreach ( $post_ids as $post_id ) {
@@ -43,7 +43,7 @@ final class Index_Status {
 	/**
 	 * Records that posts left the index.
 	 *
-	 * @param int[] $post_ids The post IDs.
+	 * @param int<1,max>[] $post_ids The post IDs.
 	 */
 	public static function record_removed( array $post_ids ): void {
 		foreach ( $post_ids as $post_id ) {
@@ -76,8 +76,13 @@ final class Index_Status {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- No API finds meta by a range of values.
 		$post_ids = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND CAST( meta_value AS UNSIGNED ) < %d", self::META_INDEXED_AT, $before ) );
 
-		foreach ( $post_ids as $post_id ) {
-			delete_post_meta( (int) $post_id, self::META_INDEXED_AT );
+		foreach ( $post_ids as  $post_id ) {
+			$post_id = absint( $post_id );
+			if ( $post_id < 1 ) {
+				continue;
+			}
+
+			delete_post_meta( $post_id, self::META_INDEXED_AT );
 		}
 	}
 
