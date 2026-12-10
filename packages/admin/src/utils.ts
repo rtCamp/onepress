@@ -53,4 +53,5 @@ export const getErrorMessage = ( error: unknown, fallback: string ): string =>
  */
 export const copyText = ( text: string ): Promise< void > =>
 	// The Clipboard API only exists in secure contexts.
-	navigator.clipboard?.writeText( text ) ?? Promise.reject( '' );
+	navigator.clipboard?.writeText( text ) ??
+	Promise.reject( new Error( 'The Clipboard API is unavailable.' ) );

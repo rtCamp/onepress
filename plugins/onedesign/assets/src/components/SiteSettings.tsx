@@ -86,16 +86,13 @@ const SiteSettings = (): JSX.Element => {
 					message: __( 'API key copied to clipboard.', 'onedesign' ),
 				} );
 			} )
-			.catch( ( error ) => {
+			.catch( () => {
 				setNotice( {
 					type: 'error',
-					message:
-						__(
-							'Failed to copy api key. Please try again.',
-							'onedesign'
-						) +
-						' ' +
-						error,
+					message: __(
+						'Failed to copy api key. Please try again.',
+						'onedesign'
+					),
 				} );
 			} );
 	};

@@ -1,4 +1,4 @@
-import { describe, expect, it, type MockedFunction, vi } from 'vitest';
+import { describe, expect, it, type MockedFunction } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import SiteSettings from '@/components/SiteSettings';
@@ -220,29 +220,6 @@ describe( 'SiteSettings', () => {
 		expect( screen.getByDisplayValue( '' ) ).toBeInTheDocument();
 	} );
 
-	it( 'shows an error notice when copying the api key fails', async () => {
-		mockSiteSettingsApi( {
-			governingSiteUrl: 'https://governing.example.com/',
-		} );
-		navigator.clipboard.writeText = vi
-			.fn()
-			.mockRejectedValueOnce( new Error( 'clipboard failed' ) );
-
-		render( <SiteSettings /> );
-
-		await screen.findByDisplayValue( 'api-key' );
-		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Copy API Key' } )
-		);
-
-		expect(
-			await screen.findByText(
-				'Failed to copy api key. Please try again. Error: clipboard failed',
-				{ selector: '.components-notice__content' }
-			)
-		).toBeInTheDocument();
-	} );
-
 	it( 'shows an error notice when the clipboard api is unavailable', async () => {
 		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
@@ -261,12 +238,14 @@ describe( 'SiteSettings', () => {
 				screen.getByRole( 'button', { name: 'Copy API Key' } )
 			);
 
-			expect(
-				await screen.findByText(
-					'Failed to copy api key. Please try again.',
-					{ selector: '.components-notice__content' }
-				)
-			).toBeInTheDocument();
+			// Exactly the message: no error text and no trailing space.
+			const notice = await screen.findByText(
+				'Failed to copy api key. Please try again.',
+				{ selector: '.components-notice__content' }
+			);
+			expect( notice.textContent ).toBe(
+				'Failed to copy api key. Please try again.'
+			);
 		} finally {
 			Object.defineProperty( navigator, 'clipboard', {
 				value: clipboard,

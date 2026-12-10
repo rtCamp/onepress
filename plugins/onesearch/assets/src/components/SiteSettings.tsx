@@ -80,16 +80,13 @@ const SiteSettings = () => {
 					message: __( 'API key copied to clipboard.', 'onesearch' ),
 				} );
 			} )
-			.catch( ( error ) => {
+			.catch( () => {
 				setNotice( {
 					type: 'error',
-					message:
-						__(
-							'Failed to copy api key. Please try again.',
-							'onesearch'
-						) +
-						' ' +
-						error,
+					message: __(
+						'Failed to copy api key. Please try again.',
+						'onesearch'
+					),
 				} );
 			} );
 	};

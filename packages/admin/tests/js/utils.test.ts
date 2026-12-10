@@ -70,7 +70,9 @@ describe( 'copyText', () => {
 			configurable: true,
 		} );
 
-		await expect( copyText( 'api-key' ) ).rejects.toBe( '' );
+		await expect( copyText( 'api-key' ) ).rejects.toEqual(
+			new Error( 'The Clipboard API is unavailable.' )
+		);
 
 		Object.defineProperty( navigator, 'clipboard', {
 			value: clipboard,
