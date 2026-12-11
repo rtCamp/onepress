@@ -34,4 +34,4 @@ Each plugin builds the shared stylesheet from a one-line `assets/src/css/onepres
 @use '@onepress/admin/styles/admin';
 ```
 
-It registers the result as the `onepress-admin` style and makes its own admin style depend on it. The styles apply inside an element with the `onepress-admin` class.
+It registers the result under its own prefix, like `onedesign-onepress-admin`, and makes its own admin style depend on it. The styles apply inside an element with the `onepress-admin` class.

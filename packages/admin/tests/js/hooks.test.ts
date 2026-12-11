@@ -23,7 +23,11 @@ describe( 'useSiteTypeSetting', () => {
 			data: { example_site_type: 'brand-site' },
 		} );
 		// jsdom reports the reload as an unimplemented navigation.
-		expect( consoleErrorSpy ).toHaveBeenCalled();
+		expect( consoleErrorSpy ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				message: expect.stringContaining( 'navigation' ),
+			} )
+		);
 		expect( result.current.isSaving ).toBe( true );
 		consoleErrorSpy.mockRestore();
 	} );

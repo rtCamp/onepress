@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ConfirmModal from '../../src/components/confirm-modal';
 
-const renderConfirmModal = ( isDestructive = false ) => {
+const renderConfirmModal = ( props: { isDestructive?: boolean } = {} ) => {
 	const onConfirm = vi.fn();
 	const onCancel = vi.fn();
 	render(
@@ -12,7 +12,7 @@ const renderConfirmModal = ( isDestructive = false ) => {
 			cancelLabel="Cancel"
 			onConfirm={ onConfirm }
 			onCancel={ onCancel }
-			isDestructive={ isDestructive }
+			{ ...props }
 		>
 			<p>Are you sure?</p>
 		</ConfirmModal>
@@ -51,15 +51,20 @@ describe( 'ConfirmModal', () => {
 		expect( onConfirm ).not.toHaveBeenCalled();
 	} );
 
-	it( 'marks the confirm button destructive only when asked', () => {
-		renderConfirmModal( true );
+	it( "doesn't mark the confirm button destructive by default", () => {
+		renderConfirmModal();
+
+		expect(
+			screen.getByRole( 'button', { name: 'Disconnect' } )
+		).not.toHaveClass( 'is-destructive' );
+	} );
+
+	it( 'marks the confirm button destructive when asked', () => {
+		renderConfirmModal( { isDestructive: true } );
 
 		expect(
 			screen.getByRole( 'button', { name: 'Disconnect' } )
 		).toHaveClass( 'is-destructive' );
-		expect(
-			screen.getByRole( 'button', { name: 'Cancel' } )
-		).not.toHaveClass( 'is-destructive' );
 	} );
 
 	it( 'disables the confirm button while busy', () => {

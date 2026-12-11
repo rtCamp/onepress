@@ -5,7 +5,6 @@ export { default as useApiKey } from './hooks/use-api-key';
 export { default as useGoverningSiteConnection } from './hooks/use-governing-site-connection';
 export { default as useNoticeState } from './hooks/use-notice-state';
 export { default as useSiteTypeSetting } from './hooks/use-site-type-setting';
-export type { NoticeType, SetNotice, SharedSite, SiteType } from './types';
 export {
 	copyText,
 	getErrorMessage,
@@ -13,3 +12,8 @@ export {
 	normalizeSiteUrlForComparison,
 	withTrailingSlash,
 } from './utils';
+
+/**
+ * Types
+ */
+export type { NoticeType, SetNotice, SharedSite, SiteType } from './types';

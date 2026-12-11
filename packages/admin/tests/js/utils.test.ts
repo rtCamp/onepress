@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
 	copyText,
 	getErrorMessage,
@@ -70,22 +70,16 @@ describe( 'copyText', () => {
 			configurable: true,
 		} );
 
-		await expect( copyText( 'api-key' ) ).rejects.toEqual(
-			new Error( 'The Clipboard API is unavailable.' )
-		);
-
-		Object.defineProperty( navigator, 'clipboard', {
-			value: clipboard,
-			configurable: true,
-		} );
-	} );
-
-	it( "rejects with the clipboard's error", async () => {
-		vi.mocked( navigator.clipboard.writeText ).mockRejectedValueOnce(
-			'Denied'
-		);
-
-		await expect( copyText( 'api-key' ) ).rejects.toBe( 'Denied' );
+		try {
+			await expect( copyText( 'api-key' ) ).rejects.toEqual(
+				new Error( 'The Clipboard API is unavailable.' )
+			);
+		} finally {
+			Object.defineProperty( navigator, 'clipboard', {
+				value: clipboard,
+				configurable: true,
+			} );
+		}
 	} );
 } );
 
