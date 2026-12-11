@@ -5,7 +5,7 @@
 		"noEmit": true,
 		"composite": false,
 		"incremental": false,
-		"types": [ "node" ]
+		"types": [ "node", "@testing-library/jest-dom/vitest" ]
 	},
 	"include": [ "**/*.ts", "**/*.tsx", "**/*.mts" ],
 	"exclude": [ "node_modules", "tests/_output" ]
