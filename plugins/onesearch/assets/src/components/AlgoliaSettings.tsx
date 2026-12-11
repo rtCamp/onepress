@@ -9,7 +9,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
-import type { NoticeType } from '@/admin/settings/page';
+import type { NoticeType } from '@onepress/admin';
 
 interface AlgoliaCredentials {
 	app_id: string;

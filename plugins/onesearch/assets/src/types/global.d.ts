@@ -4,21 +4,14 @@
  * These types describe the window globals injected by WordPress PHP code.
  */
 
-export type SiteType = 'governing-site' | 'brand-site' | '';
-
-export interface OneSearchSharedSite {
-	id: string;
-	name: string;
-	url: string;
-	logo: string;
-	logo_id: number;
-}
+import type { SharedSite, SiteType } from '@onepress/admin';
 
 export interface OneSearchSettings {
 	api_key: string;
+	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType | null;
-	sharedSites?: OneSearchSharedSite[];
+	sharedSites?: SharedSite[];
 	currentSiteUrl: string;
 	algoliaAppId?: string;
 	hasAlgoliaCredentials?: '1' | '';

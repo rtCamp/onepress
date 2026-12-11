@@ -63,7 +63,7 @@ final class Admin implements Registrable {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Search Settings', 'onesearch' ); ?></h1>
-			<div id="onesearch-search-settings"></div>
+			<div id="onesearch-search-settings" class="onepress-admin"></div>
 		</div>
 		<?php
 	}

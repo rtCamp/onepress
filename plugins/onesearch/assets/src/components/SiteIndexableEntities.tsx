@@ -13,10 +13,12 @@ import apiFetch from '@wordpress/api-fetch';
 import MultiSelectChips from './MultiSelectChips';
 import IndexSummary from './IndexSummary';
 import JobStatus from './JobStatus';
-import { withTrailingSlash } from '@/js/utils';
 import { useIndexStatus } from '@/js/use-index-status';
-import type { NoticeType } from '@/admin/settings/page';
-import type { OneSearchSharedSite } from '@/types/global';
+import {
+	withTrailingSlash,
+	type NoticeType,
+	type SharedSite,
+} from '@onepress/admin';
 import type { PostTypeOption } from './SiteSearchSettings';
 
 interface EntitiesMap {
@@ -24,7 +26,7 @@ interface EntitiesMap {
 }
 
 interface SiteIndexableEntitiesProps {
-	sites: OneSearchSharedSite[];
+	sites: SharedSite[];
 	allPostTypes: Record< string, PostTypeOption[] >;
 	currentSiteUrl: string;
 	setNotice: ( notice: NoticeType | null ) => void;
@@ -289,7 +291,7 @@ const SiteIndexableEntities = ( {
 					</div>
 
 					{ /* Brand Sites */ }
-					{ sites?.map( ( site: OneSearchSharedSite ) => {
+					{ sites?.map( ( site: SharedSite ) => {
 						const siteKey = withTrailingSlash( site.url );
 						const siteError = postTypeErrors.find(
 							( error ) =>

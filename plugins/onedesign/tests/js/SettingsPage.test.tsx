@@ -96,12 +96,12 @@ vi.mock( '@/components/SiteSettings', () => ( {
 } ) );
 
 import SettingsPage from '@/admin/settings/page';
-import type { OneDesignSharedSite } from '@/types/global';
+import type { SharedSite } from '@onepress/admin';
 
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 
 // The page starts from the brand sites the server localized.
-const setSharedSites = ( sharedSites: OneDesignSharedSite[] ) => {
+const setSharedSites = ( sharedSites: SharedSite[] ) => {
 	window.OneDesignSettings = { ...window.OneDesignSettings, sharedSites };
 };
 

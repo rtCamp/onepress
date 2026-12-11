@@ -1,0 +1,24 @@
+// stylelint-disable selector-class-pattern
+
+.onepress-admin {
+	.components-snackbar {
+		position: fixed;
+		bottom: 20px;
+		right: 20px;
+		z-index: 1000000;
+	}
+
+	.components-notice__content {
+		white-space: pre-line !important;
+	}
+
+	.onepress-success-notice {
+		background-color: #007017;
+		color: #fff;
+	}
+
+	.onepress-error-notice {
+		background-color: #e11d1d;
+		color: #fff;
+	}
+}

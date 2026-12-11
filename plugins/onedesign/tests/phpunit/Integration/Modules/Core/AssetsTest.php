@@ -87,7 +87,7 @@ final class AssetsTest extends TestCase {
 
 		$data = Assets::get_localized_data();
 
-		$this->assertEqualsCanonicalizing( [ 'api_key', 'deleteDataOnDeactivation', 'setupUrl', 'sharedSites', 'siteType' ], array_keys( $data ) );
+		$this->assertEqualsCanonicalizing( [ 'api_key', 'deleteDataOnDeactivation', 'parentSiteUrl', 'setupUrl', 'sharedSites', 'siteType' ], array_keys( $data ) );
 	}
 
 	/**
@@ -119,6 +119,24 @@ final class AssetsTest extends TestCase {
 		$this->reset_localized_data();
 
 		$this->assertNotSame( '', Assets::get_localized_data()['api_key'] );
+
+		$this->reset_localized_data();
+	}
+
+	/**
+	 * Localizes the governing site's URL, or an empty string before one connects.
+	 */
+	public function test_get_localized_data_includes_parent_site_url(): void {
+		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER, false );
+		delete_option( Settings::OPTION_CONSUMER_PARENT_SITE_URL );
+		$this->reset_localized_data();
+
+		$this->assertSame( '', Assets::get_localized_data()['parentSiteUrl'] );
+
+		Settings::set_parent_site_url( 'https://governing.example.com' );
+		$this->reset_localized_data();
+
+		$this->assertSame( 'https://governing.example.com', Assets::get_localized_data()['parentSiteUrl'] );
 
 		$this->reset_localized_data();
 	}

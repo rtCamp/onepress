@@ -3,7 +3,8 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import type { ReactNode } from 'react';
 import { useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
-import type { BrandSite, NoticeType } from '@/admin/settings/page';
+import type { NoticeType } from '@onepress/admin';
+import type { BrandSite } from '@/admin/settings/page';
 import type { OneDesignMultisite } from '@/types/global';
 
 interface MultiSitesProps {

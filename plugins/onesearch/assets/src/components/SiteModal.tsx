@@ -8,15 +8,11 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from '@wordpress/element';
 import type { defaultBrandSite } from '@/admin/settings/page';
-import { isValidUrl, withTrailingSlash } from '@/js/utils';
-
-/**
- * Identifies a site by its URL, ignoring the scheme so http and https duplicates match.
- *
- * @param url - The site URL.
- */
-const siteKey = ( url: string ): string =>
-	withTrailingSlash( url.trim() ).replace( /^https?:\/\//i, '' );
+import {
+	isValidUrl,
+	normalizeSiteUrlForComparison,
+	withTrailingSlash,
+} from '@onepress/admin';
 
 interface ErrorsType {
 	name: string;
@@ -112,12 +108,16 @@ const SiteModal = ( {
 			return;
 		}
 
-		const formKey = siteKey( formData.url );
+		const formKey = normalizeSiteUrlForComparison( formData.url );
 		const isAlreadyExists = sites.some(
 			( site ) =>
-				siteKey( site.url ) === formKey &&
+				normalizeSiteUrlForComparison( site.url ) === formKey &&
 				// Allow keeping the original url in editing mode.
-				! ( editing && siteKey( originalData?.url ?? '' ) === formKey )
+				! (
+					editing &&
+					normalizeSiteUrlForComparison( originalData?.url ?? '' ) ===
+						formKey
+				)
 		);
 
 		if ( isAlreadyExists ) {

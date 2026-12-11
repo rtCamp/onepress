@@ -1,0 +1,22 @@
+/**
+ * A site's role, or empty if it isn't set yet.
+ */
+export type SiteType = 'governing-site' | 'brand-site' | '';
+
+export interface NoticeType {
+	type: 'success' | 'error' | 'warning' | 'info';
+	message: string;
+}
+
+export type SetNotice = ( notice: NoticeType ) => void;
+
+/**
+ * A brand site, without its API key.
+ */
+export interface SharedSite {
+	id: string;
+	name: string;
+	url: string;
+	logo: string;
+	logo_id: number;
+}

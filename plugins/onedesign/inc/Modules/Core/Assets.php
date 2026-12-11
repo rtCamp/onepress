@@ -32,6 +32,7 @@ final class Assets implements Registrable {
 	public const NETWORK_SETTINGS_SCRIPT_HANDLE = self::PREFIX . 'network-settings';
 	public const PATTERN_LIBRARY_SCRIPT_HANDLE  = self::PREFIX . 'patterns-library';
 	public const SETTINGS_SCRIPT_HANDLE         = self::PREFIX . 'settings';
+	public const SHARED_STYLES_HANDLE           = self::PREFIX . 'onepress-admin';
 	public const TEMPLATE_LIBRARY_SCRIPT_HANDLE = self::PREFIX . 'templates-library';
 
 	/**
@@ -52,6 +53,7 @@ final class Assets implements Registrable {
 				'deleteDataOnDeactivation' => Settings::should_delete_data_on_deactivation(),
 				// Only brand sites use a key of their own, so governing sites don't generate one.
 				'api_key'                  => Settings::is_consumer_site() ? Settings::get_api_key() : '',
+				'parentSiteUrl'            => Settings::get_parent_site_url() ?? '',
 				'setupUrl'                 => admin_url( 'admin.php?page=onedesign-settings' ),
 				'sharedSites'              => Settings::get_shared_sites_without_keys(),
 				'siteType'                 => Settings::get_site_type(),
@@ -101,9 +103,15 @@ final class Assets implements Registrable {
 		);
 
 		$this->register_style(
+			self::SHARED_STYLES_HANDLE,
+			'onepress-admin',
+			[ 'wp-components' ],
+		);
+
+		$this->register_style(
 			self::ADMIN_STYLES_HANDLE,
 			'admin',
-			[ 'wp-components' ],
+			[ self::SHARED_STYLES_HANDLE ],
 		);
 
 		$this->register_style(

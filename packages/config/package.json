@@ -18,7 +18,11 @@
 		"lint:js:types": "tsc --noEmit"
 	},
 	"peerDependencies": {
+		"@automattic/babel-plugin-replace-textdomain": "catalog:",
 		"@playwright/test": "catalog:",
+		"@testing-library/jest-dom": "catalog:",
+		"@testing-library/react": "catalog:",
+		"@wordpress/api-fetch": "catalog:",
 		"@wordpress/babel-preset-default": "catalog:",
 		"@wordpress/eslint-plugin": "catalog:",
 		"@wordpress/scripts": "catalog:",
@@ -27,8 +31,12 @@
 		"webpack-remove-empty-scripts": "catalog:"
 	},
 	"devDependencies": {
+		"@automattic/babel-plugin-replace-textdomain": "catalog:",
 		"@playwright/test": "catalog:",
+		"@testing-library/jest-dom": "catalog:",
+		"@testing-library/react": "catalog:",
 		"@types/node": "catalog:",
+		"@wordpress/api-fetch": "catalog:",
 		"@wordpress/babel-preset-default": "catalog:",
 		"@wordpress/eslint-plugin": "catalog:",
 		"@wordpress/scripts": "catalog:",

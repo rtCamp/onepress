@@ -101,12 +101,12 @@ vi.mock( '@/components/AlgoliaSettings', () => ( {
 } ) );
 
 import SettingsPage from '@/admin/settings/page';
-import type { OneSearchSharedSite, SiteType } from '@/types/global';
+import type { SharedSite, SiteType } from '@onepress/admin';
 
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 
 // The page starts from the brand sites the server localized.
-const setSharedSites = ( sharedSites: OneSearchSharedSite[] ) => {
+const setSharedSites = ( sharedSites: SharedSite[] ) => {
 	window.OneSearchSettings = { ...window.OneSearchSettings, sharedSites };
 };
 

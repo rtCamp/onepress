@@ -43,34 +43,6 @@ export const getInitials = ( name: string ): string => {
 };
 
 /**
- * Validates if a given string is a valid http or https URL.
- *
- * @param {string} url - The URL string to validate.
- *
- * @return {boolean} True if the URL is valid, false otherwise.
- */
-export const isValidUrl = ( url: string ): boolean => {
-	try {
-		return [ 'http:', 'https:' ].includes( new URL( url ).protocol );
-	} catch {
-		return false;
-	}
-};
-
-/**
- * Ensures that a URL string ends with a trailing slash.
- *
- * @param {string} url - The URL string to normalize.
- * @return {string} The normalized URL with a trailing slash.
- */
-export const withTrailingSlash = ( url: string ): string => {
-	if ( ! url ) {
-		return '';
-	}
-	return url.endsWith( '/' ) ? url : `${ url }/`;
-};
-
-/**
  * Sites on this multisite network that a network admin can add as brand sites.
  */
 export const MULTISITES = window.OneDesignSettings.multisites ?? [];
