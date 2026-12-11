@@ -1,10 +1,3 @@
-/**
- * Shared Vitest setup, loaded before each package's own setup file.
- */
-
-/**
- * External dependencies
- */
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import type { EventEmitter } from 'node:events';
