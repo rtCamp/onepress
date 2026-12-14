@@ -30,6 +30,7 @@ jobs:
       actionlint: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.actionlint }}
       config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.config }}
       framework: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.framework }}
+      admin: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.admin }}
 
     steps:
       - name: Checkout repository
@@ -59,6 +60,15 @@ jobs:
               - 'lib/framework/**'
               - 'packages/config/phpcs/**'
               - 'packages/config/phpstan/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+            admin:
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/package-ci.yml'
+              - '.nvmrc'
+              - 'packages/admin/**'
+              - 'packages/config/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -170,6 +180,22 @@ jobs:
       package: framework
       jobs: '["phpcs", "phpstan", "phpunit"]'
       php_versions: '["8.5", "8.4", "8.3", "8.2"]'
+      build_assets: false
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  admin:
+    name: Shared Admin
+    needs: detect
+    if: needs.detect.outputs.admin == 'true'
+    uses: ./.github/workflows/package-ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      directory: packages/admin
+      package: admin
+      jobs: '["js", "types", "vitest"]'
       build_assets: false
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

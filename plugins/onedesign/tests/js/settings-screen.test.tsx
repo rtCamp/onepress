@@ -17,12 +17,12 @@ import {
 } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import SettingsPage from '@/admin/settings/page';
-import type { OneDesignSharedSite } from '@/types/global';
+import type { SharedSite } from '@onepress/admin';
 
 // The whole settings screen, with its real table and modal.
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 const localizedSettings = window.OneDesignSettings;
-const sharedSites: OneDesignSharedSite[] = [
+const sharedSites: SharedSite[] = [
 	{
 		id: 'brand-1',
 		name: 'Brand One',

@@ -1,15 +1,12 @@
 import { useState } from '@wordpress/element';
-import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
+import { Notice, Button, SelectControl } from '@wordpress/components';
 import {
-	Card,
-	CardHeader,
-	CardBody,
-	Notice,
-	Button,
-	SelectControl,
-} from '@wordpress/components';
-import type { SiteType } from '@/types/global';
+	SettingsCard,
+	getErrorMessage,
+	useSiteTypeSetting,
+	type SiteType,
+} from '@onepress/admin';
 
 const BRAND_SITE = 'brand-site' as const;
 const GOVERNING_SITE = 'governing-site' as const;
@@ -47,75 +44,60 @@ const SiteTypeSelector = ( {
 const SiteTypeSettings = () => {
 	const [ siteType, setSiteType ] = useState< SiteType >( '' );
 	const [ error, setError ] = useState( '' );
-	const [ isSaving, setIsSaving ] = useState( false );
+	const { saveSiteType, isSaving } = useSiteTypeSetting( 'onesearch' );
 
 	const handleSiteTypeChange = async ( value: SiteType ) => {
-		setIsSaving( true );
-
 		try {
-			await apiFetch( {
-				path: '/wp/v2/settings',
-				method: 'POST',
-				data: { onesearch_site_type: value },
-			} );
-
-			// Reload so the settings screen and menu match the new site type.
-			window.location.reload();
+			await saveSiteType( value );
 		} catch ( err ) {
 			setError(
-				( err as { message?: string } )?.message ||
+				getErrorMessage(
+					err,
 					__( 'Error setting site type.', 'onesearch' )
+				)
 			);
-		} finally {
-			setIsSaving( false );
 		}
 	};
 
 	return (
-		<Card>
-			{ !! error && (
-				<Notice
-					status="error"
-					isDismissible
-					onRemove={ () => setError( '' ) }
-				>
-					{ error }
-				</Notice>
-			) }
-
-			<CardHeader>
-				<h2>{ __( 'OneSearch', 'onesearch' ) }</h2>
-			</CardHeader>
-
-			<CardBody>
-				<SiteTypeSelector
-					value={ siteType }
-					setSiteType={ setSiteType }
-				/>
-				<p>
-					<strong>{ __( 'Governing site', 'onesearch' ) }</strong>:{ ' ' }
-					{ __(
-						'holds the Algolia credentials and manages the connected brand sites.',
-						'onesearch'
-					) }
-					<br />
-					<strong>{ __( 'Brand site', 'onesearch' ) }</strong>:{ ' ' }
-					{ __(
-						'connects to a governing site, which indexes its content.',
-						'onesearch'
-					) }
-				</p>
-				<Button
-					variant="primary"
-					onClick={ () => handleSiteTypeChange( siteType ) }
-					disabled={ isSaving || ! siteType }
-					isBusy={ isSaving }
-					style={ { marginTop: '1.5rem' } }
-				>
-					{ __( 'Select Current Site Type', 'onesearch' ) }
-				</Button>
-			</CardBody>
-		</Card>
+		<SettingsCard
+			title={ __( 'OneSearch', 'onesearch' ) }
+			notice={
+				!! error && (
+					<Notice
+						status="error"
+						isDismissible
+						onRemove={ () => setError( '' ) }
+					>
+						{ error }
+					</Notice>
+				)
+			}
+		>
+			<SiteTypeSelector value={ siteType } setSiteType={ setSiteType } />
+			<p>
+				<strong>{ __( 'Governing site', 'onesearch' ) }</strong>:{ ' ' }
+				{ __(
+					'holds the Algolia credentials and manages the connected brand sites.',
+					'onesearch'
+				) }
+				<br />
+				<strong>{ __( 'Brand site', 'onesearch' ) }</strong>:{ ' ' }
+				{ __(
+					'connects to a governing site, which indexes its content.',
+					'onesearch'
+				) }
+			</p>
+			<Button
+				variant="primary"
+				onClick={ () => handleSiteTypeChange( siteType ) }
+				disabled={ isSaving || ! siteType }
+				isBusy={ isSaving }
+				style={ { marginTop: '1.5rem' } }
+			>
+				{ __( 'Select Current Site Type', 'onesearch' ) }
+			</Button>
+		</SettingsCard>
 	);
 };
 

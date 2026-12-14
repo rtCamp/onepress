@@ -3,18 +3,21 @@ import {
 	createRoot,
 	useCallback,
 	useEffect,
-	useRef,
 	useState,
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
-import type { NoticeType } from '@/admin/settings/page';
+import {
+	useNoticeState,
+	withTrailingSlash,
+	type NoticeType,
+	type SiteType,
+} from '@onepress/admin';
 import SiteIndexableEntities from '@/components/SiteIndexableEntities';
 import SiteSearchSettings, {
 	type PostTypeOption,
 } from '@/components/SiteSearchSettings';
-import { CURRENT_SITE_URL, withTrailingSlash } from '@/js/utils';
-import type { SiteType } from '@/types/global';
+import { CURRENT_SITE_URL } from '@/js/utils';
 
 interface AllPostTypesMap {
 	[ siteUrl: string ]: PostTypeOption[];
@@ -51,14 +54,7 @@ const OneSearchSettingsPage = () => {
 	const hasPrerequisites = sharedSites.length > 0 && hasAlgoliaCreds;
 
 	const siteType: SiteType = window.OneSearchSettings.siteType || '';
-	const [ notice, setNoticeState ] = useState< NoticeType | null >( null );
-	const noticeId = useRef( 0 );
-
-	// A new id remounts the Snackbar, which restarts its timer for the new notice.
-	const setNotice = useCallback( ( next: NoticeType | null ) => {
-		noticeId.current += 1;
-		setNoticeState( next ? { ...next, id: noticeId.current } : null );
-	}, [] );
+	const [ notice, setNotice ] = useNoticeState();
 
 	const [ allPostTypes, setAllPostTypes ] = useState< AllPostTypesMap >( {} );
 	const [ indexableEntities, setIndexableEntities ] =
@@ -178,8 +174,8 @@ const OneSearchSettingsPage = () => {
 						onRemove={ () => setNotice( null ) }
 						className={
 							getNoticeStatus( notice.type ) === 'error'
-								? 'onesearch-error-notice'
-								: 'onesearch-success-notice'
+								? 'onepress-error-notice'
+								: 'onepress-success-notice'
 						}
 					>
 						{ notice?.message }

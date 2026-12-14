@@ -4,15 +4,7 @@
  * These types describe the window globals injected by WordPress PHP code.
  */
 
-export type SiteType = 'governing-site' | 'brand-site' | '';
-
-export interface OneDesignSharedSite {
-	id: string;
-	name: string;
-	url: string;
-	logo: string;
-	logo_id: number;
-}
+import type { SharedSite, SiteType } from '@onepress/admin';
 
 export interface OneDesignMultisite {
 	id: string;
@@ -25,9 +17,10 @@ export interface OneDesignMultisite {
 
 export interface OneDesignSettings {
 	api_key: string;
+	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType | null;
-	sharedSites?: OneDesignSharedSite[];
+	sharedSites?: SharedSite[];
 	// Only the network screen and a governing site's settings screen for network admins list the network's sites.
 	multisites?: OneDesignMultisite[];
 	currentSiteId?: string;

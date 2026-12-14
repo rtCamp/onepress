@@ -43,6 +43,7 @@
 		"wp-env:test": "wp-env --config=.wp-env.test.json"
 	},
 	"dependencies": {
+		"@onepress/admin": "workspace:*",
 		"@wordpress/api-fetch": "catalog:",
 		"@wordpress/block-editor": "catalog:",
 		"@wordpress/block-library": "catalog:",
@@ -56,6 +57,7 @@
 		"react-dom": "catalog:"
 	},
 	"devDependencies": {
+		"@automattic/babel-plugin-replace-textdomain": "catalog:",
 		"@onepress/config": "workspace:*",
 		"@playwright/test": "catalog:",
 		"@testing-library/jest-dom": "catalog:",

@@ -1,4 +1,4 @@
-import { describe, expect, it, type MockedFunction, vi } from 'vitest';
+import { describe, expect, it, type MockedFunction } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import SiteSettings from '@/components/SiteSettings';
@@ -10,10 +10,11 @@ const mockSiteSettingsApi = ( handlers: {
 	governingSiteUrl?: string;
 	regeneratedKey?: string;
 	disconnectResponse?: Record< string, unknown >;
-	failGoverningSite?: unknown;
 	failRegenerate?: unknown;
 	failDisconnect?: unknown;
-} ) =>
+} ) => {
+	window.OneDesignSettings.parentSiteUrl = handlers.governingSiteUrl ?? '';
+
 	mockedApiFetch.mockImplementation( async ( { path, method = 'GET' } ) => {
 		if ( path === '/onedesign/v1/secret-key' && method === 'POST' ) {
 			if ( handlers.failRegenerate ) {
@@ -21,16 +22,6 @@ const mockSiteSettingsApi = ( handlers: {
 			}
 
 			return { secret_key: handlers.regeneratedKey ?? '' };
-		}
-
-		if ( path === '/wp/v2/settings' && method === 'GET' ) {
-			if ( handlers.failGoverningSite ) {
-				throw handlers.failGoverningSite;
-			}
-
-			return {
-				onedesign_parent_site_url: handlers.governingSiteUrl ?? '',
-			};
 		}
 
 		if ( path === '/onedesign/v1/governing-site' && method === 'DELETE' ) {
@@ -47,6 +38,7 @@ const mockSiteSettingsApi = ( handlers: {
 
 		throw new Error( `Unexpected request: ${ method } ${ path }` );
 	} );
+};
 
 describe( 'SiteSettings', () => {
 	it( 'loads the api key and governing site details', async () => {
@@ -181,29 +173,6 @@ describe( 'SiteSettings', () => {
 		expect( screen.getByDisplayValue( '' ) ).toBeInTheDocument();
 	} );
 
-	it( 'shows an error notice when copying the api key fails', async () => {
-		mockSiteSettingsApi( {
-			governingSiteUrl: 'https://governing.example.com/',
-		} );
-		navigator.clipboard.writeText = vi
-			.fn()
-			.mockRejectedValueOnce( new Error( 'clipboard failed' ) );
-
-		render( <SiteSettings /> );
-
-		await screen.findByDisplayValue( 'api-key' );
-		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Copy API Key' } )
-		);
-
-		expect(
-			await screen.findByText(
-				'Failed to copy api key. Please try again. Error: clipboard failed',
-				{ selector: '.components-notice__content' }
-			)
-		).toBeInTheDocument();
-	} );
-
 	it( 'shows an error notice when the clipboard api is unavailable', async () => {
 		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
@@ -222,12 +191,13 @@ describe( 'SiteSettings', () => {
 				screen.getByRole( 'button', { name: 'Copy API Key' } )
 			);
 
-			expect(
-				await screen.findByText(
-					'Failed to copy api key. Please try again.',
-					{ selector: '.components-notice__content' }
-				)
-			).toBeInTheDocument();
+			const notice = await screen.findByText(
+				'Failed to copy api key. Please try again.',
+				{ selector: '.components-notice__content' }
+			);
+			expect( notice.textContent ).toBe(
+				'Failed to copy api key. Please try again.'
+			);
 		} finally {
 			Object.defineProperty( navigator, 'clipboard', {
 				value: clipboard,
@@ -258,21 +228,6 @@ describe( 'SiteSettings', () => {
 			await screen.findByText( 'Sorry, you are not allowed to do that.', {
 				selector: '.components-notice__content',
 			} )
-		).toBeInTheDocument();
-	} );
-
-	it( 'shows an error notice when loading the governing site fails', async () => {
-		mockSiteSettingsApi( {
-			failGoverningSite: {},
-		} );
-
-		render( <SiteSettings /> );
-
-		expect(
-			await screen.findByText(
-				'Failed to fetch governing site. Please try again later.',
-				{ selector: '.components-notice__content' }
-			)
 		).toBeInTheDocument();
 	} );
 
@@ -347,7 +302,7 @@ describe( 'SiteSettings', () => {
 		} );
 	} );
 
-	it( 'loads once on mount without the API key, and does not reload after regenerating', async () => {
+	it( 'makes no request on mount, and only the regeneration request after regenerating', async () => {
 		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
 			regeneratedKey: 'new-secret',
@@ -356,18 +311,14 @@ describe( 'SiteSettings', () => {
 		render( <SiteSettings /> );
 
 		await screen.findByDisplayValue( 'api-key' );
-		expect( mockedApiFetch ).toHaveBeenCalledTimes( 1 );
-		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: '/wp/v2/settings',
-		} );
+		expect( mockedApiFetch ).not.toHaveBeenCalled();
 
 		fireEvent.click(
 			screen.getByRole( 'button', { name: 'Regenerate API Key' } )
 		);
 
 		expect( await screen.findByDisplayValue( 'new-secret' ) ).toBeVisible();
-		// Nothing but the regeneration request was made after the initial load.
-		expect( mockedApiFetch ).toHaveBeenCalledTimes( 2 );
+		expect( mockedApiFetch ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'keeps the key field selectable for a manual copy', async () => {

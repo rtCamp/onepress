@@ -1,1 +1,3 @@
-module.exports = require( '@onepress/config/babel' ).default;
+module.exports = require( '@onepress/config/babel' ).createConfig( {
+	textDomain: 'onesearch',
+} );

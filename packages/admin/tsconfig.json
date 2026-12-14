@@ -1,0 +1,12 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "@onepress/config/tsconfig/base.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"composite": false,
+		"incremental": false,
+		"types": [ "node", "@testing-library/jest-dom/vitest" ]
+	},
+	"include": [ "**/*.ts", "**/*.tsx", "**/*.mts" ],
+	"exclude": [ "node_modules", "tests/_output" ]
+}
