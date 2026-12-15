@@ -8,27 +8,20 @@ import { useState, useEffect } from 'react';
  */
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
-import {
-	Card,
-	CardHeader,
-	CardBody,
-	Notice,
-	Button,
-	SelectControl,
-} from '@wordpress/components';
+import { Notice, Button, SelectControl } from '@wordpress/components';
 
 /**
  * Internal dependencies
  */
-import type { SiteType } from '@/types/global';
+import {
+	SettingsCard,
+	getErrorMessage,
+	type NoticeType,
+	type SiteType,
+} from '@onepress/admin';
 
 const BRAND_SITE = 'brand-site' as const;
 const GOVERNING_SITE = 'governing-site' as const;
-
-interface NoticeState {
-	type: 'success' | 'error' | 'warning' | 'info';
-	message: string;
-}
 
 const {
 	nonce,
@@ -75,7 +68,7 @@ const OnboardingScreen = () => {
 	const [ siteType, setSiteType ] = useState< SiteType >(
 		initialSiteType || ''
 	);
-	const [ notice, setNotice ] = useState< NoticeState | null >( null );
+	const [ notice, setNotice ] = useState< NoticeType | null >( null );
 	const [ isSaving, setIsSaving ] = useState( false );
 
 	useEffect( () => {
@@ -120,10 +113,13 @@ const OnboardingScreen = () => {
 					window.location.href = setupUrl;
 				}
 			} );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __( 'Error setting site type.', 'oneaccess' ),
+				message: getErrorMessage(
+					error,
+					__( 'Error setting site type.', 'oneaccess' )
+				),
 			} );
 		} finally {
 			setIsSaving( false );
@@ -131,37 +127,32 @@ const OnboardingScreen = () => {
 	};
 
 	return (
-		<Card>
-			{ !! notice?.message && (
-				<Notice
-					status={ notice?.type ?? 'success' }
-					isDismissible
-					onRemove={ () => setNotice( null ) }
-				>
-					{ notice?.message }
-				</Notice>
-			) }
-
-			<CardHeader>
-				<h2>{ __( 'OneAccess', 'oneaccess' ) }</h2>
-			</CardHeader>
-
-			<CardBody className="oneaccess-onboarding-page">
-				<SiteTypeSelector
-					value={ siteType }
-					setSiteType={ setSiteType }
-				/>
-				<Button
-					variant="primary"
-					onClick={ () => handleSiteTypeChange( siteType ) }
-					disabled={ isSaving || ! siteType }
-					style={ { marginTop: '1.5rem' } }
-					className={ isSaving ? 'is-busy' : '' }
-				>
-					{ __( 'Select Current Site Type', 'oneaccess' ) }
-				</Button>
-			</CardBody>
-		</Card>
+		<SettingsCard
+			title={ __( 'OneAccess', 'oneaccess' ) }
+			className="oneaccess-onboarding-page"
+			notice={
+				!! notice?.message && (
+					<Notice
+						status={ notice?.type ?? 'success' }
+						isDismissible
+						onRemove={ () => setNotice( null ) }
+					>
+						{ notice?.message }
+					</Notice>
+				)
+			}
+		>
+			<SiteTypeSelector value={ siteType } setSiteType={ setSiteType } />
+			<Button
+				variant="primary"
+				onClick={ () => handleSiteTypeChange( siteType ) }
+				disabled={ isSaving || ! siteType }
+				style={ { marginTop: '1.5rem' } }
+				className={ isSaving ? 'is-busy' : '' }
+			>
+				{ __( 'Select Current Site Type', 'oneaccess' ) }
+			</Button>
+		</SettingsCard>
 	);
 };
 
