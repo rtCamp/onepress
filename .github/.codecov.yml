@@ -4,6 +4,7 @@
 # Fix path prefixes from Docker container paths to repo-relative paths
 fixes:
   - '/var/www/html/wp-content/lib/framework/::lib/framework/'
+  - '/var/www/html/wp-content/plugins/oneaccess/::plugins/oneaccess/'
   - '/var/www/html/wp-content/plugins/onedesign/::plugins/onedesign/'
   - '/var/www/html/wp-content/plugins/onesearch/::plugins/onesearch/'
 
@@ -28,6 +29,10 @@ flag_management:
   individual_flags:
     - name: framework-php
       paths: ['lib/framework/']
+    - name: oneaccess-js
+      paths: ['plugins/oneaccess/']
+    - name: oneaccess-php
+      paths: ['plugins/oneaccess/']
     - name: onedesign-js
       paths: ['plugins/onedesign/']
     - name: onedesign-php

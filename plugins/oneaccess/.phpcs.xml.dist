@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<ruleset
+	name="WPCS for OnePress"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/PHPCSStandards/PHP_CodeSniffer/master/phpcs.xsd"
+>
+	<description>Sniffs for OneAccess</description>
+
+	<!-- What to scan: include any root-level PHP files and any folders that contain PHP -->
+	<file>./inc/</file>
+	<file>./tests/phpunit</file>
+	<file>./oneaccess.php</file>
+	<file>./uninstall.php</file>
+
+	<!-- Scan the localhost-helper used by tests -->
+	<file>../../tests/_data/plugins/localhost-helper.php</file>
+
+	<!-- Strip the file paths down to the relevant bit -->
+	<arg name="basepath" value="./" />
+	<!-- Cache the scan results for reuse. -->
+	<arg name="cache" value="tests/_output/phpcs-cache.json" />
+
+	<!--
+		Shared OnePress rules: what to exclude, how to scan, PHP and WordPress versions, and the rtCamp standard.
+		The path resolves inside wp-env too, where packages/ is mapped next to the plugins.
+	-->
+	<rule ref="../../packages/config/phpcs/ruleset.xml" />
+
+	<!--
+		Plugin-specific customizations.
+		https://github.com/WordPress/WordPress-Coding-Standards/wiki/Customizable-sniff-properties
+	-->
+	<!-- Allowed plugin prefixes -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>**/tests/**</exclude-pattern>
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="ONEACCESS" /><!-- Constant -->
+				<element value="OneAccess" /><!-- Class -->
+				<element value="oneaccess_" /><!-- Function/variable -->
+			</property>
+		</properties>
+	</rule>
+
+	<!-- PHP Text translation domain. Javascript domain is set in the eslint config. -->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="oneaccess" />
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Register custom capabilities -->
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="oneaccess_manage_settings"/>
+			</property>
+		</properties>
+	</rule>
+
+</ruleset>
