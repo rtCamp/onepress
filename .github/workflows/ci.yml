@@ -200,6 +200,20 @@ jobs:
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  oneaccess:
+    name: OneAccess
+    uses: ./.github/workflows/package-ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      directory: plugins/oneaccess
+      package: oneaccess
+      jobs: '["phpcs", "phpstan", "phpunit", "js", "types", "css", "e2e", "vitest", "build"]'
+      php_versions: '["8.5", "8.4", "8.3", "8.2"]'
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
   onedesign:
     name: OneDesign
     uses: ./.github/workflows/package-ci.yml
@@ -231,7 +245,7 @@ jobs:
   # The bundle is published by wp-playground-pr-preview.yml.
   playground-bundle:
     name: Playground Preview Bundle
-    needs: [onedesign, onesearch]
+    needs: [oneaccess, onedesign, onesearch]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

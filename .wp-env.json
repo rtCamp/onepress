@@ -5,6 +5,7 @@
 	"port": 8888,
 	"testsEnvironment": false,
 	"plugins": [
+		"./plugins/oneaccess",
 		"./plugins/onedesign",
 		"./plugins/onesearch",
 		"./tests/_data/plugins/localhost-helper.php"

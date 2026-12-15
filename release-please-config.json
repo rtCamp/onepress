@@ -22,6 +22,22 @@
 		{ "type": "ci", "section": "Continuous Integration", "hidden": true }
 	],
 	"packages": {
+		"plugins/oneaccess": {
+			"release-type": "php",
+			"component": "oneaccess",
+			"package-name": "oneaccess",
+			"changelog-path": "CHANGELOG.md",
+			"exclude-paths": [ "plugins/oneaccess/docs" ],
+			"extra-files": [
+				{ "type": "generic", "path": "oneaccess.php" },
+				{ "type": "generic", "path": "readme.txt" },
+				{
+					"type": "json",
+					"path": "package.json",
+					"jsonpath": "$.version"
+				}
+			]
+		},
 		"plugins/onedesign": {
 			"release-type": "php",
 			"component": "onedesign",
