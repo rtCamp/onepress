@@ -36,6 +36,7 @@ final class Assets implements Registrable {
 	public const ONBOARDING_SCRIPT_HANDLE   = self::PREFIX . 'setup';
 	public const MANAGE_USERS_SCRIPT_HANDLE = self::PREFIX . 'manage-users';
 	public const ADMIN_USER_STYLES_HANDLE   = self::PREFIX . 'admin-user';
+	public const SHARED_STYLES_HANDLE       = self::PREFIX . 'onepress-admin';
 	public const USER_PROFILE_SCRIPT_HANDLE = self::PREFIX . 'user-profile';
 
 	/**
@@ -67,11 +68,12 @@ final class Assets implements Registrable {
 	public static function get_localized_data(): array {
 		if ( empty( self::$localized_data ) ) {
 			self::$localized_data = [
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'api_key'  => Settings::get_api_key(),
-				'restUrl'  => esc_url( home_url( '/wp-json' ) ),
-				'setupUrl' => esc_url( admin_url( 'admin.php?page=oneaccess-settings' ) ),
-				'siteType' => Settings::get_site_type(),
+				'nonce'         => wp_create_nonce( 'wp_rest' ),
+				'api_key'       => Settings::get_api_key(),
+				'parentSiteUrl' => Settings::get_parent_site_url() ?? '',
+				'restUrl'       => esc_url( home_url( '/wp-json' ) ),
+				'setupUrl'      => esc_url( admin_url( 'admin.php?page=oneaccess-settings' ) ),
+				'siteType'      => Settings::get_site_type(),
 			];
 		}
 
@@ -136,9 +138,15 @@ final class Assets implements Registrable {
 		);
 
 		$this->register_style(
+			self::SHARED_STYLES_HANDLE,
+			'onepress-admin',
+			[ 'wp-components' ],
+		);
+
+		$this->register_style(
 			self::ADMIN_STYLES_HANDLE,
 			'admin',
-			[ 'wp-components' ],
+			[ self::SHARED_STYLES_HANDLE ],
 		);
 
 		$this->register_style(

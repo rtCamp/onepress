@@ -4,12 +4,13 @@
  * These types describe the window globals injected by WordPress PHP code.
  */
 
-export type SiteType = 'governing-site' | 'brand-site' | '';
+import type { SiteType } from '@onepress/admin';
 
 interface OneAccessSettings {
 	restUrl: string;
 	nonce: string;
 	api_key: string;
+	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType;
 }

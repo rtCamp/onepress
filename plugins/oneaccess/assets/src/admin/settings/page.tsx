@@ -9,18 +9,13 @@ import apiFetch from '@wordpress/api-fetch';
 /**
  * Internal dependencies
  */
+import { useNoticeState, type SiteType } from '@onepress/admin';
 import SiteTable from '../../components/SiteTable';
 import SiteModal from '../../components/SiteModal';
 import SiteSettings from '../../components/SiteSettings';
-import type { SiteType } from '@/types/global';
 
 const NONCE = window.OneAccessSettings.nonce;
 const siteType = ( window.OneAccessSettings.siteType as SiteType ) || '';
-
-export interface NoticeType {
-	type: 'success' | 'error' | 'warning' | 'info';
-	message: string;
-}
 
 export interface BrandSite {
 	id?: string;
@@ -42,7 +37,7 @@ const SettingsPage = () => {
 	const [ editingIndex, setEditingIndex ] = useState< EditingIndex >( null );
 	const [ sites, setSites ] = useState< BrandSite[] >( [] );
 	const [ formData, setFormData ] = useState< BrandSite >( defaultBrandSite );
-	const [ notice, setNotice ] = useState< NoticeType | null >( null );
+	const [ notice, setNotice ] = useNoticeState();
 
 	useEffect( () => {
 		apiFetch.use( apiFetch.createNonceMiddleware( NONCE ) );
@@ -175,12 +170,13 @@ const SettingsPage = () => {
 			<>
 				{ !! notice && notice?.message?.length > 0 && (
 					<Snackbar
+						key={ notice.id }
 						explicitDismiss={ false }
 						onRemove={ () => setNotice( null ) }
 						className={
 							notice?.type === 'error'
-								? 'oneaccess-error-notice'
-								: 'oneaccess-success-notice'
+								? 'onepress-error-notice'
+								: 'onepress-success-notice'
 						}
 					>
 						{ notice?.message }

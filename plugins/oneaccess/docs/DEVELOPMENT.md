@@ -33,7 +33,8 @@ This guide only holds what is specific to OneAccess.
 │       │   ├── admin.scss
 │       │   ├── editor.scss
 │       │   ├── manage-users.scss
-│       │   └── onboarding.scss
+│       │   ├── onboarding.scss
+│       │   └── onepress-admin.scss # Builds the @onepress/admin stylesheet.
 │       ├── images/
 │       │   ├── banner.svg
 │       │   └── logo.svg
