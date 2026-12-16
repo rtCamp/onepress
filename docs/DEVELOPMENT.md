@@ -52,7 +52,11 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
 │
 ├── docs/                      # Contributing, development, security and code of conduct guides.
 │
+├── lib/
+│   └── framework/             # Shared PHP framework (rtcamp/onepress-framework), required by the plugins through Composer.
+│
 ├── packages/
+│   ├── admin/                 # Shared admin UI components, hooks and styles (@onepress/admin). See its README.
 │   └── config/                # Shared tooling configuration. See "Shared tooling".
 │
 │   # See plugins/<plugin>/docs/DEVELOPMENT.md for its tree.
@@ -403,7 +407,7 @@ pnpm run test:e2e --ui
 
 The workflow files are located in the root [`.github/workflows/`](../.github/workflows) directory:
 
-- [`ci.yml`](../.github/workflows/ci.yml): runs on pull requests to `main` and `release/**`, pushes to `main`, and manual dispatch. It runs actionlint when a workflow changes, the root Prettier check, and `packages/config`'s ESLint and TypeScript checks when it changes. Each plugin's checks run in [`plugin-ci.yml`](../.github/workflows/plugin-ci.yml): PHPCS, PHPStan, ESLint, TypeScript, Stylelint, unit tests, PHPUnit on PHP 8.2–8.5 and E2E tests, each only when the plugin's files of that kind (or the shared files they use) change. Every run builds each plugin's zip. Draft pull requests only build the zips, and a manual run runs every check.
+- [`ci.yml`](../.github/workflows/ci.yml): runs on pull requests to `main` and `release/**`, pushes to `main`, and manual dispatch. It runs actionlint when a workflow changes, the root Prettier check, and `packages/config`'s ESLint and TypeScript checks when it changes. Each plugin's checks run in [`package-ci.yml`](../.github/workflows/package-ci.yml): PHPCS, PHPStan, ESLint, TypeScript, Stylelint, unit tests, PHPUnit on PHP 8.2–8.5 and E2E tests, each only when the plugin's files of that kind (or the shared files they use) change. The shared packages use the same workflow when their files change. Every run builds each plugin's zip. Draft pull requests only build the zips, and a manual run runs every check.
 - [`wp-playground-pr-preview.yml`](../.github/workflows/wp-playground-pr-preview.yml): after `ci.yml` succeeds on a pull request, publishes its zips and adds a "Preview in WordPress Playground" button, with every plugin installed, to the pull request description.
 - [`release.yml`](../.github/workflows/release.yml): releases the plugins. See [Releasing](#releasing).
 - [`pr-title.yml`](../.github/workflows/pr-title.yml): checks that pull request titles follow Conventional Commits.
