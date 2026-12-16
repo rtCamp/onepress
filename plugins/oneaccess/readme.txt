@@ -2,8 +2,8 @@
 Contributors: Utsav Patel, rtCamp
 Donate link: https://rtcamp.com/
 Tags: OneAccess, OnePress, User Manager, Multi-site, Enterprise User Management
-Requires at least: 6.8
-Tested up to: 6.9
+Requires at least: 6.9
+Tested up to: 7.2
 <!-- x-release-please-start-version -->
 Stable tag: 1.1.3
 <!-- x-release-please-end -->
