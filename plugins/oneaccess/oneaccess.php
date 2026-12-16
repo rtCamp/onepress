@@ -21,8 +21,8 @@
  * Version:           1.1.3
  * x-release-please-end
  * Requires PHP:      8.2
- * Requires at least: 6.8
- * Tested up to:      6.9
+ * Requires at least: 6.9
+ * Tested up to:      7.2
  */
 
 declare( strict_types = 1 );
