@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace OneAccess;
 
-use OneAccess\Contracts\Traits\Singleton;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Traits\Singleton;
 
 /**
  * Class - Main
@@ -21,13 +21,14 @@ final class Main {
 	 * Registrable classes are entrypoints that "hook" into WordPress.
 	 * They should implement the Registrable interface.
 	 *
-	 * @var class-string<\OneAccess\Contracts\Interfaces\Registrable>[]
+	 * @var class-string<\OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable>[]
 	 */
 	private const REGISTRABLE_CLASSES = [
 		Modules\Core\Assets::class,
 		Modules\Core\DB::class,
 		Modules\Core\Rest::class,
 		Modules\Core\Hooks::class,
+		Modules\Core\Site_Type_Setup::class,
 		Modules\Core\User_Roles::class,
 
 		Modules\Settings\Admin::class,
@@ -37,6 +38,7 @@ final class Main {
 		Modules\Rest\Basic_Options_Controller::class,
 		Modules\Rest\Brand_Site_Controller::class,
 		Modules\Rest\Governing_Site_Controller::class,
+		Modules\Rest\Shared_Sites_Controller::class,
 
 		Modules\User\Admin::class,
 		Modules\User\Notice::class,

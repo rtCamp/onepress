@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace OneAccess\Modules\Core;
 
-use OneAccess\Contracts\Interfaces\Registrable;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class REST
@@ -30,16 +30,15 @@ final class Rest implements Registrable {
 	 * @return array<int, string> Modified headers.
 	 */
 	public function allowed_cors_headers( $headers ): array {
-		// Skip if the headers are already present.
-		if ( in_array( 'X-OneAccess-Token', $headers, true ) ) {
-			return $headers;
+		foreach ( [ 'X-OneAccess-Token', 'X-OneAccess-Site-URL' ] as $header ) {
+			// Skip the headers that are already present.
+			if ( in_array( $header, $headers, true ) ) {
+				continue;
+			}
+
+			$headers[] = $header;
 		}
 
-		return array_merge(
-			$headers,
-			[
-				'X-OneAccess-Token',
-			]
-		);
+		return $headers;
 	}
 }

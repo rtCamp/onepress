@@ -417,11 +417,10 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$response_data        = [];
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$error_log            = [];
-		$user_delete_results  = [];
+		$response_data       = [];
+		$processed_sites     = [];
+		$error_log           = [];
+		$user_delete_results = [];
 
 		foreach ( $sites as $site ) {
 
@@ -433,18 +432,16 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				continue;
 			}
 
-			$request_url = $site['site_url'] . '/wp-json/' . self::NAMESPACE . '/delete-user';
-			$api_key     = $oneaccess_sites_info[ $site['site_url'] ]['api_key'] ?? '';
-			$response    = wp_safe_remote_request(
-				$request_url,
+			$api_key  = Settings::get_shared_site_by_url( $site['site_url'] )['api_key'] ?? '';
+			$response = Remote_Client::request(
+				$site['site_url'],
+				'delete-user',
+				$api_key,
 				[
-					'method'  => 'DELETE',
-					'body'    => [
+					'method' => 'DELETE',
+					'body'   => [
 						'username' => $username,
 						'email'    => $email,
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);
@@ -716,14 +713,14 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$response_data        = [];
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$error_log            = [];
+		$response_data   = [];
+		$processed_sites = [];
+		$error_log       = [];
 
 		foreach ( $sites as $site_url ) {
-			$url = ! empty( $site_url['url'] ) ? untrailingslashit( $site_url['url'] ) : '';
-			if ( ! isset( $oneaccess_sites_info[ $url ] ) ) {
+			$url   = ! empty( $site_url['url'] ) ? untrailingslashit( $site_url['url'] ) : '';
+			$brand = Settings::get_shared_site_by_url( $url );
+			if ( null === $brand ) {
 				$error_log[] = [
 					'site_name' => $url ?? '',
 					'message'   => sprintf(
@@ -743,23 +740,20 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				continue;
 			}
 
-			$api_key     = $oneaccess_sites_info[ $url ]['api_key'] ?? '';
-			$user_role   = $site_url['role'] ?? 'subscriber';
-			$request_url = $site_url['url'] . '/wp-json/' . self::NAMESPACE . '/new-users';
+			$user_role = $site_url['role'] ?? 'subscriber';
 
-			$response = wp_safe_remote_post(
-				$request_url,
+			$response = Remote_Client::request(
+				$site_url['url'],
+				'new-users',
+				$brand['api_key'],
 				[
-					'method'  => 'POST',
-					'body'    => [
+					'method' => 'POST',
+					'body'   => [
 						'username'  => $username,
 						'email'     => $email,
 						'password'  => $password,
 						'full_name' => $full_name,
 						'role'      => $user_role,
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);
@@ -801,7 +795,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			}
 
 			$response_data[] = [
-				'site'    => $oneaccess_sites_info[ $site_url['url'] ]['name'] ?? $site_url['url'],
+				'site'    => $brand['name'],
 				'status'  => 'success',
 				'message' => __( 'User added successfully.', 'oneaccess' ),
 			];
@@ -922,15 +916,13 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$response_data        = [];
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$error_log            = [];
-		$db_results           = [];
+		$response_data   = [];
+		$processed_sites = [];
+		$error_log       = [];
+		$db_results      = [];
 
 		foreach ( $roles as $key => $value ) {
-			$site_key = untrailingslashit( $key );
-			$site     = (array) ( $oneaccess_sites_info[ $site_key ] ?? [] );
+			$site     = Settings::get_shared_site_by_url( (string) $key ) ?? [];
 			$site_url = ! empty( $site['url'] ) ? trailingslashit( $site['url'] ) : '';
 			$api_key  = $site['api_key'] ?? '';
 			$new_role = $value;
@@ -941,19 +933,16 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			}
 			$processed_sites[] = $site_url;
 
-			$request_url = $site_url . '/wp-json/' . self::NAMESPACE . '/update-user';
-
-			$response = wp_safe_remote_post(
-				$request_url,
+			$response = Remote_Client::request(
+				$site_url,
+				'update-user',
+				$api_key,
 				[
-					'method'  => 'POST',
-					'body'    => [
+					'method' => 'POST',
+					'body'   => [
 						'username' => $username,
 						'email'    => $email,
 						'role'     => $new_role,
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);
@@ -1374,10 +1363,9 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$response_data        = [];
-		$error_log            = [];
+		$processed_sites = [];
+		$response_data   = [];
+		$error_log       = [];
 
 		foreach ( $sites as $site ) {
 			$site_url = ! empty( $site['url'] ) ? untrailingslashit( $site['url'] ) : '';
@@ -1388,8 +1376,9 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			}
 			$processed_sites[] = $site_url;
 
-			$api_key   = $oneaccess_sites_info[ $site_url ]['api_key'] ?? '';
-			$site_name = $oneaccess_sites_info[ $site_url ]['name'] ?? '';
+			$brand     = Settings::get_shared_site_by_url( $site_url );
+			$api_key   = $brand['api_key'] ?? '';
+			$site_name = $brand['name'] ?? '';
 			if ( empty( $api_key ) ) {
 				$error_log[] = [
 					'site_name' => $site_name,
@@ -1402,21 +1391,18 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				continue;
 			}
 
-			$request_url = $oneaccess_sites_info[ $site_url ]['url'] . '/wp-json/' . self::NAMESPACE . '/new-users';
-
-			$response = wp_safe_remote_post(
-				$request_url,
+			$response = Remote_Client::request(
+				$site_url,
+				'new-users',
+				$api_key,
 				[
-					'method'  => 'POST',
-					'body'    => [
+					'method' => 'POST',
+					'body'   => [
 						'username'  => $userdata['username'],
 						'email'     => $userdata['email'],
 						'password'  => $userdata['password'],
 						'full_name' => $userdata['fullName'],
 						'role'      => $userdata['role'] ?? 'subscriber',
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);

@@ -9,8 +9,8 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Settings;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Core\Assets;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Admin
@@ -112,7 +112,14 @@ final class Admin implements Registrable {
 	 */
 	public function enqueue_scripts( string $hook ): void {
 		if ( strpos( $hook, self::SCREEN_ID ) !== false ) {
-			wp_localize_script( Assets::SETTINGS_SCRIPT_HANDLE, 'OneAccessSettings', Assets::get_localized_data() );
+			wp_localize_script(
+				Assets::SETTINGS_SCRIPT_HANDLE,
+				'OneAccessSettings',
+				array_merge(
+					Assets::get_localized_data(),
+					[ 'sharedSites' => Settings::is_governing_site() ? Settings::get_shared_sites_without_keys() : [] ]
+				)
+			);
 			wp_enqueue_script( Assets::SETTINGS_SCRIPT_HANDLE );
 		}
 	}

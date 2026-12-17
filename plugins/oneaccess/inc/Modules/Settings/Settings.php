@@ -9,8 +9,9 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Settings;
 
-use OneAccess\Contracts\Interfaces\Registrable;
-use OneAccess\Encryptor;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Settings
@@ -66,6 +67,12 @@ final class Settings implements Registrable {
 				'label'             => __( 'Site Type', 'oneaccess' ),
 				'description'       => __( 'Defines whether this site is a governing or a brand site.', 'oneaccess' ),
 				'sanitize_callback' => static function ( $value ): string {
+					// The site type can't change once it's set.
+					$site_type = self::get_site_type();
+					if ( ! empty( $site_type ) ) {
+						return $site_type;
+					}
+
 					$valid_values = [
 						self::SITE_TYPE_CONSUMER  => true,
 						self::SITE_TYPE_GOVERNING => true,
@@ -115,29 +122,8 @@ final class Settings implements Registrable {
 				'label'             => __( 'Brand Sites', 'oneaccess' ),
 				'description'       => __( 'An array of brand sites connected to this governing site.', 'oneaccess' ),
 				'sanitize_callback' => [ self::class, 'sanitize_shared_sites' ],
-				'show_in_rest'      => [
-					'schema' => [
-						'type'  => 'array',
-						'items' => [
-							'type'       => 'object',
-							'properties' => [
-								'id'      => [
-									'type' => 'string',
-								],
-								'name'    => [
-									'type' => 'string',
-								],
-								'url'     => [
-									'type'   => 'string',
-									'format' => 'uri',
-								],
-								'api_key' => [
-									'type' => 'string',
-								],
-							],
-						],
-					],
-				],
+				// The stored sites hold the brand keys, which never leave the server. They're managed through the OneAccess routes.
+				'show_in_rest'      => false,
 			],
 		];
 
@@ -222,7 +208,7 @@ final class Settings implements Registrable {
 	 */
 
 	/**
-	 * Get brand sites configured for this governing site, keyed by the (trailing-slash) URL.
+	 * Get brand sites configured for this governing site, keyed by their normalized URL.
 	 *
 	 * @return array<string,array{
 	 *  api_key: string,
@@ -240,8 +226,7 @@ final class Settings implements Registrable {
 				continue;
 			}
 
-			// Always use a trailing-slash URL.
-			$url = trailingslashit( $brand['url'] );
+			$url = Utils::normalize_url( $brand['url'] );
 
 			$brands_to_return[ $url ] = [
 				'api_key' => $brand['api_key'] ?? '',
@@ -252,6 +237,67 @@ final class Settings implements Registrable {
 		}
 
 		return $brands_to_return;
+	}
+
+	/**
+	 * Gets the brand sites for the browser, without their API keys.
+	 *
+	 * @return array{
+	 *  id: string,
+	 *  name: string,
+	 *  url: string,
+	 * }[]
+	 */
+	public static function get_shared_sites_without_keys(): array {
+		return array_map(
+			static fn ( array $site ): array => [
+				'id'   => $site['id'],
+				'name' => $site['name'],
+				'url'  => $site['url'],
+			],
+			array_values( self::get_shared_sites() )
+		);
+	}
+
+	/**
+	 * Replaces the brand sites.
+	 *
+	 * @param array<array{id: string, name: string, url: string, api_key: string}> $sites The sites, with their API keys.
+	 *
+	 * @return bool Whether the stored sites match them.
+	 */
+	public static function set_shared_sites( array $sites ): bool {
+		$sites = self::sanitize_shared_sites( array_values( $sites ) );
+
+		// update_option() also returns false when nothing changed.
+		if ( get_option( self::OPTION_GOVERNING_SHARED_SITES, [] ) === $sites ) {
+			return true;
+		}
+
+		return update_option( self::OPTION_GOVERNING_SHARED_SITES, $sites, false );
+	}
+
+	/**
+	 * Removes a brand site.
+	 *
+	 * @param string $site_id The site's ID.
+	 *
+	 * @return bool Whether it was removed.
+	 */
+	public static function remove_shared_site( string $site_id ): bool {
+		$sites = get_option( self::OPTION_GOVERNING_SHARED_SITES, [] );
+		$sites = is_array( $sites ) ? $sites : [];
+
+		$remaining_sites = array_filter(
+			$sites,
+			static fn ( $site ): bool => ! is_array( $site ) || ( $site['id'] ?? '' ) !== $site_id
+		);
+
+		if ( count( $remaining_sites ) === count( $sites ) ) {
+			return false;
+		}
+
+		return update_option( self::OPTION_GOVERNING_SHARED_SITES, array_values( $remaining_sites ), false );
 	}
 
 	/**
@@ -269,7 +315,7 @@ final class Settings implements Registrable {
 	public static function get_shared_site_by_url( string $site_url ): ?array {
 		$brand_sites = self::get_shared_sites();
 
-		$normalized_url = trailingslashit( $site_url );
+		$normalized_url = Utils::normalize_url( $site_url );
 
 		return $brand_sites[ $normalized_url ] ?? null;
 	}

@@ -9,11 +9,11 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\User;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Core\Assets;
 use OneAccess\Modules\Core\DB;
 use OneAccess\Modules\Core\User_Roles;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class Admin
@@ -115,7 +115,7 @@ class Admin implements Registrable {
 				Assets::get_localized_data(),
 				[
 					'availableRoles' => $user_roles,
-					'availableSites' => array_values( Settings::get_shared_sites() ),
+					'availableSites' => Settings::get_shared_sites_without_keys(),
 				]
 			)
 		);

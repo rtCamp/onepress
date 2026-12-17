@@ -52,24 +52,21 @@ This guide only holds what is specific to OneAccess.
 │
 │   # PHP source files (plugin-specific code).
 ├── inc/
-│   ├── Contracts/
-│   │   ├── Interfaces/
-│   │   │   └── Registrable.php
-│   │   └── Traits/
-│   │       └── Singleton.php
 │   ├── Modules/
 │   │   ├── Core/
 │   │   │   ├── Assets.php  # JS/CSS asset loader.
 │   │   │   ├── DB.php
 │   │   │   ├── Hooks.php
 │   │   │   ├── Rest.php
+│   │   │   ├── Site_Type_Setup.php  # Gives the admin who sets the site up its OneAccess role.
 │   │   │   └── User_Roles.php
 │   │   ├── Rest/
 │   │   │   ├── Abstract_REST_Controller.php
 │   │   │   ├── Actions_Controller.php
 │   │   │   ├── Basic_Options_Controller.php
 │   │   │   ├── Brand_Site_Controller.php
-│   │   │   └── Governing_Site_Controller.php
+│   │   │   ├── Governing_Site_Controller.php
+│   │   │   └── Remote_Client.php  # Signs the requests between a governing site and its brand sites.
 │   │   ├── Settings/ # Shared site settings.
 │   │   │   ├── Admin.php
 │   │   │   └── Settings.php
@@ -78,8 +75,7 @@ This guide only holds what is specific to OneAccess.
 │   │       ├── Notice.php
 │   │       └── Profile_Request.php
 │   │
-│   ├── Autoloader.php # PSR-4 autoloader.
-│   ├── Encryptor.php  # Handles db encryption/decryption.
+│   ├── Autoloader.php # Loads the Composer autoloaders.
 │   └── Main.php       # The main plugin class.
 │
 │   # Tests

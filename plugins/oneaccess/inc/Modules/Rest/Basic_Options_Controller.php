@@ -9,9 +9,8 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Rest;
 
-use OneAccess\Modules\Core\User_Roles;
 use OneAccess\Modules\Settings\Settings;
-use WP_REST_Request;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Response;
 use WP_REST_Server;
 
@@ -24,28 +23,6 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 	 */
 	public function register_routes(): void {
 		/**
-		 * Register a route to get site type and set site type.
-		 */
-		register_rest_route(
-			self::NAMESPACE,
-			'/site-type',
-			[
-				[
-					'methods'             => WP_REST_Server::CREATABLE,
-					'callback'            => [ $this, 'set_site_type' ],
-					'permission_callback' => [ self::class, 'site_type_permission_callback' ],
-					'args'                => [
-						'site_type' => [
-							'required'          => true,
-							'type'              => 'string',
-							'sanitize_callback' => 'sanitize_text_field',
-						],
-					],
-				],
-			]
-		);
-
-		/**
 		 * Register a route for health-check.
 		 */
 		register_rest_route(
@@ -54,7 +31,7 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'health_check' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 			]
 		);
 
@@ -86,6 +63,11 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 			'/governing-site',
 			[
 				[
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => [ $this, 'connect_governing_site' ],
+					'permission_callback' => [ $this, 'can_connect_governing_site' ],
+				],
+				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_governing_site' ],
 					'permission_callback' => [ self::class, 'permission_callback' ],
@@ -93,75 +75,9 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => [ $this, 'remove_governing_site' ],
-					'permission_callback' => [ self::class, 'permission_callback' ],
+					'permission_callback' => [ $this, 'can_remove_governing_site' ],
 				],
 			],
-		);
-	}
-
-	/**
-	 * Permission callback for setting the site type.
-	 *
-	 * The site type is chosen before the OneAccess roles that grant
-	 * oneaccess_manage_settings exist, so the first choice needs manage_options.
-	 */
-	public static function site_type_permission_callback(): bool {
-		if ( empty( Settings::get_site_type() ) ) {
-			return current_user_can( 'manage_options' );
-		}
-
-		return self::permission_callback();
-	}
-
-	/**
-	 * Set the site type.
-	 *
-	 * @param \WP_REST_Request $request The request object.
-	 *
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function set_site_type( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
-
-		$site_type = sanitize_text_field( $request->get_param( 'site_type' ) );
-		$success   = update_option( Settings::OPTION_SITE_TYPE, $site_type, false );
-
-		// Create user roles based on site type.
-		User_Roles::create_brand_admin_role();
-		User_Roles::create_network_admin_role();
-
-		// Get current user once.
-		$current_user = wp_get_current_user();
-		$user_roles   = (array) $current_user->roles;
-
-		// If it's a brand site, add brand admin role.
-		if ( Settings::is_consumer_site() ) {
-			if ( ! in_array( User_Roles::BRAND_ADMIN, $user_roles, true ) ) {
-				$current_user->add_role( User_Roles::BRAND_ADMIN );
-			}
-
-			// Remove network admin role if exists.
-			if ( in_array( User_Roles::NETWORK_ADMIN, $user_roles, true ) ) {
-				$current_user->remove_role( User_Roles::NETWORK_ADMIN );
-			}
-		}
-
-		// If it's a governing site, add network admin role.
-		if ( Settings::is_governing_site() ) {
-			if ( ! in_array( User_Roles::NETWORK_ADMIN, $user_roles, true ) ) {
-				$current_user->add_role( User_Roles::NETWORK_ADMIN );
-			}
-
-			// Remove brand admin role if exists.
-			if ( in_array( User_Roles::BRAND_ADMIN, $user_roles, true ) ) {
-				$current_user->remove_role( User_Roles::BRAND_ADMIN );
-			}
-		}
-
-		return rest_ensure_response(
-			[
-				'success'   => $success,
-				'site_type' => $site_type,
-			]
 		);
 	}
 
@@ -176,6 +92,82 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 			[
 				'success' => true,
 				'message' => __( 'Health check passed successfully.', 'oneaccess' ),
+			]
+		);
+	}
+
+	/**
+	 * Allows a governing site holding this brand site's API key to connect it.
+	 *
+	 * Fails if the site is already connected to a different governing site.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function can_connect_governing_site( $request ): bool|\WP_Error {
+		if ( ! Settings::is_consumer_site() ) {
+			return false;
+		}
+
+		$site_url = $this->get_requesting_site_url( $request );
+
+		// Bail if the site URL is empty or the API key doesn't match.
+		if ( '' === $site_url || ! $this->has_api_key( $request, Settings::get_api_key() ) ) {
+			return false;
+		}
+
+		// Never repoint a connected brand.
+		$governing_site_url = Settings::get_parent_site_url();
+		if ( ! empty( $governing_site_url ) && Utils::normalize_url( $governing_site_url ) !== $site_url ) {
+			return new \WP_Error(
+				'oneaccess_already_connected',
+				__( 'This site is already connected to a different governing site. Disconnect it there first.', 'oneaccess' ),
+				[ 'status' => 409 ]
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Allows the brand site's admins or its authenticated governing site to disconnect it.
+	 *
+	 * The governing site may repeat a disconnect after the brand has already been disconnected.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function can_remove_governing_site( $request ): bool {
+		if ( self::permission_callback() ) {
+			return true;
+		}
+
+		if ( ! Settings::is_consumer_site() ) {
+			return false;
+		}
+
+		$site_url = $this->get_requesting_site_url( $request );
+		if ( '' === $site_url || ! $this->has_api_key( $request, Settings::get_api_key() ) ) {
+			return false;
+		}
+
+		$parent_site_url = Settings::get_parent_site_url();
+
+		return empty( $parent_site_url ) || Utils::normalize_url( $parent_site_url ) === $site_url;
+	}
+
+	/**
+	 * Connects this brand site to the governing site that sent the request, or confirms it's already connected to it.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function connect_governing_site( $request ): WP_REST_Response|\WP_Error {
+		if ( empty( Settings::get_parent_site_url() ) ) {
+			Settings::set_parent_site_url( $this->get_requesting_site_url( $request ) );
+		}
+
+		return rest_ensure_response(
+			[
+				'success' => true,
+				'message' => __( 'Connected to the governing site.', 'oneaccess' ),
 			]
 		);
 	}

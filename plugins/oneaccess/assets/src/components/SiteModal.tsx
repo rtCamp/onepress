@@ -14,8 +14,13 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { isValidUrl, normalizeSiteUrlForComparison } from '@onepress/admin';
+import {
+	getErrorMessage,
+	isValidUrl,
+	normalizeSiteUrlForComparison,
+} from '@onepress/admin';
 import type { defaultBrandSite } from '@/admin/settings/page';
+
 interface ErrorsType {
 	name: string;
 	url: string;
@@ -34,7 +39,8 @@ const SiteModal = ( {
 }: {
 	formData: typeof defaultBrandSite;
 	setFormData: ( data: typeof defaultBrandSite ) => void;
-	onSubmit: () => Promise< Response | void >;
+	// Saves the site, and rejects with the reason if it isn't saved.
+	onSubmit: () => Promise< void >;
 	onClose: () => void;
 	editing: boolean;
 	sites: ( typeof defaultBrandSite )[];
@@ -49,6 +55,13 @@ const SiteModal = ( {
 	const [ showNotice, setShowNotice ] = useState( false );
 	const [ isProcessing, setIsProcessing ] = useState( false );
 
+	// A blank key keeps the stored one, which only works while the site keeps its URL.
+	const typedApiKey = formData.api_key.trim();
+	const needsApiKey =
+		! editing ||
+		normalizeSiteUrlForComparison( formData.url ) !==
+			normalizeSiteUrlForComparison( originalData?.url ?? '' );
+
 	// Check if form data has changed from original data (only for editing mode)
 	const hasChanges = useMemo( () => {
 		if ( ! editing ) {
@@ -58,9 +71,9 @@ const SiteModal = ( {
 		return (
 			formData.name !== originalData?.name ||
 			formData.url !== originalData?.url ||
-			formData.api_key !== originalData?.api_key
+			typedApiKey !== ''
 		);
-	}, [ editing, formData, originalData ] );
+	}, [ editing, formData, originalData, typedApiKey ] );
 
 	const handleSubmit = async (): Promise< void > => {
 		// Validate inputs
@@ -79,9 +92,10 @@ const SiteModal = ( {
 				? __( 'Site Name is required.', 'oneaccess' )
 				: '',
 			url: siteUrlError,
-			api_key: ! formData.api_key.trim()
-				? __( 'API Key is required.', 'oneaccess' )
-				: '',
+			api_key:
+				needsApiKey && ! typedApiKey
+					? __( 'API Key is required.', 'oneaccess' )
+					: '',
 			message: '',
 		};
 
@@ -101,91 +115,50 @@ const SiteModal = ( {
 			return;
 		}
 
+		// check if same url is already added or not.
+		const formKey = normalizeSiteUrlForComparison( formData.url );
+		const isAlreadyExists = sites.some(
+			( site ) =>
+				normalizeSiteUrlForComparison( site.url ) === formKey &&
+				// allow if url is same as original url in editing mode
+				! (
+					editing &&
+					normalizeSiteUrlForComparison( originalData?.url ?? '' ) ===
+						formKey
+				)
+		);
+
+		if ( isAlreadyExists ) {
+			setErrors( {
+				...newErrors,
+				message: __(
+					'Site URL already exists. Please use a different URL.',
+					'oneaccess'
+				),
+			} );
+			setShowNotice( true );
+			return;
+		}
+
 		// Start processing
 		setIsProcessing( true );
 		setShowNotice( false );
 
 		try {
-			// Perform health-check
-			const healthCheck = await fetch(
-				`${ formData.url }/wp-json/oneaccess/v1/health-check`,
-				{
-					method: 'GET',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-OneAccess-Token': formData.api_key,
-					},
-				}
-			);
-
-			const healthCheckData = await healthCheck.json();
-			if ( ! healthCheckData.success ) {
-				setErrors( {
-					...newErrors,
-					message: __(
-						"Health check failed, please verify API key and make sure there's no governing site connected.",
-						'oneaccess'
-					),
-				} );
-				setShowNotice( true );
-				setIsProcessing( false );
-				return;
-			}
-
-			// check if same url is already added or not.
-			const formKey = normalizeSiteUrlForComparison( formData.url );
-			const isAlreadyExists = sites.some(
-				( site ) =>
-					normalizeSiteUrlForComparison( site.url ) === formKey &&
-					// allow if url is same as original url in editing mode
-					! (
-						editing &&
-						normalizeSiteUrlForComparison(
-							originalData?.url ?? ''
-						) === formKey
-					)
-			);
-
-			if ( isAlreadyExists ) {
-				setErrors( {
-					...newErrors,
-					message: __(
-						'Site URL already exists. Please use a different URL.',
-						'oneaccess'
-					),
-				} );
-				setShowNotice( true );
-				setIsProcessing( false );
-				return;
-			}
-
-			setShowNotice( false );
-			const submitResponse = await onSubmit();
-
-			if ( ! submitResponse?.ok ) {
-				const errorData = await submitResponse?.json();
-				setErrors( {
-					...newErrors,
-					message:
-						errorData.message ||
-						__(
-							'An error occurred while saving the site. Please try again.',
-							'oneaccess'
-						),
-				} );
-				setShowNotice( true );
-			}
-		} catch {
+			// The server connects the brand site before saving it, and undoes that if it can't save.
+			await onSubmit();
+		} catch ( err ) {
 			setErrors( {
 				...newErrors,
-				message: __(
-					'An unexpected error occurred. Please try again.',
-					'oneaccess'
+				message: getErrorMessage(
+					err,
+					__(
+						'An error occurred while saving the site. Please try again.',
+						'oneaccess'
+					)
 				),
 			} );
 			setShowNotice( true );
-			setIsProcessing( false );
-			return;
 		} finally {
 			setIsProcessing( false );
 		}
@@ -199,7 +172,7 @@ const SiteModal = ( {
 		isProcessing ||
 		! formData.name ||
 		! formData.url ||
-		! formData.api_key ||
+		( needsApiKey && ! typedApiKey ) ||
 		( editing && ! hasChanges );
 
 	return (
@@ -253,15 +226,26 @@ const SiteModal = ( {
 				__nextHasNoMarginBottom
 			/>
 			<TextareaControl
-				label={ __( 'API Key*', 'oneaccess' ) }
+				label={
+					needsApiKey
+						? __( 'API Key*', 'oneaccess' )
+						: __( 'API Key', 'oneaccess' )
+				}
 				value={ formData.api_key }
 				onChange={ ( value ) =>
 					setFormData( { ...formData, api_key: value } )
 				}
-				help={ __(
-					'This is the API key that will be used to authenticate the site for OneAccess.',
-					'oneaccess'
-				) }
+				help={
+					needsApiKey
+						? __(
+								'This is the API key that will be used to authenticate the site for OneAccess.',
+								'oneaccess'
+							)
+						: __(
+								'Leave blank to keep the current key.',
+								'oneaccess'
+							)
+				}
 				__nextHasNoMarginBottom
 			/>
 

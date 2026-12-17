@@ -2,8 +2,6 @@
 /**
  * Base REST controller class.
  *
- * Includes the shared namespace, version and hook registration.
- *
  * @package OneAccess\Modules\Rest
  */
 
@@ -11,13 +9,13 @@ declare( strict_types = 1 );
 
 namespace OneAccess\Modules\Rest;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Rest\Abstract_REST_Controller as Framework_Abstract_REST_Controller;
 
 /**
  * Class - Abstract_REST_Controller
  */
-abstract class Abstract_REST_Controller extends \WP_REST_Controller implements Registrable {
+abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controller {
 	/**
 	 * The namespace for the REST API.
 	 */
@@ -35,22 +33,12 @@ abstract class Abstract_REST_Controller extends \WP_REST_Controller implements R
 	/**
 	 * {@inheritDoc}
 	 */
-	public function register_hooks(): void {
-		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
-	}
+	protected string $token_header = 'X-OneAccess-Token';
 
 	/**
 	 * {@inheritDoc}
-	 *
-	 * We throw an exception here to force the child class to implement this method.
-	 *
-	 * @throws \Exception If method not implemented.
-	 *
-	 * @codeCoverageIgnore
 	 */
-	public function register_routes(): void {
-		throw new \Exception( __FUNCTION__ . ' Method not implemented.' );
-	}
+	protected string $site_url_header = 'X-OneAccess-Site-URL';
 
 	/**
 	 * Permission callback to check if the user can manage OneAccess settings.
@@ -60,90 +48,52 @@ abstract class Abstract_REST_Controller extends \WP_REST_Controller implements R
 	}
 
 	/**
-	 * Checks for the use of the OneAccess API key in the request headers.
+	 * Permission callback for the routes a governing site calls on its brand sites.
 	 *
-	 * @todo this should be on a hook.
+	 * On the governing site itself, the same routes are for its OneAccess admins.
 	 *
-	 * @param \WP_REST_Request<array{}> $request Request.
-	 * @return bool
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
 	 */
-	public function check_api_permissions( $request ) {
-		// check if the request is from same site.
+	public function check_api_permissions( $request ): bool {
 		if ( Settings::is_governing_site() ) {
 			return self::permission_callback();
 		}
 
-		// See if the `X_ONEACCESS_TOKEN` header is present.
-		$token = $request->get_header( 'X_ONEACCESS_TOKEN' );
-		$token = ! empty( $token ) ? sanitize_text_field( wp_unslash( $token ) ) : '';
-
-		// Bail if the token is missing or invalid.
-		if ( ! hash_equals( Settings::get_api_key(), $token ) ) {
-			return false;
-		}
-
-		$request_origin = $request->get_header( 'origin' );
-		$request_origin = ! empty( $request_origin ) ? esc_url_raw( wp_unslash( $request_origin ) ) : '';
-		$user_agent     = $request->get_header( 'user-agent' );
-		$user_agent     = ! empty( $user_agent ) ? sanitize_text_field( wp_unslash( $user_agent ) ) : '';
-
-		/**
-		 * If both origin and user-agent are missing, deny access.
-		 *
-		 * Here checking both because server side requests will not have origin header.
-		 */
-		if ( empty( $request_origin ) && empty( $user_agent ) ) {
-			return false;
-		}
-
-		// If it's the same domain, we're good.
-		if ( self::is_same_domain( get_site_url(), $request_origin ) ) {
-			return true;
-		}
-
-		$governing_site_url = Settings::get_parent_site_url();
-
-		// If it's a healthcheck with no governing site, allow it and set the governing site.
-		if ( empty( $governing_site_url ) ) {
-			if ( '/' . $this->namespace . '/health-check' === $request->get_route() ) {
-				Settings::set_parent_site_url( $request_origin );
-				return true;
-			}
-			return false;
-		}
-
-		// if token is valid and request is from different domain then check if it matches governing site url.
-		return self::is_same_domain( $governing_site_url, $request_origin ) || false !== strpos( $user_agent, $governing_site_url );
+		return $this->is_governing_request( $request );
 	}
 
 	/**
-	 * Build API endpoint URL.
-	 *
-	 * @param string $site_url       The base URL of the site.
-	 * @param string $endpoint       The specific endpoint path.
-	 * @param string $rest_namespace The REST namespace. Default: oneaccess/v1).
-	 *
-	 * @return string Full API endpoint URL.
+	 * {@inheritDoc}
 	 */
-	protected function build_api_endpoint( string $site_url, string $endpoint, string $rest_namespace = self::NAMESPACE ): string {
-		return esc_url_raw( trailingslashit( $site_url ) ) . '/wp-json/' . $rest_namespace . '/' . ltrim( $endpoint, '/' );
+	protected function is_governing_site(): bool {
+		return Settings::is_governing_site();
 	}
 
 	/**
-	 * Check if two URLs belong to the same domain.
-	 *
-	 * @param string $url1 First URL.
-	 * @param string $url2 Second URL.
-	 *
-	 * @return bool True if both URLs belong to the same domain, false otherwise.
+	 * {@inheritDoc}
 	 */
-	protected static function is_same_domain( string $url1, string $url2 ): bool {
-		$parsed_url1 = wp_parse_url( $url1 );
-		$parsed_url2 = wp_parse_url( $url2 );
+	protected function is_consumer_site(): bool {
+		return Settings::is_consumer_site();
+	}
 
-		if ( ! isset( $parsed_url1['host'] ) || ! isset( $parsed_url2['host'] ) ) {
-			return false;
-		}
-		return hash_equals( $parsed_url1['host'], $parsed_url2['host'] );
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_shared_sites(): array {
+		return Settings::get_shared_sites();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_parent_site_url(): ?string {
+		return Settings::get_parent_site_url();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_api_key(): string {
+		return Settings::get_api_key();
 	}
 }
