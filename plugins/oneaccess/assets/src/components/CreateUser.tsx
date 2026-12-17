@@ -66,7 +66,6 @@ const CreateUser = ( {
 		id?: string;
 		name: string;
 		url: string;
-		api_key: string;
 	}[];
 } ) => {
 	const [ userFormData, setUserFormData ] =
@@ -128,7 +127,7 @@ const CreateUser = ( {
 	const [ showSiteSelectionModal, setShowSiteSelectionModal ] =
 		useState< boolean >( false );
 	const [ selectedSites, setSelectedSites ] = useState<
-		Array< { url: string; name: string; api_key: string } >
+		Array< { url: string; name: string } >
 	>( [] );
 	const [ isUserCreating, setIsUserCreating ] = useState( false );
 
@@ -529,7 +528,6 @@ const CreateUser = ( {
 													( site ) => ( {
 														url: site.url,
 														name: site.name,
-														api_key: site.api_key,
 													} )
 												)
 											);
@@ -580,8 +578,6 @@ const CreateUser = ( {
 																		{
 																			url: site.url,
 																			name: site.name,
-																			api_key:
-																				site.api_key,
 																		},
 																	]
 													);

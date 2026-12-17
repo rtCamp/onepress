@@ -9,7 +9,7 @@ import {
 	Button,
 	Notice,
 } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -20,7 +20,7 @@ import {
 	normalizeSiteUrlForComparison,
 } from '@onepress/admin';
 import type { defaultBrandSite } from '@/admin/settings/page';
-import { requestBrandSiteConnection } from '@/js/utils';
+
 interface ErrorsType {
 	name: string;
 	url: string;
@@ -39,12 +39,8 @@ const SiteModal = ( {
 }: {
 	formData: typeof defaultBrandSite;
 	setFormData: ( data: typeof defaultBrandSite ) => void;
-	/**
-	 * Saves the site, and rejects if it isn't saved.
-	 *
-	 * @param warning Something the admin must still fix once it's saved.
-	 */
-	onSubmit: ( warning?: string ) => Promise< void >;
+	// Saves the site, and rejects with the reason if it isn't saved.
+	onSubmit: () => Promise< void >;
 	onClose: () => void;
 	editing: boolean;
 	sites: ( typeof defaultBrandSite )[];
@@ -59,6 +55,13 @@ const SiteModal = ( {
 	const [ showNotice, setShowNotice ] = useState( false );
 	const [ isProcessing, setIsProcessing ] = useState( false );
 
+	// A blank key keeps the stored one, which only works while the site keeps its URL.
+	const typedApiKey = formData.api_key.trim();
+	const needsApiKey =
+		! editing ||
+		normalizeSiteUrlForComparison( formData.url ) !==
+			normalizeSiteUrlForComparison( originalData?.url ?? '' );
+
 	// Check if form data has changed from original data (only for editing mode)
 	const hasChanges = useMemo( () => {
 		if ( ! editing ) {
@@ -68,9 +71,9 @@ const SiteModal = ( {
 		return (
 			formData.name !== originalData?.name ||
 			formData.url !== originalData?.url ||
-			formData.api_key !== originalData?.api_key
+			typedApiKey !== ''
 		);
-	}, [ editing, formData, originalData ] );
+	}, [ editing, formData, originalData, typedApiKey ] );
 
 	const handleSubmit = async (): Promise< void > => {
 		// Validate inputs
@@ -89,9 +92,10 @@ const SiteModal = ( {
 				? __( 'Site Name is required.', 'oneaccess' )
 				: '',
 			url: siteUrlError,
-			api_key: ! formData.api_key.trim()
-				? __( 'API Key is required.', 'oneaccess' )
-				: '',
+			api_key:
+				needsApiKey && ! typedApiKey
+					? __( 'API Key is required.', 'oneaccess' )
+					: '',
 			message: '',
 		};
 
@@ -111,165 +115,50 @@ const SiteModal = ( {
 			return;
 		}
 
+		// check if same url is already added or not.
+		const formKey = normalizeSiteUrlForComparison( formData.url );
+		const isAlreadyExists = sites.some(
+			( site ) =>
+				normalizeSiteUrlForComparison( site.url ) === formKey &&
+				// allow if url is same as original url in editing mode
+				! (
+					editing &&
+					normalizeSiteUrlForComparison( originalData?.url ?? '' ) ===
+						formKey
+				)
+		);
+
+		if ( isAlreadyExists ) {
+			setErrors( {
+				...newErrors,
+				message: __(
+					'Site URL already exists. Please use a different URL.',
+					'oneaccess'
+				),
+			} );
+			setShowNotice( true );
+			return;
+		}
+
 		// Start processing
 		setIsProcessing( true );
 		setShowNotice( false );
 
 		try {
-			// check if same url is already added or not.
-			const formKey = normalizeSiteUrlForComparison( formData.url );
-			const isAlreadyExists = sites.some(
-				( site ) =>
-					normalizeSiteUrlForComparison( site.url ) === formKey &&
-					// allow if url is same as original url in editing mode
-					! (
-						editing &&
-						normalizeSiteUrlForComparison(
-							originalData?.url ?? ''
-						) === formKey
-					)
-			);
-
-			// Only an edit that keeps the URL saves a site that's already listed.
-			const isListed = sites.some(
-				( site ) =>
-					normalizeSiteUrlForComparison( site.url ) === formKey
-			);
-
-			if ( isAlreadyExists ) {
-				setErrors( {
-					...newErrors,
-					message: __(
-						'Site URL already exists. Please use a different URL.',
-						'oneaccess'
-					),
-				} );
-				setShowNotice( true );
-				setIsProcessing( false );
-				return;
-			}
-
-			// An edit that moves the site to another URL disconnects the old one first, since both may reach the same site.
-			const previousSite =
-				editing &&
-				originalData &&
-				normalizeSiteUrlForComparison( originalData.url ) !== formKey
-					? originalData
-					: null;
-			let previousSiteMayBeConnected = false;
-
-			if ( previousSite ) {
-				try {
-					await requestBrandSiteConnection(
-						'disconnect',
-						previousSite
-					);
-				} catch {
-					// Its site may be gone. The admin is told once the new URL is saved.
-					previousSiteMayBeConnected = true;
-				}
-			}
-
-			/**
-			 * Connects the old URL again when the new one isn't saved.
-			 *
-			 * @return Why it couldn't be connected, if it couldn't.
-			 */
-			const restorePreviousSite = async (): Promise< string > => {
-				if ( ! previousSite || previousSiteMayBeConnected ) {
-					return '';
-				}
-
-				try {
-					await requestBrandSiteConnection( 'connect', previousSite );
-					return '';
-				} catch {
-					return sprintf(
-						/* translators: %s: the brand site's previous URL. */
-						__(
-							'Its previous URL (%s) could not be connected again. Edit the site and save it again to reconnect it.',
-							'oneaccess'
-						),
-						previousSite.url
-					);
-				}
-			};
-
-			const showError = ( messages: string[] ) => {
-				setErrors( {
-					...newErrors,
-					message: messages.filter( Boolean ).join( ' ' ),
-				} );
-				setShowNotice( true );
-			};
-
-			// This site connects the brand site, which checks the API key and that it has no other governing site.
-			try {
-				await requestBrandSiteConnection( 'connect', formData );
-			} catch ( err ) {
-				showError( [
-					getErrorMessage(
-						err,
-						__(
-							'Could not connect the brand site. Check the URL and API key, then try again.',
-							'oneaccess'
-						)
-					),
-					await restorePreviousSite(),
-				] );
-				return;
-			}
-
-			try {
-				await onSubmit(
-					previousSite && previousSiteMayBeConnected
-						? sprintf(
-								/* translators: %s: the brand site's previous URL. */
-								__(
-									'Brand Site saved, but its previous URL (%s) could not be disconnected. If that site still lists this site as its governing site, disconnect it in its OneAccess settings.',
-									'oneaccess'
-								),
-								previousSite.url
-							)
-						: undefined
-				);
-			} catch ( err ) {
-				const messages = [
-					getErrorMessage(
-						err,
-						__(
-							'An error occurred while saving the site. Please try again.',
-							'oneaccess'
-						)
-					),
-				];
-
-				// Don't leave a brand site connected to this site without listing it. A listed one was already connected.
-				if ( ! isListed ) {
-					try {
-						await requestBrandSiteConnection(
-							'disconnect',
-							formData
-						);
-					} catch ( disconnectErr ) {
-						messages.push( getErrorMessage( disconnectErr, '' ) );
-					}
-				}
-
-				messages.push( await restorePreviousSite() );
-				showError( messages );
-			}
-		} catch {
+			// The server connects the brand site before saving it, and undoes that if it can't save.
+			await onSubmit();
+		} catch ( err ) {
 			setErrors( {
 				...newErrors,
-				message: __(
-					'An unexpected error occurred. Please try again.',
-					'oneaccess'
+				message: getErrorMessage(
+					err,
+					__(
+						'An error occurred while saving the site. Please try again.',
+						'oneaccess'
+					)
 				),
 			} );
 			setShowNotice( true );
-			setIsProcessing( false );
-			return;
 		} finally {
 			setIsProcessing( false );
 		}
@@ -283,7 +172,7 @@ const SiteModal = ( {
 		isProcessing ||
 		! formData.name ||
 		! formData.url ||
-		! formData.api_key ||
+		( needsApiKey && ! typedApiKey ) ||
 		( editing && ! hasChanges );
 
 	return (
@@ -337,15 +226,26 @@ const SiteModal = ( {
 				__nextHasNoMarginBottom
 			/>
 			<TextareaControl
-				label={ __( 'API Key*', 'oneaccess' ) }
+				label={
+					needsApiKey
+						? __( 'API Key*', 'oneaccess' )
+						: __( 'API Key', 'oneaccess' )
+				}
 				value={ formData.api_key }
 				onChange={ ( value ) =>
 					setFormData( { ...formData, api_key: value } )
 				}
-				help={ __(
-					'This is the API key that will be used to authenticate the site for OneAccess.',
-					'oneaccess'
-				) }
+				help={
+					needsApiKey
+						? __(
+								'This is the API key that will be used to authenticate the site for OneAccess.',
+								'oneaccess'
+							)
+						: __(
+								'Leave blank to keep the current key.',
+								'oneaccess'
+							)
+				}
 				__nextHasNoMarginBottom
 			/>
 
