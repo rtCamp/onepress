@@ -137,6 +137,14 @@ final class Remote_ClientTest extends TestCase {
 		$this->assertWPError( $result );
 		$this->assertSame( $error_code, $result->get_error_code() );
 		$this->assertSame( $status, $result->get_error_data()['status'] ?? null );
+
+		if ( 500 === $code ) {
+			$this->assertSame( 'The brand site responded with an HTTP 500 error. Try again later.', $result->get_error_message() );
+		}
+
+		if ( 0 === $code ) {
+			$this->assertStringContainsString( 'Could not reach the brand site.', $result->get_error_message() );
+		}
 	}
 
 	/**
@@ -149,7 +157,8 @@ final class Remote_ClientTest extends TestCase {
 			'wrong key'            => [ 401, 'oneaccess_bad_key', 400 ],
 			'forbidden'            => [ 403, 'oneaccess_bad_key', 400 ],
 			'other governing site' => [ 409, 'oneaccess_already_connected', 409 ],
-			'server error'         => [ 500, 'oneaccess_health_check_failed', 502 ],
+			'server error'         => [ 500, 'oneaccess_remote_server_error', 502 ],
+			'unexpected response'  => [ 404, 'oneaccess_unexpected_response', 502 ],
 			'unreachable'          => [ 0, 'oneaccess_health_check_failed', 502 ],
 		];
 	}

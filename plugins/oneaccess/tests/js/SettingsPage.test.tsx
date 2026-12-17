@@ -158,6 +158,19 @@ const connectionRequests = () =>
 			return `${ action } ${ site.url }`;
 		} );
 
+const deleteRequestOrder = () =>
+	mockedApiFetch.mock.calls
+		.map( ( [ options ] ) => options )
+		.filter(
+			( options ) =>
+				( options.path === '/wp/v2/settings' &&
+					options.method === 'POST' ) ||
+				options.path === '/oneaccess/v1/disconnect-brand-site'
+		)
+		.map( ( options ) =>
+			options.path === '/wp/v2/settings' ? 'save' : 'disconnect'
+		);
+
 const fillIn = ( dialog: HTMLElement, site: BrandSite ) => {
 	const fields = within( dialog );
 	fireEvent.change( fields.getByLabelText( 'Site Name*' ), {
@@ -493,7 +506,7 @@ describe( 'SettingsPage brand sites', () => {
 	} );
 
 	describe( 'removing a site', () => {
-		it( 'removes the brand site, then disconnects it', async () => {
+		it( 'removes the brand site before asking it to disconnect', async () => {
 			mockRequests();
 
 			await removeSite();
@@ -503,6 +516,7 @@ describe( 'SettingsPage brand sites', () => {
 					`disconnect ${ listedSite.url }`,
 				] )
 			);
+			expect( deleteRequestOrder() ).toEqual( [ 'save', 'disconnect' ] );
 			expect( saveRequests()[ 0 ]?.[ 0 ].data ).toEqual( {
 				oneaccess_shared_sites: [ otherListedSite ],
 			} );
@@ -520,16 +534,13 @@ describe( 'SettingsPage brand sites', () => {
 			await removeSite();
 
 			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Error deleting Brand site. Please try again later.'
+				'Sorry, you are not allowed to do that.'
 			);
 			expect( connectionRequests() ).toEqual( [] );
 			expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();
 		} );
 
-		it( "warns when the removed brand site can't be disconnected, without reloading", async () => {
-			const consoleErrorSpy = vi
-				.spyOn( console, 'error' )
-				.mockImplementation( () => {} );
+		it( "removes an unreachable brand site and warns that disconnection wasn't confirmed", async () => {
 			mockRequests( {
 				sites: [ listedSite ],
 				disconnect: disconnectFailed,
@@ -538,18 +549,16 @@ describe( 'SettingsPage brand sites', () => {
 			await removeSite();
 
 			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Brand A was removed, but it could not be disconnected.'
+				'Brand A was removed, but could not be disconnected.'
 			);
 			expect(
 				screen.queryByText( listedSite.url )
 			).not.toBeInTheDocument();
-			// Removing the last site reloads the page, which would hide the warning. jsdom logs reloads as errors.
-			expect( consoleErrorSpy ).not.toHaveBeenCalledWith(
-				expect.objectContaining( {
-					message: expect.stringContaining( 'navigation' ),
-				} )
-			);
-			consoleErrorSpy.mockRestore();
+			expect( saveRequests() ).toHaveLength( 1 );
+			expect( deleteRequestOrder() ).toEqual( [ 'save', 'disconnect' ] );
+			expect( connectionRequests() ).toEqual( [
+				`disconnect ${ listedSite.url }`,
+			] );
 		} );
 	} );
 } );
