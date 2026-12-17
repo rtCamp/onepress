@@ -21,7 +21,6 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { arrowLeft } from '@wordpress/icons';
 
 const API_NAMESPACE = '/oneaccess/v1';
-const API_KEY = window.OneAccess.api_key;
 const PER_PAGE = 20;
 
 type RequestStatus = 'pending' | 'approved' | 'rejected';
@@ -201,9 +200,6 @@ const ProfileRequests = ( {
 			await apiFetch( {
 				path: `${ API_NAMESPACE }/approve-profile-request`,
 				method: 'POST',
-				headers: {
-					'X-OneAccess-Token': API_KEY,
-				},
 				data: {
 					request_id: request.id,
 					user_id: request.user_id,
@@ -256,9 +252,6 @@ const ProfileRequests = ( {
 			await apiFetch( {
 				path: `${ API_NAMESPACE }/reject-profile-request`,
 				method: 'POST',
-				headers: {
-					'X-OneAccess-Token': API_KEY,
-				},
 				data: {
 					request_id: selectedRequest.id,
 					user_id: selectedRequest.user_id,
