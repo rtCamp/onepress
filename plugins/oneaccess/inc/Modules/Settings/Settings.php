@@ -9,8 +9,9 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Settings;
 
-use OneAccess\Contracts\Interfaces\Registrable;
-use OneAccess\Encryptor;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Settings
@@ -66,6 +67,12 @@ final class Settings implements Registrable {
 				'label'             => __( 'Site Type', 'oneaccess' ),
 				'description'       => __( 'Defines whether this site is a governing or a brand site.', 'oneaccess' ),
 				'sanitize_callback' => static function ( $value ): string {
+					// The site type can't change once it's set.
+					$site_type = self::get_site_type();
+					if ( ! empty( $site_type ) ) {
+						return $site_type;
+					}
+
 					$valid_values = [
 						self::SITE_TYPE_CONSUMER  => true,
 						self::SITE_TYPE_GOVERNING => true,
@@ -222,7 +229,7 @@ final class Settings implements Registrable {
 	 */
 
 	/**
-	 * Get brand sites configured for this governing site, keyed by the (trailing-slash) URL.
+	 * Get brand sites configured for this governing site, keyed by their normalized URL.
 	 *
 	 * @return array<string,array{
 	 *  api_key: string,
@@ -240,8 +247,7 @@ final class Settings implements Registrable {
 				continue;
 			}
 
-			// Always use a trailing-slash URL.
-			$url = trailingslashit( $brand['url'] );
+			$url = Utils::normalize_url( $brand['url'] );
 
 			$brands_to_return[ $url ] = [
 				'api_key' => $brand['api_key'] ?? '',
@@ -269,7 +275,7 @@ final class Settings implements Registrable {
 	public static function get_shared_site_by_url( string $site_url ): ?array {
 		$brand_sites = self::get_shared_sites();
 
-		$normalized_url = trailingslashit( $site_url );
+		$normalized_url = Utils::normalize_url( $site_url );
 
 		return $brand_sites[ $normalized_url ] ?? null;
 	}

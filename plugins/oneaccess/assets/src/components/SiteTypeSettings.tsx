@@ -1,8 +1,12 @@
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Notice, Button, SelectControl } from '@wordpress/components';
-import apiFetch from '@wordpress/api-fetch';
-import { SettingsCard, getErrorMessage, type SiteType } from '@onepress/admin';
+import {
+	SettingsCard,
+	getErrorMessage,
+	useSiteTypeSetting,
+	type SiteType,
+} from '@onepress/admin';
 
 const BRAND_SITE = 'brand-site' as const;
 const GOVERNING_SITE = 'governing-site' as const;
@@ -40,21 +44,12 @@ const SiteTypeSelector = ( {
 const SiteTypeSettings = () => {
 	const [ siteType, setSiteType ] = useState< SiteType >( '' );
 	const [ error, setError ] = useState( '' );
-	const [ isSaving, setIsSaving ] = useState( false );
+	const { saveSiteType, isSaving } = useSiteTypeSetting( 'oneaccess' );
 
 	const handleSiteTypeChange = async ( value: SiteType ) => {
-		setIsSaving( true );
-
 		try {
-			// Not /wp/v2/settings: this endpoint also gives the current user the OneAccess role for the site type, in the same request.
-			await apiFetch( {
-				path: '/oneaccess/v1/site-type',
-				method: 'POST',
-				data: { site_type: value },
-			} );
-
-			// Reloading shows the settings for the chosen site type.
-			window.location.reload();
+			// Saving it also gives the current user the OneAccess role for the site type.
+			await saveSiteType( value );
 		} catch ( err ) {
 			setError(
 				getErrorMessage(
@@ -62,7 +57,6 @@ const SiteTypeSettings = () => {
 					__( 'Error setting site type.', 'oneaccess' )
 				)
 			);
-			setIsSaving( false );
 		}
 	};
 
