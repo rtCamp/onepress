@@ -240,7 +240,10 @@ class Brand_Site_Controller extends Abstract_REST_Controller {
 			}
 			$fetched_sites[] = $site['url'];
 			$timezone        = get_option( self::TIME_ZONE ) ?? 'UTC';
-			$route           = 'profile-requests?' . wp_date( 'd-m-Y H:i:s', null, $timezone );
+			$route           = 'get-brand-site-profile-requests?'
+				. http_build_query(
+					[ 'time' => wp_date( 'd-m-Y H:i:s', null, $timezone ) ]
+				);
 			$api_key         = $site['api_key'] ?? '';
 
 			$response = Remote_Client::request( $site['url'], $route, $api_key );

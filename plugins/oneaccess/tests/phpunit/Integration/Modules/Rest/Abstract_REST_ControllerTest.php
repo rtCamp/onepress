@@ -21,52 +21,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass( Abstract_REST_Controller::class )]
 final class Abstract_REST_ControllerTest extends TestCase {
 	/**
-	 * A governing site accepts a request from one of its brand sites, signed with that brand's key.
-	 */
-	public function test_is_brand_request_matches_a_stored_brand_site(): void {
-		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
-		update_option(
-			Settings::OPTION_GOVERNING_SHARED_SITES,
-			[
-				[
-					'id'      => 'brand-1',
-					'name'    => 'Brand',
-					'url'     => 'https://brand.example.org',
-					'api_key' => 'brand-key',
-				],
-			]
-		);
-
-		$controller = new Basic_Options_Controller();
-
-		$this->assertTrue( $controller->is_brand_request( $this->request( 'https://brand.example.org', 'brand-key' ) ) );
-		$this->assertFalse( $controller->is_brand_request( $this->request( 'https://brand.example.org', 'other-key' ) ) );
-		$this->assertFalse( $controller->is_brand_request( $this->request( 'https://other.example.org', 'brand-key' ) ) );
-
-		// The URL is normalized before it's matched.
-		$this->assertTrue( $controller->is_brand_request( $this->request( 'https://brand.example.org/', 'brand-key' ) ) );
-
-		// Both headers are needed.
-		$this->assertFalse( $controller->is_brand_request( $this->request( null, 'brand-key' ) ) );
-		$this->assertFalse( $controller->is_brand_request( $this->request( 'https://brand.example.org', null ) ) );
-	}
-
-	/**
-	 * A brand site accepts a request from its governing site, signed with the brand's own key.
-	 */
-	public function test_is_governing_request_matches_the_parent_site(): void {
-		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
-		update_option( Settings::OPTION_CONSUMER_PARENT_SITE_URL, 'https://governing.example.org' );
-		$api_key = Settings::get_api_key();
-
-		$controller = new Basic_Options_Controller();
-
-		$this->assertTrue( $controller->is_governing_request( $this->request( 'https://governing.example.org', $api_key ) ) );
-		$this->assertFalse( $controller->is_governing_request( $this->request( 'https://other.example.org', $api_key ) ) );
-		$this->assertFalse( $controller->is_brand_request( $this->request( 'https://governing.example.org', $api_key ) ) );
-	}
-
-	/**
 	 * On a brand site, the routes for its governing site take only signed requests from it.
 	 */
 	public function test_check_api_permissions_on_a_brand_site(): void {

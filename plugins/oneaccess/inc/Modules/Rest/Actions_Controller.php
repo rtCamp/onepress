@@ -412,7 +412,8 @@ class Actions_Controller extends Abstract_REST_Controller {
 	 */
 	private function make_brand_site_request( string $site_url, string $api_key, array $query_params ) {
 
-		$route = 'get-brand-site-profile-requests?' . http_build_query( $query_params ) . '?time=' . time();
+		$query_params['time'] = time();
+		$route                = 'get-brand-site-profile-requests?' . http_build_query( $query_params );
 
 		$args = [
 			'headers' => [

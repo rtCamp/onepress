@@ -191,7 +191,7 @@ final class Site_To_Site_RequestsTest extends TestCase {
 				'reject-profile',
 			],
 			'list profile requests'   => [ 'GET', 'get-profile-requests', [], 'get-brand-site-profile-requests' ],
-			'list all profiles'       => [ 'GET', 'all-profile-requests', [], 'profile-requests' ],
+			'list all profiles'       => [ 'GET', 'all-profile-requests', [], 'get-brand-site-profile-requests' ],
 			'rebuild the users index' => [ 'POST', 'rebuild-deduplicated-users-index', [], 'rebuild-brand-sites-index' ],
 		];
 	}
