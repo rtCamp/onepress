@@ -102,7 +102,7 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 	/**
 	 * Permission callback for setting the site type.
 	 *
-	 * Onboarding sets the site type before the OneAccess roles that grant
+	 * The site type is chosen before the OneAccess roles that grant
 	 * oneaccess_manage_settings exist, so the first choice needs manage_options.
 	 */
 	public static function site_type_permission_callback(): bool {

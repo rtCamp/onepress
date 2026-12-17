@@ -1,21 +1,14 @@
-/**
- * WordPress dependencies
- */
 import { useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
-
-/**
- * Internal dependencies
- */
 import { useNoticeState, type SiteType } from '@onepress/admin';
-import SiteTable from '../../components/SiteTable';
-import SiteModal from '../../components/SiteModal';
-import SiteSettings from '../../components/SiteSettings';
+import SiteTable from '@/components/SiteTable';
+import SiteModal from '@/components/SiteModal';
+import SiteSettings from '@/components/SiteSettings';
+import SiteTypeSettings from '@/components/SiteTypeSettings';
 
-const NONCE = window.OneAccessSettings.nonce;
-const siteType = ( window.OneAccessSettings.siteType as SiteType ) || '';
+const SITE_TYPE = ( window.OneAccessSettings.siteType as SiteType ) || '';
 
 export interface BrandSite {
 	id?: string;
@@ -33,15 +26,13 @@ export const defaultBrandSite: BrandSite = {
 export type EditingIndex = number | null;
 
 const SettingsPage = () => {
-	const [ showModal, setShowModal ] = useState< boolean >( false );
+	const [ showModal, setShowModal ] = useState( false );
 	const [ editingIndex, setEditingIndex ] = useState< EditingIndex >( null );
 	const [ sites, setSites ] = useState< BrandSite[] >( [] );
 	const [ formData, setFormData ] = useState< BrandSite >( defaultBrandSite );
 	const [ notice, setNotice ] = useNoticeState();
 
 	useEffect( () => {
-		apiFetch.use( apiFetch.createNonceMiddleware( NONCE ) );
-
 		apiFetch< { oneaccess_shared_sites?: BrandSite[] } >( {
 			path: '/wp/v2/settings',
 		} )
@@ -59,7 +50,7 @@ const SettingsPage = () => {
 	}, [] );
 
 	useEffect( () => {
-		if ( siteType === 'governing-site' && sites.length > 0 ) {
+		if ( SITE_TYPE === 'governing-site' && sites.length > 0 ) {
 			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
 		}
 	}, [ sites ] );
@@ -159,34 +150,33 @@ const SettingsPage = () => {
 
 	return (
 		<>
-			<>
-				<Notice status="info" isDismissible={ false }>
-					{ __(
-						'Note: To use OneAccess plugin, your role must be Network Admin on Governing site and Brand Admin on Brand site.',
-						'oneaccess'
-					) }
-				</Notice>
-			</>
-			<>
-				{ !! notice && notice?.message?.length > 0 && (
-					<Snackbar
-						key={ notice.id }
-						explicitDismiss={ false }
-						onRemove={ () => setNotice( null ) }
-						className={
-							notice?.type === 'error'
-								? 'onepress-error-notice'
-								: 'onepress-success-notice'
-						}
-					>
-						{ notice?.message }
-					</Snackbar>
+			<Notice status="info" isDismissible={ false }>
+				{ __(
+					'Note: To use OneAccess plugin, your role must be Network Admin on Governing site and Brand Admin on Brand site.',
+					'oneaccess'
 				) }
-			</>
+			</Notice>
 
-			{ siteType === 'brand-site' && <SiteSettings /> }
+			{ !! notice && notice?.message?.length > 0 && (
+				<Snackbar
+					key={ notice.id }
+					explicitDismiss={ false }
+					onRemove={ () => setNotice( null ) }
+					className={
+						notice?.type === 'error'
+							? 'onepress-error-notice'
+							: 'onepress-success-notice'
+					}
+				>
+					{ notice?.message }
+				</Snackbar>
+			) }
 
-			{ siteType === 'governing-site' && (
+			{ ! SITE_TYPE && <SiteTypeSettings /> }
+
+			{ SITE_TYPE === 'brand-site' && <SiteSettings /> }
+
+			{ SITE_TYPE === 'governing-site' && (
 				<SiteTable
 					sites={ sites }
 					onEdit={ setEditingIndex }

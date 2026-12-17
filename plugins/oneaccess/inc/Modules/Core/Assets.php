@@ -33,7 +33,6 @@ final class Assets implements Registrable {
 	public const ADMIN_STYLES_HANDLE        = self::PREFIX . 'admin';
 	public const EDITOR_STYLES_HANDLE       = self::PREFIX . 'editor';
 	public const SETTINGS_SCRIPT_HANDLE     = self::PREFIX . 'settings';
-	public const ONBOARDING_SCRIPT_HANDLE   = self::PREFIX . 'setup';
 	public const MANAGE_USERS_SCRIPT_HANDLE = self::PREFIX . 'manage-users';
 	public const ADMIN_USER_STYLES_HANDLE   = self::PREFIX . 'admin-user';
 	public const SHARED_STYLES_HANDLE       = self::PREFIX . 'onepress-admin';
@@ -68,7 +67,6 @@ final class Assets implements Registrable {
 	public static function get_localized_data(): array {
 		if ( empty( self::$localized_data ) ) {
 			self::$localized_data = [
-				'nonce'         => wp_create_nonce( 'wp_rest' ),
 				'api_key'       => Settings::get_api_key(),
 				'parentSiteUrl' => Settings::get_parent_site_url() ?? '',
 				'restUrl'       => esc_url( home_url( '/wp-json' ) ),
@@ -110,16 +108,6 @@ final class Assets implements Registrable {
 		$this->register_style(
 			self::SETTINGS_SCRIPT_HANDLE,
 			'settings',
-		);
-
-		$this->register_script(
-			self::ONBOARDING_SCRIPT_HANDLE,
-			'onboarding',
-		);
-		$this->register_style(
-			self::ONBOARDING_SCRIPT_HANDLE,
-			'onboarding',
-			[ 'wp-components' ],
 		);
 
 		$this->register_script(
@@ -173,7 +161,6 @@ final class Assets implements Registrable {
 	public function defer_scripts( string $tag, string $handle ): string {
 		$defer_handles = [
 			self::SETTINGS_SCRIPT_HANDLE,
-			self::ONBOARDING_SCRIPT_HANDLE,
 			self::USER_PROFILE_SCRIPT_HANDLE,
 		];
 

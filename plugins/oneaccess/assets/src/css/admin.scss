@@ -56,15 +56,6 @@ body {
 	}
 }
 
-[id="oneaccess-site-selection-modal"] {
-	position: fixed;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	z-index: 10000;
-	min-width: 40vw;
-}
-
 [id="toplevel_page_oneaccess"] {
 	.dashicons-admin-generic::before {
 		content: url(../images/logo.svg) !important;

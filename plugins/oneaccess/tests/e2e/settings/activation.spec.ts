@@ -10,58 +10,37 @@ test.describe( 'plugin activation', () => {
 	} ) => {
 		await admin.visitAdminPage( '/plugins.php' );
 
-		// Helper to dismiss the onboarding modal if present.
-		const dismissOnboardingModal = async () => {
-			const modal = page.locator( '#oneaccess-site-selection-modal' );
-			const backdrop = page.locator(
-				'body.oneaccess-site-selection-modal'
-			);
-
-			if ( await modal.isVisible() ) {
-				await modal.evaluate( ( el ) => {
-					el.remove();
-				} );
-			}
-
-			if ( await backdrop.isVisible() ) {
-				await backdrop.evaluate( ( el ) => {
-					el.classList.remove( 'oneaccess-site-selection-modal' );
-				} );
-			}
-		};
-
 		const pluginRow = page.locator(
 			'tr[data-plugin="oneaccess/oneaccess.php"]'
 		);
 		await expect( pluginRow ).toBeVisible();
 
-		// Dismiss modal before interacting with plugin row.
-		await dismissOnboardingModal();
+		const activateLink = pluginRow.locator( 'a[href*="action=activate"]' );
+		const deactivateLink = pluginRow.locator(
+			'a[href*="action=deactivate"]'
+		);
 
-		const activateLink = pluginRow.locator( 'a', { hasText: 'Activate' } );
+		// wp-env activates mapped plugins on start, so the plugin may already be active — normalize to a known "inactive" starting state first.
+		if ( await deactivateLink.isVisible() ) {
+			await Promise.all( [
+				page.waitForURL( /plugins.php/ ),
+				deactivateLink.click(),
+			] );
+			await expect( activateLink ).toBeVisible( { timeout: 10000 } );
+		}
 
 		await Promise.all( [
 			page.waitForURL( /plugins.php/ ),
 			activateLink.click(),
 		] );
 
-		await expect(
-			pluginRow.locator( 'a', { hasText: 'Deactivate' } )
-		).toBeVisible( { timeout: 10000 } );
+		await expect( deactivateLink ).toBeVisible( { timeout: 10000 } );
 
-		// Dismiss modal again after activation.
-		await dismissOnboardingModal();
-
-		const deactivateLink = pluginRow.locator( 'a', {
-			hasText: 'Deactivate',
-		} );
 		await Promise.all( [
 			page.waitForURL( /plugins.php/ ),
 			deactivateLink.click(),
 		] );
 
-		await expect(
-			pluginRow.locator( 'a', { hasText: 'Activate' } )
-		).toBeVisible( { timeout: 10000 } );
+		await expect( activateLink ).toBeVisible( { timeout: 10000 } );
 	} );
 } );
