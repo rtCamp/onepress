@@ -19,7 +19,6 @@ This guide only holds what is specific to OneAccess.
 │   └── src/
 │       ├── admin/
 │       │   ├── manage-users/ # Manage Users screen.
-│       │   ├── onboarding/   # Site type selection.
 │       │   └── settings/     # Plugin settings.
 │       ├── components/
 │       │   ├── CreateUser.tsx
@@ -27,13 +26,13 @@ This guide only holds what is specific to OneAccess.
 │       │   ├── SharedUsers.tsx
 │       │   ├── SiteModal.tsx
 │       │   ├── SiteSettings.tsx
-│       │   └── SiteTable.tsx
+│       │   ├── SiteTable.tsx
+│       │   └── SiteTypeSettings.tsx
 │       ├── css/
 │       │   ├── admin-user.scss
 │       │   ├── admin.scss
 │       │   ├── editor.scss
 │       │   ├── manage-users.scss
-│       │   ├── onboarding.scss
 │       │   └── onepress-admin.scss # Builds the @onepress/admin stylesheet.
 │       ├── images/
 │       │   ├── banner.svg

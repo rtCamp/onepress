@@ -8,17 +8,10 @@ import type { SiteType } from '@onepress/admin';
 
 interface OneAccessSettings {
 	restUrl: string;
-	nonce: string;
 	api_key: string;
 	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType;
-}
-
-export interface OneAccessOnboarding {
-	nonce: string;
-	site_type: SiteType | '';
-	setup_url: string;
 }
 
 interface OneAccessProfileRequest {
@@ -59,7 +52,6 @@ interface OneAccess {
 declare global {
 	interface Window {
 		OneAccessSettings: OneAccessSettings;
-		OneAccessOnboarding: OneAccessOnboarding;
 		OneAccessProfile: OneAccessProfile;
 		OneAccess: OneAccess;
 	}
