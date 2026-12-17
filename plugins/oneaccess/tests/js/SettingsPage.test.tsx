@@ -549,7 +549,7 @@ describe( 'SettingsPage brand sites', () => {
 			await removeSite();
 
 			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Brand A was removed, but could not be disconnected.'
+				'Brand A was removed, but did not confirm disconnection.'
 			);
 			expect(
 				screen.queryByText( listedSite.url )

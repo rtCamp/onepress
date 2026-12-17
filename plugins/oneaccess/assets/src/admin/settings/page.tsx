@@ -168,23 +168,22 @@ const SettingsPage = () => {
 
 		try {
 			await requestBrandSiteConnection( 'disconnect', removed );
-		} catch ( error ) {
+		} catch {
 			setNotice( {
 				type: 'warning',
 				message: sprintf(
-					/* translators: %1$s: brand site name, %2$s: disconnect error. */
+					/* translators: %s: brand site name. */
 					__(
-						'%1$s was removed, but could not be disconnected. If it still lists this site as its governing site, disconnect it in its OneAccess settings. (%2$s)',
+						'%s was removed, but did not confirm disconnection. If it still lists this site as its governing site, disconnect it in its OneAccess settings.',
 						'oneaccess'
 					),
-					removed.name,
-					getErrorMessage(
-						error,
-						__( 'Disconnection was not confirmed.', 'oneaccess' )
-					)
+					removed.name
 				),
 			} );
-			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
+			document.body.classList.toggle(
+				'oneaccess-missing-brand-sites',
+				settings.oneaccess_shared_sites.length === 0
+			);
 			return;
 		}
 
@@ -212,7 +211,7 @@ const SettingsPage = () => {
 			{ !! notice && notice?.message?.length > 0 && (
 				<Snackbar
 					key={ notice.id }
-					explicitDismiss={ false }
+					explicitDismiss={ notice.type === 'warning' }
 					onRemove={ () => setNotice( null ) }
 					className={
 						notice?.type === 'success'
