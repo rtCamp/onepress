@@ -124,12 +124,18 @@ final class Remote_ClientTest extends TestCase {
 	/**
 	 * The brand site's answer becomes an error the admin can act on.
 	 *
-	 * @param int    $code       The brand site's status code, or 0 if it can't be reached.
-	 * @param string $error_code The error.
-	 * @param int    $status     The error's status.
+	 * @param int    $code             The brand site's status code, or 0 if it can't be reached.
+	 * @param string $error_code       The error.
+	 * @param int    $status           The error's status.
+	 * @param string $expected_message Part of the message shown to the admin.
 	 */
 	#[DataProvider( 'connect_error_provider' )]
-	public function test_connect_brand_site_reports_why_it_failed( int $code, string $error_code, int $status ): void {
+	public function test_connect_brand_site_reports_why_it_failed(
+		int $code,
+		string $error_code,
+		int $status,
+		string $expected_message
+	): void {
 		$this->answer = 0 === $code ? new \WP_Error( 'http_request_failed', 'cURL error 6' ) : self::answer( $code );
 
 		$result = Remote_Client::connect_brand_site( 'https://brand.example.org', 'brand-key' );
@@ -138,28 +144,27 @@ final class Remote_ClientTest extends TestCase {
 		$this->assertSame( $error_code, $result->get_error_code() );
 		$this->assertSame( $status, $result->get_error_data()['status'] ?? null );
 
-		if ( 500 === $code ) {
-			$this->assertSame( 'The brand site responded with an HTTP 500 error. Try again later.', $result->get_error_message() );
-		}
-
-		if ( 0 === $code ) {
-			$this->assertStringContainsString( 'Could not reach the brand site.', $result->get_error_message() );
-		}
+		$this->assertStringContainsString( $expected_message, $result->get_error_message() );
 	}
 
 	/**
 	 * Provides the brand site's answers and the errors they become.
 	 *
-	 * @return array<string,array{int,string,int}>
+	 * @return array<string,array{int,string,int,string}>
 	 */
 	public static function connect_error_provider(): array {
 		return [
-			'wrong key'            => [ 401, 'oneaccess_bad_key', 400 ],
-			'forbidden'            => [ 403, 'oneaccess_bad_key', 400 ],
-			'other governing site' => [ 409, 'oneaccess_already_connected', 409 ],
-			'server error'         => [ 500, 'oneaccess_remote_server_error', 502 ],
-			'unexpected response'  => [ 404, 'oneaccess_unexpected_response', 502 ],
-			'unreachable'          => [ 0, 'oneaccess_health_check_failed', 502 ],
+			'wrong key'            => [ 401, 'oneaccess_bad_key', 400, 'rejected this API key' ],
+			'forbidden'            => [ 403, 'oneaccess_bad_key', 400, 'rejected this API key' ],
+			'other governing site' => [
+				409,
+				'oneaccess_already_connected',
+				409,
+				'already connected to a different governing site',
+			],
+			'server error'         => [ 500, 'oneaccess_remote_server_error', 502, 'HTTP 500 error' ],
+			'unexpected response'  => [ 404, 'oneaccess_unexpected_response', 502, 'unexpected HTTP 404 response' ],
+			'unreachable'          => [ 0, 'oneaccess_brand_site_unreachable', 502, 'Could not reach the brand site' ],
 		];
 	}
 

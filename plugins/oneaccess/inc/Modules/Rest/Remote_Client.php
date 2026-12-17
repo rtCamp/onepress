@@ -27,7 +27,7 @@ final class Remote_Client {
 		$response = self::request( $url, 'governing-site', $api_key, [ 'method' => \WP_REST_Server::CREATABLE ] );
 
 		if ( is_wp_error( $response ) ) {
-			return new \WP_Error( 'oneaccess_health_check_failed', __( 'Could not reach the brand site. Check the URL, and that OneAccess is active there, then try again.', 'oneaccess' ), [ 'status' => 502 ] );
+			return new \WP_Error( 'oneaccess_brand_site_unreachable', __( 'Could not reach the brand site. Check the URL, and that OneAccess is active there, then try again.', 'oneaccess' ), [ 'status' => 502 ] );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
