@@ -48,7 +48,6 @@ interface AvailableSite {
 	id?: string;
 	name: string;
 	url: string;
-	api_key: string;
 }
 
 interface NoticeState {
@@ -87,7 +86,6 @@ interface SharedUser {
 interface SiteToAdd {
 	url: string;
 	name: string;
-	api_key: string;
 	role?: string;
 }
 
@@ -1214,11 +1212,7 @@ const SharedUsers = ( {
 														( site ) => ( {
 															url: site.url,
 															name: site.name,
-															api_key:
-																site.api_key,
-															role:
-																site.api_key &&
-																'subscriber',
+															role: 'subscriber',
 														} )
 													)
 												);
@@ -1278,8 +1272,6 @@ const SharedUsers = ( {
 														{
 															url: site.url,
 															name: site.name,
-															api_key:
-																site.api_key,
 															role: 'subscriber',
 														},
 													];
