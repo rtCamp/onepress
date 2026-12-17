@@ -216,6 +216,20 @@ final class Basic_Options_ControllerTest extends TestCase {
 	}
 
 	/**
+	 * Only the authenticated governing site can repeat a disconnect after the brand is already disconnected.
+	 */
+	public function test_its_governing_site_can_disconnect_it_when_already_disconnected(): void {
+		$api_key  = $this->set_up_brand_site();
+		$rejected = $this->serve( 'DELETE', '/governing-site', 'wrong-key', self::GOVERNING_URL );
+		$this->assertSame( 401, $rejected->get_status() );
+
+		$response = $this->serve( 'DELETE', '/governing-site', $api_key, self::GOVERNING_URL );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertNull( Settings::get_parent_site_url() );
+	}
+
+	/**
 	 * Only its governing site, with the brand's key, can disconnect it from outside.
 	 *
 	 * @param string  $token    The token header, or empty for the brand's key.

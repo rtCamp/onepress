@@ -2,7 +2,11 @@ import { useState, useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
-import { useNoticeState, type SiteType } from '@onepress/admin';
+import {
+	getErrorMessage,
+	useNoticeState,
+	type SiteType,
+} from '@onepress/admin';
 import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
@@ -113,15 +117,20 @@ const SettingsPage = () => {
 	};
 
 	/**
-	 * Removes a brand site, then disconnects it so it no longer takes requests from this site.
+	 * Removes a brand site locally, then asks it to disconnect.
 	 *
 	 * @param index The site's position in the list.
 	 */
 	const handleDelete = async ( index: number | null ): Promise< void > => {
 		const removed = index !== null ? sites[ index ] : undefined;
-		const updated: BrandSite[] = sites.filter( ( _, i ) => i !== index );
+		if ( ! removed ) {
+			return;
+		}
 
-		let settings: { oneaccess_shared_sites?: BrandSite[] };
+		const updated: BrandSite[] = sites.filter( ( _, i ) => i !== index );
+		const previousLength = sites.length;
+
+		let settings: { oneaccess_shared_sites?: BrandSite[] } | undefined;
 		try {
 			settings = await apiFetch< {
 				oneaccess_shared_sites?: BrandSite[];
@@ -130,42 +139,53 @@ const SettingsPage = () => {
 				method: 'POST',
 				data: { oneaccess_shared_sites: updated },
 			} );
-		} catch {
-			settings = {};
+		} catch ( error ) {
+			setNotice( {
+				type: 'error',
+				message: getErrorMessage(
+					error,
+					__(
+						'Error deleting Brand site. Please try again later.',
+						'oneaccess'
+					)
+				),
+			} );
+			return;
 		}
 
-		if ( ! settings.oneaccess_shared_sites ) {
+		if ( ! settings?.oneaccess_shared_sites ) {
 			setNotice( {
 				type: 'error',
 				message: __(
-					'Error deleting Brand site. Please try again later.',
+					'The brand site could not be removed.',
 					'oneaccess'
 				),
 			} );
 			return;
 		}
 
-		const previousLength = sites.length;
 		setSites( settings.oneaccess_shared_sites );
 
-		if ( removed ) {
-			try {
-				await requestBrandSiteConnection( 'disconnect', removed );
-			} catch {
-				setNotice( {
-					type: 'warning',
-					message: sprintf(
-						/* translators: %s: brand site name. */
-						__(
-							'%s was removed, but it could not be disconnected. If it still lists this site as its governing site, disconnect it in its OneAccess settings.',
-							'oneaccess'
-						),
-						removed.name
+		try {
+			await requestBrandSiteConnection( 'disconnect', removed );
+		} catch ( error ) {
+			setNotice( {
+				type: 'warning',
+				message: sprintf(
+					/* translators: %1$s: brand site name, %2$s: disconnect error. */
+					__(
+						'%1$s was removed, but could not be disconnected. If it still lists this site as its governing site, disconnect it in its OneAccess settings. (%2$s)',
+						'oneaccess'
 					),
-				} );
-				// Reloading would hide the warning.
-				return;
-			}
+					removed.name,
+					getErrorMessage(
+						error,
+						__( 'Disconnection was not confirmed.', 'oneaccess' )
+					)
+				),
+			} );
+			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
+			return;
 		}
 
 		if (

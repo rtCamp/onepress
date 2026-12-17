@@ -123,8 +123,7 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => [ $this, 'remove_governing_site' ],
-					// The brand site's admins, or its governing site.
-					'permission_callback' => fn ( $request ): bool => self::permission_callback() || $this->is_governing_request( $request ),
+					'permission_callback' => [ $this, 'can_remove_governing_site' ],
 				],
 			],
 		);
@@ -219,6 +218,32 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Allows the brand site's admins or its authenticated governing site to disconnect it.
+	 *
+	 * The governing site may repeat a disconnect after the brand has already been disconnected.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function can_remove_governing_site( $request ): bool {
+		if ( self::permission_callback() ) {
+			return true;
+		}
+
+		if ( ! Settings::is_consumer_site() ) {
+			return false;
+		}
+
+		$site_url = $this->get_requesting_site_url( $request );
+		if ( '' === $site_url || ! $this->has_api_key( $request, Settings::get_api_key() ) ) {
+			return false;
+		}
+
+		$parent_site_url = Settings::get_parent_site_url();
+
+		return empty( $parent_site_url ) || Utils::normalize_url( $parent_site_url ) === $site_url;
 	}
 
 	/**

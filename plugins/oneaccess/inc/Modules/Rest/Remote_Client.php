@@ -25,7 +25,12 @@ final class Remote_Client {
 	 */
 	public static function connect_brand_site( string $url, string $api_key ): true|\WP_Error {
 		$response = self::request( $url, 'governing-site', $api_key, [ 'method' => \WP_REST_Server::CREATABLE ] );
-		$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+
+		if ( is_wp_error( $response ) ) {
+			return new \WP_Error( 'oneaccess_health_check_failed', __( 'Could not reach the brand site. Check the URL, and that OneAccess is active there, then try again.', 'oneaccess' ), [ 'status' => 502 ] );
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
 
 		if ( 200 === $code ) {
 			return true;
@@ -39,7 +44,27 @@ final class Remote_Client {
 			return new \WP_Error( 'oneaccess_already_connected', __( 'This brand site is already connected to a different governing site. Disconnect it there first, then try again.', 'oneaccess' ), [ 'status' => 409 ] );
 		}
 
-		return new \WP_Error( 'oneaccess_health_check_failed', __( 'Could not reach the brand site. Check the URL, and that OneAccess is active there, then try again.', 'oneaccess' ), [ 'status' => 502 ] );
+		if ( $code >= 500 ) {
+			return new \WP_Error(
+				'oneaccess_remote_server_error',
+				sprintf(
+					/* translators: %d: HTTP response code. */
+					__( 'The brand site responded with an HTTP %d error. Try again later.', 'oneaccess' ),
+					$code
+				),
+				[ 'status' => 502 ]
+			);
+		}
+
+		return new \WP_Error(
+			'oneaccess_unexpected_response',
+			sprintf(
+				/* translators: %d: HTTP response code. */
+				__( 'The brand site returned an unexpected HTTP %d response. Check its URL and OneAccess configuration.', 'oneaccess' ),
+				$code
+			),
+			[ 'status' => 502 ]
+		);
 	}
 
 	/**
@@ -57,7 +82,7 @@ final class Remote_Client {
 			return true;
 		}
 
-		return new \WP_Error( 'oneaccess_disconnect_failed', __( 'The brand site could not be disconnected. Disconnect the governing site from the brand site\'s OneAccess settings.', 'oneaccess' ), [ 'status' => 502 ] );
+		return new \WP_Error( 'oneaccess_disconnect_failed', __( 'The brand site did not confirm disconnection. It may still be connected; if so, remove this governing site from its OneAccess settings.', 'oneaccess' ), [ 'status' => 502 ] );
 	}
 
 	/**
