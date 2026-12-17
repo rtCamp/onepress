@@ -65,7 +65,8 @@ This guide only holds what is specific to OneAccess.
 │   │   │   ├── Actions_Controller.php
 │   │   │   ├── Basic_Options_Controller.php
 │   │   │   ├── Brand_Site_Controller.php
-│   │   │   └── Governing_Site_Controller.php
+│   │   │   ├── Governing_Site_Controller.php
+│   │   │   └── Remote_Client.php  # Signs the requests between a governing site and its brand sites.
 │   │   ├── Settings/ # Shared site settings.
 │   │   │   ├── Admin.php
 │   │   │   └── Settings.php

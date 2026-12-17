@@ -1,5 +1,5 @@
 import { useState, useEffect } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
 import { useNoticeState, type SiteType } from '@onepress/admin';
@@ -7,6 +7,7 @@ import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
 import SiteTypeSettings from '@/components/SiteTypeSettings';
+import { requestBrandSiteConnection } from '@/js/utils';
 
 const SITE_TYPE = ( window.OneAccessSettings.siteType as SiteType ) || '';
 
@@ -55,89 +56,85 @@ const SettingsPage = () => {
 		}
 	}, [ sites ] );
 
-	const handleFormSubmit = async (): Promise< void > => {
+	/**
+	 * Saves the brand site being added or edited.
+	 *
+	 * Rejects if it isn't saved, so the modal can show why and stay open.
+	 *
+	 * @param warning Something the admin must still fix, shown instead of the success notice.
+	 */
+	const handleFormSubmit = async ( warning?: string ): Promise< void > => {
 		const updated: BrandSite[] =
 			editingIndex !== null
 				? sites.map( ( item, i ) =>
 						i === editingIndex ? formData : item
 					)
 				: [ ...sites, formData ];
-		try {
-			await apiFetch< { oneaccess_shared_sites?: BrandSite[] } >( {
-				path: '/wp/v2/settings',
-				method: 'POST',
-				data: { oneaccess_shared_sites: updated },
-			} )
-				.then( ( settings ) => {
-					if ( ! settings?.oneaccess_shared_sites ) {
-						throw new Error( 'No shared sites in response' );
-					}
-					const previousLength = sites.length;
-					setSites( settings.oneaccess_shared_sites );
-					if (
-						( settings.oneaccess_shared_sites.length === 1 &&
-							previousLength === 0 ) ||
-						( previousLength === 1 &&
-							settings.oneaccess_shared_sites.length === 0 )
-					) {
-						window.location.reload();
-					}
-				} )
-				.catch( () => {
-					throw new Error( 'Failed to update shared sites' );
-				} );
 
-			setNotice( {
-				type: 'success',
-				message: __( 'Brand Site saved successfully.', 'oneaccess' ),
-			} );
-		} catch {
-			setNotice( {
-				type: 'error',
-				message: __(
-					'Error saving Brand site. Please try again later.',
-					'oneaccess'
-				),
-			} );
-		} finally {
-			setFormData( defaultBrandSite );
-			setShowModal( false );
-			setEditingIndex( null );
+		const settings = await apiFetch< {
+			oneaccess_shared_sites?: BrandSite[];
+		} >( {
+			path: '/wp/v2/settings',
+			method: 'POST',
+			data: { oneaccess_shared_sites: updated },
+		} );
+
+		if ( ! settings?.oneaccess_shared_sites ) {
+			throw new Error(
+				__( 'The brand site could not be saved.', 'oneaccess' )
+			);
+		}
+
+		const previousLength = sites.length;
+		setSites( settings.oneaccess_shared_sites );
+		setNotice(
+			warning
+				? { type: 'warning', message: warning }
+				: {
+						type: 'success',
+						message: __(
+							'Brand Site saved successfully.',
+							'oneaccess'
+						),
+					}
+		);
+		setFormData( defaultBrandSite );
+		setShowModal( false );
+		setEditingIndex( null );
+
+		if (
+			( settings.oneaccess_shared_sites.length === 1 &&
+				previousLength === 0 ) ||
+			( previousLength === 1 &&
+				settings.oneaccess_shared_sites.length === 0 )
+		) {
+			window.location.reload();
 		}
 	};
 
+	/**
+	 * Removes a brand site, then disconnects it so it no longer takes requests from this site.
+	 *
+	 * @param index The site's position in the list.
+	 */
 	const handleDelete = async ( index: number | null ): Promise< void > => {
+		const removed = index !== null ? sites[ index ] : undefined;
 		const updated: BrandSite[] = sites.filter( ( _, i ) => i !== index );
 
+		let settings: { oneaccess_shared_sites?: BrandSite[] };
 		try {
-			await apiFetch< { oneaccess_shared_sites?: BrandSite[] } >( {
+			settings = await apiFetch< {
+				oneaccess_shared_sites?: BrandSite[];
+			} >( {
 				path: '/wp/v2/settings',
 				method: 'POST',
 				data: { oneaccess_shared_sites: updated },
-			} )
-				.then( ( settings ) => {
-					if ( ! settings?.oneaccess_shared_sites ) {
-						throw new Error( 'No shared sites in response' );
-					}
-					const previousLength = sites.length;
-					setSites( settings.oneaccess_shared_sites );
-					if (
-						( settings.oneaccess_shared_sites.length === 1 &&
-							previousLength === 0 ) ||
-						( previousLength === 1 &&
-							settings.oneaccess_shared_sites.length === 0 )
-					) {
-						window.location.reload();
-					} else {
-						document.body.classList.remove(
-							'oneaccess-missing-brand-sites'
-						);
-					}
-				} )
-				.catch( () => {
-					throw new Error( 'Failed to update shared sites' );
-				} );
+			} );
 		} catch {
+			settings = {};
+		}
+
+		if ( ! settings.oneaccess_shared_sites ) {
 			setNotice( {
 				type: 'error',
 				message: __(
@@ -145,6 +142,41 @@ const SettingsPage = () => {
 					'oneaccess'
 				),
 			} );
+			return;
+		}
+
+		const previousLength = sites.length;
+		setSites( settings.oneaccess_shared_sites );
+
+		if ( removed ) {
+			try {
+				await requestBrandSiteConnection( 'disconnect', removed );
+			} catch {
+				setNotice( {
+					type: 'warning',
+					message: sprintf(
+						/* translators: %s: brand site name. */
+						__(
+							'%s was removed, but it could not be disconnected. If it still lists this site as its governing site, disconnect it in its OneAccess settings.',
+							'oneaccess'
+						),
+						removed.name
+					),
+				} );
+				// Reloading would hide the warning.
+				return;
+			}
+		}
+
+		if (
+			( settings.oneaccess_shared_sites.length === 1 &&
+				previousLength === 0 ) ||
+			( previousLength === 1 &&
+				settings.oneaccess_shared_sites.length === 0 )
+		) {
+			window.location.reload();
+		} else {
+			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
 		}
 	};
 
@@ -163,9 +195,9 @@ const SettingsPage = () => {
 					explicitDismiss={ false }
 					onRemove={ () => setNotice( null ) }
 					className={
-						notice?.type === 'error'
-							? 'onepress-error-notice'
-							: 'onepress-success-notice'
+						notice?.type === 'success'
+							? 'onepress-success-notice'
+							: 'onepress-error-notice'
 					}
 				>
 					{ notice?.message }
