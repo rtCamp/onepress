@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Core;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Rest\Actions_Controller;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class Hooks

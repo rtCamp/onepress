@@ -56,8 +56,7 @@ describe( 'SiteTypeSettings', () => {
 				.spyOn( console, 'error' )
 				.mockImplementation( () => {} );
 			mockedApiFetch.mockResolvedValueOnce( {
-				success: true,
-				site_type: siteType,
+				oneaccess_site_type: siteType,
 			} );
 
 			render( <SiteTypeSettings /> );
@@ -80,9 +79,9 @@ describe( 'SiteTypeSettings', () => {
 			} );
 			consoleErrorSpy.mockRestore();
 			expect( mockedApiFetch ).toHaveBeenCalledWith( {
-				path: '/oneaccess/v1/site-type',
+				path: '/wp/v2/settings',
 				method: 'POST',
-				data: { site_type: siteType },
+				data: { oneaccess_site_type: siteType },
 			} );
 		}
 	);

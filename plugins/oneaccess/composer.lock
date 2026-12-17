@@ -4,8 +4,70 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "84e5b196ab2b08d10320612afe88431f",
+    "content-hash": "02a00bb72b334a6ec06626fd83462cd9",
     "packages": [
+        {
+            "name": "rtcamp/onepress-framework",
+            "version": "0.1.0",
+            "dist": {
+                "type": "path",
+                "url": "../../lib/framework"
+            },
+            "require": {
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
+                "phpstan/extension-installer": "^1.3",
+                "phpstan/phpstan": "^2.3.7",
+                "phpstan/phpstan-deprecation-rules": "^2.0.6",
+                "phpstan/phpstan-phpunit": "^2.1.7",
+                "rtcamp/coding-standards-d": "^0.2.0",
+                "szepeviktor/phpstan-wordpress": "^2.0.5",
+                "wp-phpunit/wp-phpunit": "^7.1",
+                "yoast/phpunit-polyfills": "^4.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "rtCamp\\OnePress\\Framework\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "rtCamp\\OnePress\\Framework\\Tests\\": "tests/phpunit/"
+                }
+            },
+            "scripts": {
+                "format": [
+                    "phpcbf"
+                ],
+                "lint": [
+                    "phpcs"
+                ],
+                "phpstan": [
+                    "phpstan analyse --memory-limit=1G"
+                ],
+                "test": [
+                    "vendor/bin/phpunit -c phpunit.xml.dist"
+                ]
+            },
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "rtCamp",
+                    "email": "marketing@rtcamp.com",
+                    "homepage": "https://rtcamp.com"
+                }
+            ],
+            "description": "Shared PHP framework for the OnePress plugins.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
         {
             "name": "woocommerce/action-scheduler",
             "version": "4.1.0",
@@ -3240,15 +3302,15 @@
     ],
     "aliases": [],
     "minimum-stability": "alpha",
-    "stability-flags": {},
+    "stability-flags": [],
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.2"
     },
-    "platform-dev": {},
+    "platform-dev": [],
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
