@@ -38,6 +38,7 @@ final class Main {
 		Modules\Rest\Basic_Options_Controller::class,
 		Modules\Rest\Brand_Site_Controller::class,
 		Modules\Rest\Governing_Site_Controller::class,
+		Modules\Rest\Shared_Sites_Controller::class,
 
 		Modules\User\Admin::class,
 		Modules\User\Notice::class,

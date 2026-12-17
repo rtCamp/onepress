@@ -1,8 +1,3 @@
-/**
- * WordPress dependencies
- */
-import apiFetch from '@wordpress/api-fetch';
-
 export type StrengthLevel = 'very-weak' | 'weak' | 'medium' | 'strong';
 
 /**
@@ -81,29 +76,3 @@ export const getStrengthColor = (
 			return '#e1e5e9';
 	}
 };
-
-/**
- * The brand site details its governing site needs to connect it or disconnect it.
- */
-export interface BrandSiteConnectionData {
-	url: string;
-	api_key: string;
-}
-
-/**
- * Asks this governing site to connect a brand site to it, or to disconnect it.
- *
- * The governing site sends the request, signed with the brand site's API key.
- *
- * @param action Whether to connect or disconnect the brand site.
- * @param site   The brand site's URL and API key.
- */
-export const requestBrandSiteConnection = (
-	action: 'connect' | 'disconnect',
-	site: BrandSiteConnectionData
-): Promise< unknown > =>
-	apiFetch( {
-		path: `/oneaccess/v1/${ action }-brand-site`,
-		method: 'POST',
-		data: { url: site.url, api_key: site.api_key },
-	} );
