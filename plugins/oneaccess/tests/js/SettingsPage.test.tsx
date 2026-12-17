@@ -1,5 +1,4 @@
-import SettingsPage, { type BrandSite } from '@/admin/settings/page';
-import { normalizeSiteUrlForComparison } from '@onepress/admin';
+import SettingsPage from '@/admin/settings/page';
 import {
 	fireEvent,
 	render,
@@ -21,185 +20,62 @@ import {
 
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 
-const listedSite: BrandSite = {
+const listedSite = {
+	id: 'brand-a-id',
 	name: 'Brand A',
 	url: 'https://brand-a.test/',
-	api_key: 'brand-a-key',
 };
 
-const otherListedSite: BrandSite = {
+const otherListedSite = {
+	id: 'brand-c-id',
 	name: 'Brand C',
 	url: 'https://brand-c.test/',
-	api_key: 'brand-c-key',
 };
 
-const newSite: BrandSite = {
+const newSite = {
 	name: 'Brand B',
 	url: 'https://brand-b.test/',
 	api_key: 'brand-b-key',
 };
 
-/**
- * Brand A, moved to another URL.
- */
-const movedSite: BrandSite = {
-	...listedSite,
-	url: 'https://brand-a-moved.test/',
+const forbidden = {
+	code: 'rest_forbidden',
+	message: 'Sorry, you are not allowed to do that.',
 };
-
-type SiteData = { url: string; api_key: string };
-
-type Responses = {
-	connect?: ( site: SiteData ) => Promise< unknown > | undefined;
-	disconnect?: ( site: SiteData ) => Promise< unknown > | undefined;
-	save?: () => Promise< unknown >;
-	sites?: BrandSite[];
-};
-
-const forbidden = () =>
-	Promise.reject( {
-		code: 'rest_forbidden',
-		message: 'Sorry, you are not allowed to do that.',
-	} );
-
-const disconnectFailed = () =>
-	Promise.reject( {
-		code: 'oneaccess_disconnect_failed',
-		message: 'The brand site could not be disconnected.',
-	} );
 
 /**
- * Answers the settings page's requests: the shared sites list, then whatever each test sets.
+ * Answers the next request.
  *
- * A connect or disconnect response left undefined succeeds.
- *
- * @param responses The responses to the requests, and the sites listed at first.
+ * @param response What the server answers, or rejects with when `fails` is set.
+ * @param fails    Whether the request fails.
  */
-const mockRequests = ( responses: Responses = {} ) => {
-	mockedApiFetch.mockImplementation( ( ( {
-		path,
-		method,
-		data,
-	}: {
-		path: string;
-		method?: string;
-		data?: SiteData & { oneaccess_shared_sites?: BrandSite[] };
-	} ) => {
-		if ( path === '/wp/v2/settings' && ! method ) {
-			return Promise.resolve( {
-				oneaccess_shared_sites: responses.sites ?? [
-					listedSite,
-					otherListedSite,
-				],
-			} );
-		}
-
-		if ( path === '/wp/v2/settings' ) {
-			return (
-				responses.save?.() ??
-				Promise.resolve( {
-					oneaccess_shared_sites: data?.oneaccess_shared_sites,
-				} )
-			);
-		}
-
-		if ( path === '/oneaccess/v1/connect-brand-site' && data ) {
-			return responses.connect?.( data ) ?? Promise.resolve( true );
-		}
-
-		if ( path === '/oneaccess/v1/disconnect-brand-site' && data ) {
-			return responses.disconnect?.( data ) ?? Promise.resolve( true );
-		}
-
-		return Promise.reject( new Error( `Unexpected request: ${ path }` ) );
-	} ) as typeof apiFetch );
-};
-
-const requestsTo = ( path: string ) =>
-	mockedApiFetch.mock.calls.filter(
-		( [ options ] ) => options.path === path
+const answer = ( response: unknown, fails = false ) =>
+	mockedApiFetch.mockImplementationOnce( () =>
+		fails
+			? Promise.reject( response )
+			: Promise.resolve( response as never )
 	);
 
-const saveRequests = () =>
-	requestsTo( '/wp/v2/settings' ).filter(
-		( [ options ] ) => options.method === 'POST'
-	);
-
-/**
- * Lists the connect and disconnect requests in order, as "connect <url>" or "disconnect <url>".
- */
-const connectionRequests = () =>
-	mockedApiFetch.mock.calls
-		.map( ( [ options ] ) => options )
-		.filter( ( options ) => options.path?.endsWith( '-brand-site' ) )
-		.map( ( options ) => {
-			const site = options.data as SiteData;
-			const action = options.path
-				?.replace( '/oneaccess/v1/', '' )
-				.replace( '-brand-site', '' );
-			const key = [
-				listedSite,
-				otherListedSite,
-				newSite,
-				movedSite,
-			].find(
-				( known ) =>
-					normalizeSiteUrlForComparison( known.url ) ===
-					normalizeSiteUrlForComparison( site.url )
-			)?.api_key;
-
-			// Each site is posted with its own key.
-			if ( options.method !== 'POST' || site.api_key !== key ) {
-				throw new Error(
-					`Unexpected request: ${ JSON.stringify( options ) }`
-				);
-			}
-
-			return `${ action } ${ site.url }`;
+const fillIn = (
+	dialog: HTMLElement,
+	fields: { name?: string; url?: string; api_key?: string }
+) => {
+	const form = within( dialog );
+	if ( fields.name !== undefined ) {
+		fireEvent.change( form.getByLabelText( 'Site Name*' ), {
+			target: { value: fields.name },
 		} );
-
-const deleteRequestOrder = () =>
-	mockedApiFetch.mock.calls
-		.map( ( [ options ] ) => options )
-		.filter(
-			( options ) =>
-				( options.path === '/wp/v2/settings' &&
-					options.method === 'POST' ) ||
-				options.path === '/oneaccess/v1/disconnect-brand-site'
-		)
-		.map( ( options ) =>
-			options.path === '/wp/v2/settings' ? 'save' : 'disconnect'
-		);
-
-const fillIn = ( dialog: HTMLElement, site: BrandSite ) => {
-	const fields = within( dialog );
-	fireEvent.change( fields.getByLabelText( 'Site Name*' ), {
-		target: { value: site.name },
-	} );
-	fireEvent.change( fields.getByLabelText( 'Site URL*' ), {
-		target: { value: site.url },
-	} );
-	fireEvent.change( fields.getByLabelText( 'API Key*' ), {
-		target: { value: site.api_key },
-	} );
-};
-
-const showPage = async () => {
-	render( <SettingsPage /> );
-	await screen.findByText( listedSite.url );
-};
-
-const addSite = async ( site: BrandSite ) => {
-	await showPage();
-
-	fireEvent.click( screen.getByRole( 'button', { name: 'Add Brand Site' } ) );
-	const dialog = screen.getByRole( 'dialog' );
-	fillIn( dialog, site );
-	fireEvent.click(
-		within( dialog ).getByRole( 'button', { name: 'Add Site' } )
-	);
-
-	return dialog;
+	}
+	if ( fields.url !== undefined ) {
+		fireEvent.change( form.getByLabelText( 'Site URL*' ), {
+			target: { value: fields.url },
+		} );
+	}
+	if ( fields.api_key !== undefined ) {
+		fireEvent.change( form.getByLabelText( /^API Key/ ), {
+			target: { value: fields.api_key },
+		} );
+	}
 };
 
 /**
@@ -214,30 +90,25 @@ const clickInListedSiteRow = ( name: string ) => {
 	);
 };
 
-/**
- * Edits Brand A.
- *
- * @param site What it becomes.
- */
-const editSite = async ( site: BrandSite ) => {
-	await showPage();
-
-	clickInListedSiteRow( 'Edit' );
+const addSite = () => {
+	render( <SettingsPage /> );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Add Brand Site' } ) );
 	const dialog = screen.getByRole( 'dialog' );
-	fillIn( dialog, site );
+	fillIn( dialog, newSite );
 	fireEvent.click(
-		within( dialog ).getByRole( 'button', { name: 'Update Site' } )
+		within( dialog ).getByRole( 'button', { name: 'Add Site' } )
 	);
-
 	return dialog;
 };
 
-/**
- * Removes Brand A.
- */
-const removeSite = async () => {
-	await showPage();
+const openEdit = () => {
+	render( <SettingsPage /> );
+	clickInListedSiteRow( 'Edit' );
+	return screen.getByRole( 'dialog' );
+};
 
+const removeSite = () => {
+	render( <SettingsPage /> );
 	clickInListedSiteRow( 'Delete' );
 	fireEvent.click(
 		within( screen.getByRole( 'dialog' ) ).getByRole( 'button', {
@@ -251,6 +122,7 @@ describe( 'SettingsPage brand sites', () => {
 
 	beforeEach( () => {
 		mockedApiFetch.mockReset();
+		window.OneAccessSettings.sharedSites = [ listedSite, otherListedSite ];
 		// Suppress WordPress component deprecation warnings (outside our control)
 		consoleWarnSpy = vi
 			.spyOn( console, 'warn' )
@@ -261,304 +133,221 @@ describe( 'SettingsPage brand sites', () => {
 		consoleWarnSpy.mockRestore();
 	} );
 
-	describe( 'adding a site', () => {
-		it( 'connects the brand site, saves it and shows it was saved', async () => {
-			mockRequests();
+	it( 'lists the brand sites without their keys, and fetches nothing', () => {
+		render( <SettingsPage /> );
 
-			await addSite( newSite );
+		expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();
+		expect( screen.getByText( otherListedSite.url ) ).toBeInTheDocument();
+		expect( screen.getAllByText( '••••••••' ) ).toHaveLength( 2 );
+		expect( mockedApiFetch ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'adding a site', () => {
+		it( 'saves it through OneAccess with the typed key, and lists what was saved', async () => {
+			answer( {
+				shared_sites: [
+					listedSite,
+					otherListedSite,
+					{ id: 'brand-b-id', name: newSite.name, url: newSite.url },
+				],
+			} );
+
+			addSite();
 
 			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
 				'Brand Site saved successfully.'
 			);
 			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 			expect( screen.getByText( newSite.url ) ).toBeInTheDocument();
-			expect( connectionRequests() ).toEqual( [
-				`connect ${ newSite.url }`,
-			] );
-			expect( saveRequests() ).toEqual( [
-				[
-					{
-						path: '/wp/v2/settings',
-						method: 'POST',
-						data: {
-							oneaccess_shared_sites: [
-								listedSite,
-								otherListedSite,
-								newSite,
-							],
-						},
-					},
-				],
-			] );
+			// The listed sites are sent without keys, which keeps their stored ones.
+			expect( mockedApiFetch ).toHaveBeenCalledExactlyOnceWith( {
+				path: '/oneaccess/v1/shared-sites',
+				method: 'POST',
+				data: {
+					sites_data: [
+						{ ...listedSite, api_key: '' },
+						{ ...otherListedSite, api_key: '' },
+						newSite,
+					],
+				},
+			} );
 		} );
 
-		it( "doesn't save a brand site that couldn't be connected", async () => {
-			mockRequests( {
-				connect: () =>
-					Promise.reject( {
-						code: 'oneaccess_bad_key',
-						message:
-							'The API key is not valid for that brand site.',
-					} ),
-			} );
+		it( "keeps the modal open with the server's reason when it isn't saved", async () => {
+			answer(
+				{
+					code: 'oneaccess_bad_key',
+					message: 'The brand site rejected this API key.',
+				},
+				true
+			);
 
-			const dialog = await addSite( newSite );
+			const dialog = addSite();
 
 			expect(
 				await within( dialog ).findByText(
-					'The API key is not valid for that brand site.'
+					'The brand site rejected this API key.'
 				)
 			).toBeInTheDocument();
 			expect( dialog ).toBeInTheDocument();
-			expect( saveRequests() ).toHaveLength( 0 );
-			expect( connectionRequests() ).toEqual( [
-				`connect ${ newSite.url }`,
-			] );
-			expect(
-				screen.queryByTestId( 'snackbar' )
-			).not.toBeInTheDocument();
-		} );
-
-		it( 'disconnects a brand site that could not be saved', async () => {
-			mockRequests( { save: forbidden } );
-
-			const dialog = await addSite( newSite );
-
-			expect(
-				await within( dialog ).findByText(
-					'Sorry, you are not allowed to do that.'
-				)
-			).toBeInTheDocument();
-			expect( connectionRequests() ).toEqual( [
-				`connect ${ newSite.url }`,
-				`disconnect ${ newSite.url }`,
-			] );
 			expect( screen.queryByText( newSite.url ) ).not.toBeInTheDocument();
 			expect(
 				screen.queryByTestId( 'snackbar' )
 			).not.toBeInTheDocument();
 		} );
 
-		it( 'shows a failed save when the response has no brand sites', async () => {
-			mockRequests( { save: () => Promise.resolve( {} ) } );
-
-			const dialog = await addSite( newSite );
-
-			expect(
-				await within( dialog ).findByText(
-					'The brand site could not be saved.'
-				)
-			).toBeInTheDocument();
-			expect( connectionRequests() ).toEqual( [
-				`connect ${ newSite.url }`,
-				`disconnect ${ newSite.url }`,
-			] );
-		} );
-
-		it( "says so when the brand site can't be disconnected either", async () => {
-			mockRequests( { save: forbidden, disconnect: disconnectFailed } );
-
-			const dialog = await addSite( newSite );
+		it( 'requires an API key', () => {
+			render( <SettingsPage /> );
+			fireEvent.click(
+				screen.getByRole( 'button', { name: 'Add Brand Site' } )
+			);
+			const dialog = screen.getByRole( 'dialog' );
+			fillIn( dialog, { ...newSite, api_key: '' } );
 
 			expect(
-				await within( dialog ).findByText(
-					'Sorry, you are not allowed to do that. The brand site could not be disconnected.'
-				)
-			).toBeInTheDocument();
+				within( dialog ).getByRole( 'button', { name: 'Add Site' } )
+			).toBeDisabled();
 		} );
 	} );
 
 	describe( 'editing a site', () => {
-		it( 'keeps a brand site connected when its save fails', async () => {
-			mockRequests( { save: forbidden } );
-
-			const dialog = await editSite( {
-				...listedSite,
-				name: 'Brand A renamed',
+		it( 'starts with an empty key field, and saves a rename without a key', async () => {
+			answer( {
+				shared_sites: [
+					{ ...listedSite, name: 'Brand A renamed' },
+					otherListedSite,
+				],
 			} );
 
+			const dialog = openEdit();
+			expect( within( dialog ).getByLabelText( 'API Key' ) ).toHaveValue(
+				''
+			);
+			fillIn( dialog, { name: 'Brand A renamed' } );
+			fireEvent.click(
+				within( dialog ).getByRole( 'button', { name: 'Update Site' } )
+			);
+
+			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
+				'Brand Site saved successfully.'
+			);
+			expect( screen.getByText( 'Brand A renamed' ) ).toBeInTheDocument();
+			expect( mockedApiFetch.mock.calls[ 0 ]?.[ 0 ].data ).toEqual( {
+				sites_data: [
+					{ ...listedSite, name: 'Brand A renamed', api_key: '' },
+					{ ...otherListedSite, api_key: '' },
+				],
+			} );
+		} );
+
+		it( 'requires a key when the URL changes, but not for its scheme or trailing slash', () => {
+			const dialog = openEdit();
+			const update = within( dialog ).getByRole( 'button', {
+				name: 'Update Site',
+			} );
+
+			fillIn( dialog, { url: 'http://brand-a.test' } );
+			expect( update ).toBeEnabled();
+
+			fillIn( dialog, { url: 'https://brand-a-moved.test/' } );
+			expect( update ).toBeDisabled();
 			expect(
-				await within( dialog ).findByText(
-					'Sorry, you are not allowed to do that.'
-				)
+				within( dialog ).getByLabelText( 'API Key*' )
 			).toBeInTheDocument();
-			await waitFor( () => expect( saveRequests() ).toHaveLength( 1 ) );
-			expect( connectionRequests() ).toEqual( [
-				`connect ${ listedSite.url }`,
-			] );
+
+			fillIn( dialog, { api_key: 'brand-a-key' } );
+			expect( update ).toBeEnabled();
 		} );
 
-		it( 'disconnects the old URL before connecting the new one', async () => {
-			mockRequests();
-
-			await editSite( movedSite );
-
-			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Brand Site saved successfully.'
-			);
-			// The old URL goes first, in case both reach the same site.
-			expect( connectionRequests() ).toEqual( [
-				`disconnect ${ listedSite.url }`,
-				`connect ${ movedSite.url }`,
-			] );
-			expect( saveRequests()[ 0 ]?.[ 0 ].data ).toEqual( {
-				oneaccess_shared_sites: [ movedSite, otherListedSite ],
-			} );
-		} );
-
-		it( "doesn't disconnect a URL that only changes its scheme or trailing slash", async () => {
-			mockRequests();
-
-			await editSite( { ...listedSite, url: 'http://brand-a.test' } );
-
-			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Brand Site saved successfully.'
-			);
-			expect( connectionRequests() ).toEqual( [
-				'connect http://brand-a.test',
-			] );
-		} );
-
-		it( "saves the new URL and warns when the old one can't be disconnected", async () => {
-			mockRequests( {
-				disconnect: ( site ) =>
-					site.url === listedSite.url
-						? disconnectFailed()
-						: undefined,
+		it( 'shows what the server says the admin must still fix, until dismissed', async () => {
+			const message =
+				'Brand Site saved. Its previous URL (https://brand-a.test/) could not be disconnected.';
+			answer( {
+				shared_sites: [
+					{ ...listedSite, url: 'https://brand-a-moved.test/' },
+					otherListedSite,
+				],
+				message,
 			} );
 
-			await editSite( movedSite );
-
-			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				`Brand Site saved, but its previous URL (${ listedSite.url }) could not be disconnected.`
+			const dialog = openEdit();
+			fillIn( dialog, {
+				url: 'https://brand-a-moved.test/',
+				api_key: 'brand-a-key',
+			} );
+			fireEvent.click(
+				within( dialog ).getByRole( 'button', { name: 'Update Site' } )
 			);
+
+			const snackbar = await screen.findByTestId( 'snackbar' );
+			expect( snackbar ).toHaveTextContent( message );
+			expect(
+				within( snackbar ).getByRole( 'button', { name: /dismiss/i } )
+			).toBeInTheDocument();
 			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			expect( screen.getByText( movedSite.url ) ).toBeInTheDocument();
-			// The old URL may still be connected, so it isn't connected again.
-			expect( connectionRequests() ).toEqual( [
-				`disconnect ${ listedSite.url }`,
-				`connect ${ movedSite.url }`,
-			] );
-		} );
-
-		it( "reconnects the old URL when the new one can't be connected", async () => {
-			mockRequests( {
-				connect: ( site ) =>
-					site.url === movedSite.url
-						? Promise.reject( {
-								message:
-									'The API key is not valid for that brand site.',
-							} )
-						: undefined,
-			} );
-
-			const dialog = await editSite( movedSite );
-
-			expect(
-				await within( dialog ).findByText(
-					'The API key is not valid for that brand site.'
-				)
-			).toBeInTheDocument();
-			expect( saveRequests() ).toHaveLength( 0 );
-			expect( connectionRequests() ).toEqual( [
-				`disconnect ${ listedSite.url }`,
-				`connect ${ movedSite.url }`,
-				`connect ${ listedSite.url }`,
-			] );
-		} );
-
-		it( 'disconnects the new URL and reconnects the old one when the save fails', async () => {
-			mockRequests( { save: forbidden } );
-
-			const dialog = await editSite( movedSite );
-
-			expect(
-				await within( dialog ).findByText(
-					'Sorry, you are not allowed to do that.'
-				)
-			).toBeInTheDocument();
-			// The new URL goes first, in case both reach the same site.
-			expect( connectionRequests() ).toEqual( [
-				`disconnect ${ listedSite.url }`,
-				`connect ${ movedSite.url }`,
-				`disconnect ${ movedSite.url }`,
-				`connect ${ listedSite.url }`,
-			] );
-		} );
-
-		it( "says so when the old URL can't be reconnected", async () => {
-			mockRequests( {
-				save: forbidden,
-				connect: ( site ) =>
-					site.url === listedSite.url
-						? Promise.reject( { message: 'Unreachable.' } )
-						: undefined,
-			} );
-
-			const dialog = await editSite( movedSite );
-
-			expect(
-				await within( dialog ).findByText(
-					`Sorry, you are not allowed to do that. Its previous URL (${ listedSite.url }) could not be connected again. Edit the site and save it again to reconnect it.`
-				)
-			).toBeInTheDocument();
 		} );
 	} );
 
 	describe( 'removing a site', () => {
-		it( 'removes the brand site before asking it to disconnect', async () => {
-			mockRequests();
-
-			await removeSite();
-
-			await waitFor( () =>
-				expect( connectionRequests() ).toEqual( [
-					`disconnect ${ listedSite.url }`,
-				] )
-			);
-			expect( deleteRequestOrder() ).toEqual( [ 'save', 'disconnect' ] );
-			expect( saveRequests()[ 0 ]?.[ 0 ].data ).toEqual( {
-				oneaccess_shared_sites: [ otherListedSite ],
+		it( 'removes it through OneAccess by its ID', async () => {
+			answer( {
+				shared_sites: [ otherListedSite ],
+				governing_site_notified: true,
+				message: 'Brand site removed successfully.',
 			} );
+
+			removeSite();
+
+			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
+				'Brand site removed successfully.'
+			);
 			expect(
 				screen.queryByText( listedSite.url )
 			).not.toBeInTheDocument();
-			expect(
-				screen.queryByTestId( 'snackbar' )
-			).not.toBeInTheDocument();
+			expect( mockedApiFetch ).toHaveBeenCalledExactlyOnceWith( {
+				path: '/oneaccess/v1/shared-sites/brand-a-id',
+				method: 'DELETE',
+			} );
 		} );
 
-		it( "doesn't disconnect a brand site that couldn't be removed", async () => {
-			mockRequests( { save: forbidden } );
+		it( "keeps a site that couldn't be removed", async () => {
+			answer( forbidden, true );
 
-			await removeSite();
+			removeSite();
 
 			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Sorry, you are not allowed to do that.'
+				forbidden.message
 			);
-			expect( connectionRequests() ).toEqual( [] );
 			expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();
 		} );
 
-		it( "removes an unreachable brand site and warns that disconnection wasn't confirmed", async () => {
-			mockRequests( {
-				sites: [ listedSite ],
-				disconnect: disconnectFailed,
+		it( "warns until dismissed when the brand site didn't confirm disconnection", async () => {
+			window.OneAccessSettings.sharedSites = [ listedSite ];
+			const message =
+				'Brand A was removed, but did not confirm disconnection.';
+			answer( {
+				shared_sites: [],
+				governing_site_notified: false,
+				message,
 			} );
 
-			await removeSite();
+			removeSite();
 
-			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
-				'Brand A was removed, but did not confirm disconnection.'
+			const snackbar = await screen.findByTestId( 'snackbar' );
+			expect( snackbar ).toHaveTextContent( message );
+			expect(
+				within( snackbar ).getByRole( 'button', { name: /dismiss/i } )
+			).toBeInTheDocument();
+			await waitFor( () =>
+				expect(
+					screen.queryByText( listedSite.url )
+				).not.toBeInTheDocument()
 			);
 			expect(
-				screen.queryByText( listedSite.url )
-			).not.toBeInTheDocument();
-			expect( saveRequests() ).toHaveLength( 1 );
-			expect( deleteRequestOrder() ).toEqual( [ 'save', 'disconnect' ] );
-			expect( connectionRequests() ).toEqual( [
-				`disconnect ${ listedSite.url }`,
-			] );
+				document.body.classList.contains(
+					'oneaccess-missing-brand-sites'
+				)
+			).toBe( true );
 		} );
 	} );
 } );

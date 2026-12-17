@@ -17,9 +17,9 @@ Object.defineProperty( window, 'OneAccess', {
 		availableRoles: { subscriber: 'Subscriber', editor: 'Editor' },
 		availableSites: [
 			{
+				id: 'brand-a-id',
 				name: 'Brand A',
 				url: 'https://brand-a.test/',
-				api_key: 'brand-key',
 			},
 		],
 	},
