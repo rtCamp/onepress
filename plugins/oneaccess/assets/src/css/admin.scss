@@ -2,7 +2,6 @@
 
 /* oneaccess admin styles */
 
-#oneaccess-settings-page,
 #oneaccess-manage-user {
 	&:has(.components-snackbar-list) {
 		.components-snackbar-list {
@@ -42,12 +41,6 @@
 	}
 }
 
-.toplevel_page_oneaccess {
-	.oneaccess-site-checkbox {
-		pointer-events: none;
-	}
-}
-
 body {
 	&.oneaccess-missing-brand-sites,
 	&.oneaccess-brand-site {
@@ -61,15 +54,6 @@ body {
 			display: inline-block;
 		}
 	}
-}
-
-[id="oneaccess-site-selection-modal"] {
-	position: fixed;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	z-index: 10000;
-	min-width: 40vw;
 }
 
 [id="toplevel_page_oneaccess"] {

@@ -44,7 +44,7 @@ final class Admin implements Registrable {
 		add_action( 'admin_menu', [ $this, 'add_submenu' ], 20 ); // 20 priority to make sure settings page respect its position.
 		add_action( 'admin_menu', [ $this, 'remove_default_submenu' ], 999 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
-		add_action( 'admin_footer', [ $this, 'inject_site_selection_modal' ] );
+		add_action( 'admin_notices', [ $this, 'render_notices' ] );
 
 		add_filter( 'plugin_action_links_' . ONEACCESS_PLUGIN_BASENAME, [ $this, 'add_action_links' ], 2 );
 		add_filter( 'admin_body_class', [ $this, 'add_body_classes' ] );
@@ -57,7 +57,7 @@ final class Admin implements Registrable {
 		add_menu_page(
 			__( 'OneAccess', 'oneaccess' ),
 			__( 'OneAccess', 'oneaccess' ),
-			'manage_options',
+			self::get_settings_capability(), // phpcs:ignore WordPress.WP.Capabilities.Undetermined -- manage_options or oneaccess_manage_settings.
 			self::MENU_SLUG,
 			'__return_null',
 			self::SVG_LOGO_PATH,
@@ -74,7 +74,7 @@ final class Admin implements Registrable {
 			self::MENU_SLUG,
 			__( 'Settings', 'oneaccess' ),
 			__( 'Settings', 'oneaccess' ),
-			'manage_options',
+			self::get_settings_capability(), // phpcs:ignore WordPress.WP.Capabilities.Undetermined -- manage_options or oneaccess_manage_settings.
 			self::SCREEN_ID,
 			[ $this, 'screen_callback' ],
 			999
@@ -83,9 +83,11 @@ final class Admin implements Registrable {
 
 	/**
 	 * Remove the default submenu added by WordPress.
+	 *
+	 * Kept on governing sites with brand sites, where Manage Users takes over the menu slug.
 	 */
 	public function remove_default_submenu(): void {
-		if ( Settings::is_governing_site() ) {
+		if ( Settings::is_governing_site() && ! empty( Settings::get_shared_sites() ) ) {
 			return;
 		}
 		remove_submenu_page( self::MENU_SLUG, self::MENU_SLUG );
@@ -98,7 +100,7 @@ final class Admin implements Registrable {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Settings', 'oneaccess' ); ?></h1>
-			<div id="oneaccess-settings-page"></div>
+			<div id="oneaccess-settings-page" class="onepress-admin"></div>
 		</div>
 		<?php
 	}
@@ -113,24 +115,30 @@ final class Admin implements Registrable {
 			wp_localize_script( Assets::SETTINGS_SCRIPT_HANDLE, 'OneAccessSettings', Assets::get_localized_data() );
 			wp_enqueue_script( Assets::SETTINGS_SCRIPT_HANDLE );
 		}
-
-		// Enqueue the onboarding modal.
-		$this->enqueue_onboarding_scripts();
 	}
 
 	/**
-	 * Inject site selection modal into the admin footer.
+	 * Renders the setup admin notice.
 	 */
-	public function inject_site_selection_modal(): void {
-		if ( ! $this->should_display_site_selection_modal() ) {
+	public function render_notices(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 
-		?>
-		<div class="wrap">
-			<div id="oneaccess-site-selection-modal" class="oneaccess-modal"></div>
-		</div>
-		<?php
+		// The settings page shows the site type picker itself.
+		if ( $this->needs_setup() && in_array( get_current_screen()?->base, [ 'plugins', 'dashboard' ], true ) ) {
+			wp_admin_notice(
+				sprintf(
+					/* translators: %s: URL of the OneAccess settings page. */
+					__( 'OneAccess needs to be set up. <a href="%s">Choose whether this is a governing or a brand site</a> to get started.', 'oneaccess' ),
+					esc_url( admin_url( sprintf( 'admin.php?page=%s', self::SCREEN_ID ) ) )
+				),
+				[
+					'type'        => 'info',
+					'dismissible' => true,
+				]
+			);
+		}
 	}
 
 	/**
@@ -170,47 +178,7 @@ final class Admin implements Registrable {
 		}
 
 		// Cast to string in case it's null.
-		$classes = $this->add_body_class_for_modal( (string) $classes );
-		$classes = $this->add_body_class_for_missing_sites( (string) $classes );
-
-		return $classes;
-	}
-
-	/**
-	 * Enqueue scripts and styles for the onboarding screen.
-	 */
-	private function enqueue_onboarding_scripts(): void {
-		if ( ! $this->should_display_site_selection_modal() ) {
-			return;
-		}
-
-		wp_localize_script(
-			Assets::ONBOARDING_SCRIPT_HANDLE,
-			'OneAccessOnboarding',
-			[
-				'nonce'     => wp_create_nonce( 'wp_rest' ),
-				'setup_url' => admin_url( sprintf( 'admin.php?page=%s', self::SCREEN_ID ) ),
-				'site_type' => Settings::get_site_type(), // @todo We can probably remove this.
-			]
-		);
-
-		wp_enqueue_script( Assets::ONBOARDING_SCRIPT_HANDLE );
-		wp_enqueue_style( Assets::ONBOARDING_SCRIPT_HANDLE );
-	}
-
-	/**
-	 * Add body class if the modal is going to be shown.
-	 *
-	 * @param string $classes        Existing body classes.
-	 */
-	private function add_body_class_for_modal( string $classes ): string {
-		if ( ! $this->should_display_site_selection_modal() ) {
-			return $classes;
-		}
-
-		// Add oneaccess-site-selection-modal class to body.
-		$classes .= ' oneaccess-site-selection-modal ';
-		return $classes;
+		return $this->add_body_class_for_missing_sites( (string) $classes );
 	}
 
 	/**
@@ -230,15 +198,18 @@ final class Admin implements Registrable {
 	}
 
 	/**
-	 * Whether to display the site selection modal.
+	 * The capability that opens the settings page.
+	 *
+	 * Choosing the site type grants the OneAccess roles that hold oneaccess_manage_settings, so until then administrators need the page to choose it.
 	 */
-	private function should_display_site_selection_modal(): bool {
-		$current_screen = get_current_screen();
-		if ( ! $current_screen || ( 'plugins' !== $current_screen->base && ! str_contains( $current_screen->id, self::MENU_SLUG ) ) ) {
-			return false;
-		}
+	public static function get_settings_capability(): string {
+		return empty( Settings::get_site_type() ) ? 'manage_options' : 'oneaccess_manage_settings';
+	}
 
-		// Bail if the site type is already set.
+	/**
+	 * Whether the site still has to choose its type.
+	 */
+	private function needs_setup(): bool {
 		return empty( Settings::get_site_type() );
 	}
 }
