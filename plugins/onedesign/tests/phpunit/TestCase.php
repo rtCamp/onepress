@@ -73,15 +73,6 @@ abstract class TestCase extends WP_UnitTestCase {
 		return $annotations;
 	}
 
-	/**
-	 * {@inheritDoc}
-	 *
-	 * @deprecated
-	 */
-	protected function checkRequirements(): void { // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found
-		parent::checkRequirements();
-	}
-
 	// Add any common setup or utility methods for tests here.
 
 	/**

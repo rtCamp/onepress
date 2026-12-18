@@ -85,15 +85,6 @@ abstract class TestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * {@inheritDoc}
-	 *
-	 * @deprecated
-	 */
-	protected function checkRequirements(): void { // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found
-		parent::checkRequirements();
-	}
-
-	/**
 	 * Intercept Algolia SDK HTTP calls and collect request paths.
 	 *
 	 * @param array<int, string>                                 $recorded_paths Paths captured from outgoing SDK requests.
