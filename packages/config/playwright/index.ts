@@ -9,6 +9,10 @@
  *
  * Run it with `wp-scripts test-playwright --wp-env-config=.wp-env.test.json`, which points the suite at the port of
  * the plugin's test site.
+ *
+ * Pass overrides for the keys a plugin needs to change, such as `webServer`:
+ *
+ *   export default createConfig( { webServer: [ ... ] } );
  */
 
 /**
@@ -20,8 +24,10 @@ import path from 'node:path';
 
 /**
  * Builds the Playwright config of a plugin. Paths are resolved from the working directory, the plugin's directory.
+ *
+ * @param overrides Top-level keys that replace the shared ones.
  */
-export const createConfig = () => {
+export const createConfig = ( overrides: PlaywrightTestConfig = {} ) => {
 	const artifactsPath = path.join( process.cwd(), 'tests/_output/e2e' );
 
 	// Ensure WP artifacts (and storage-state) are written into tests/_output
@@ -44,5 +50,6 @@ export const createConfig = () => {
 		...baseConfig,
 		testDir: './tests/e2e',
 		outputDir: './tests/_output/e2e',
+		...overrides,
 	} );
 };

@@ -110,6 +110,7 @@ jobs:
               - '${{ inputs.directory }}/tests/e2e/**'
               - '${{ inputs.directory }}/playwright.config.ts'
               - '${{ inputs.directory }}/.wp-env.test.json'
+              - '${{ inputs.directory }}/.wp-env.test-child.json'
               - 'packages/config/playwright/**'
               - 'tests/_data/**'
             vitest:

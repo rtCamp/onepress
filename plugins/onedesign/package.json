@@ -40,7 +40,8 @@
 		"wp-env": "pnpm -w run wp-env",
 		"wp-env:cli": "pnpm -w run wp-env run cli --env-cwd=wp-content/plugins/$(basename \"$(pwd)\")/",
 		"wp-env:child": "pnpm -w run wp-env:child",
-		"wp-env:test": "wp-env --config=.wp-env.test.json"
+		"wp-env:test": "wp-env --config=.wp-env.test.json",
+		"wp-env:test-child": "wp-env --config=.wp-env.test-child.json"
 	},
 	"dependencies": {
 		"@onepress/admin": "workspace:*",
