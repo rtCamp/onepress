@@ -1,14 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
 /**
- * Runs before the wp-scripts global setup, from the plugin's directory.
- */
-
-/**
- * External dependencies
- */
-
-/**
  * Restore the test site's theme and permalinks, which `pnpm run test:php` resets since it shares the database, and activate the localhost helper that lets the test sites reach each other.
  */
 export default function globalSetup() {
