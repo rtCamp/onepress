@@ -50,6 +50,11 @@ export const createConfig = ( overrides: PlaywrightTestConfig = {} ) => {
 		...baseConfig,
 		testDir: './tests/e2e',
 		outputDir: './tests/_output/e2e',
+		// Ours first, so the upstream setup logs in to a site with working REST URLs. Playwright resolves the package path from the plugin's directory.
+		globalSetup: [
+			'@onepress/config/playwright/global-setup',
+			...[ baseConfig.globalSetup ?? [] ].flat(),
+		],
 		...overrides,
 	} );
 };
