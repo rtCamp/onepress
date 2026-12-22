@@ -1,22 +1,6 @@
 export type StrengthLevel = 'very-weak' | 'weak' | 'medium' | 'strong';
 
 /**
- * Validates if a given string is a valid URL.
- *
- * @param {string} url - The URL string to validate.
- *
- * @return {boolean} True if the URL is valid, false otherwise.
- */
-export const isValidUrl = ( url: string ): boolean => {
-	try {
-		new URL( url );
-		return true;
-	} catch {
-		return false;
-	}
-};
-
-/**
  * Validates if a given string is a valid email address.
  *
  * @param {string} email - The email string to validate.
