@@ -38,6 +38,7 @@ catalog:
   '@wordpress/e2e-test-utils-playwright': ^3.3.0
   '@wordpress/element': ~6.33.1
   '@wordpress/env': ^12.2.0
+  '@wordpress/html-entities': ~4.33.1
   '@wordpress/eslint-plugin': ^28.2.0
   '@wordpress/i18n': ~6.6.1
   '@wordpress/icons': ^21.1.0

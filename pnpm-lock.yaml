@@ -63,6 +63,9 @@ catalogs:
     '@wordpress/eslint-plugin':
       specifier: ^28.2.0
       version: 28.2.0
+    '@wordpress/html-entities':
+      specifier: ~4.33.1
+      version: 4.33.1
     '@wordpress/i18n':
       specifier: ~6.6.1
       version: 6.6.1
@@ -281,14 +284,14 @@ importers:
         specifier: 'catalog:'
         version: 6.33.1
       '@wordpress/html-entities':
-        specifier: ^4.55.0
-        version: 4.57.0
+        specifier: 'catalog:'
+        version: 4.33.1
       '@wordpress/i18n':
         specifier: 'catalog:'
         version: 6.6.1
       '@wordpress/icons':
-        specifier: ^14.0.0
-        version: 14.0.1(@types/react-dom@18.3.7(@types/react@18.3.32))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 'catalog:'
+        version: 21.1.0(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -3716,6 +3719,10 @@ packages:
     resolution: {integrity: sha512-DlLzkHOVaC4Pt1B8AXQ/46whhMaefuoAAwXETGo0xoSKF6UVapdIwe3WjiMiaaqja2+b5d8RfWeG5/sdDI5eMQ==}
     engines: {node: '>=22.13.0'}
 
+  '@wordpress/html-entities@4.33.1':
+    resolution: {integrity: sha512-HdpnRRvTMstX58U4Yr+UisIrFLcG97PGegAczMxeq9Q1n3ol5FCkEegBTQIJffAZ5IadBsPZ77fjoVtLK7RViQ==}
+    engines: {node: '>=18.12.0', npm: '>=8.19.2'}
+
   '@wordpress/html-entities@4.57.0':
     resolution: {integrity: sha512-1g6qT2mnpe1ZGUDNFF8+AfeUDEqGuJgVJsiYz7Z+QPi0tl2kNF2mvSunuZTu6bBuHR9cabwTfD4z9k4CEioQrQ==}
     engines: {node: '>=18.12.0'}
@@ -3737,12 +3744,6 @@ packages:
 
   '@wordpress/icons@11.8.0':
     resolution: {integrity: sha512-ZMNHApHMmPLpNnNLfPLRf6XWoPhZFNKFKdpMlhA6Lx04J1hLVyLRz8PuM+1o3ByxD2ZiExfSRhdmI+7VvEg6DA==}
-    engines: {node: '>=18.12.0', npm: '>=8.19.2'}
-    peerDependencies:
-      react: ^18.3.1
-
-  '@wordpress/icons@14.0.1':
-    resolution: {integrity: sha512-Vf3wXrS8JWwozKGQ3vS8WQBwmzZyk0ih3W92kE+xPDK2K5QPrlW4MjbSV8gYbNAHC6NECPSWrEGI3DmbgvAP3w==}
     engines: {node: '>=18.12.0', npm: '>=8.19.2'}
     peerDependencies:
       react: ^18.3.1
@@ -13689,6 +13690,8 @@ snapshots:
 
   '@wordpress/hooks@5.2.0': {}
 
+  '@wordpress/html-entities@4.33.1': {}
+
   '@wordpress/html-entities@4.57.0': {}
 
   '@wordpress/i18n@6.30.0':
@@ -13721,17 +13724,6 @@ snapshots:
       react: 18.3.1
     transitivePeerDependencies:
       - '@types/react'
-      - '@types/react-dom'
-      - react-dom
-
-  '@wordpress/icons@14.0.1(@types/react-dom@18.3.7(@types/react@18.3.32))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@types/react': 18.3.32
-      '@wordpress/element': 8.8.0(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@wordpress/primitives': 4.57.0(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      change-case: 4.1.2
-      react: 18.3.1
-    transitivePeerDependencies:
       - '@types/react-dom'
       - react-dom
 

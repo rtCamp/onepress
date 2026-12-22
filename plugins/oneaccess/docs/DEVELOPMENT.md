@@ -48,7 +48,8 @@ This guide only holds what is specific to OneAccess.
 │   # Project documentation.
 ├── docs/
 │   ├── DEVELOPMENT.md     # 👈 You are here.
-│   └── INSTALLATION.md
+│   └── guides/
+│       └── setup.md
 │
 │   # PHP source files (plugin-specific code).
 ├── inc/
@@ -101,7 +102,7 @@ This guide only holds what is specific to OneAccess.
 │       ├── bootstrap.php     # PHPUnit bootstrapper.
 │       └── TestCase.php      # Base test case class.
 │
-├── wp-assets/ # Screenshots for the plugin listing.
+├── .wordpress-org/ # Screenshots for the plugin listing.
 │
 ├── oneaccess.php # Root plugin entrypoint.
 ├── uninstall.php # Plugin uninstall script.
