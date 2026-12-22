@@ -82,7 +82,7 @@ OneAccess solves this by:
 
 ## Installation & Setup
 
-For detailed installation instructions, system requirements, and step-by-step configuration guides, please see our comprehensive [**Installation and Setup Guide**](./docs/INSTALLATION.md).
+For detailed installation instructions, system requirements, and step-by-step configuration guides, please see our comprehensive [**Setup Guide**](./docs/guides/setup.md).
 
 ## Usage Guide
 
@@ -256,7 +256,7 @@ Pre-existing users will continue to exist, they will now only be manageable via 
 ## Support & Community
 
 - **Issues, Bug Reports & Feature Requests:** [GitHub Issues](https://github.com/rtCamp/onepress/issues)
-- **Documentation:** [Installation and Setup Guide](./docs/INSTALLATION.md)
+- **Documentation:** [Setup Guide](./docs/guides/setup.md)
 
 ## License
 

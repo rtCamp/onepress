@@ -12,11 +12,9 @@
  * Description:       Manage user accounts across multiple sites in a WordPress network.
  * Author:            rtCamp
  * Author URI:        https://rtcamp.com
- * Update URI:        https://github.com/rtCamp/onepress/tree/main/plugins/oneaccess
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       oneaccess
- * Domain Path:       /languages
  * x-release-please-start-version
  * Version:           1.1.3
  * x-release-please-end
