@@ -127,13 +127,13 @@ class Brand_Site_Controller extends Abstract_REST_Controller {
 		$site_url        = $oneaccess_sites['url'] ?? '';
 		$api_key         = $oneaccess_sites['api_key'] ?? '';
 
-		$response = Remote_Client::request(
-			$site_url,
-			'reject-profile',
-			$api_key,
+		$response = wp_safe_remote_post(
+			$site_url . '/wp-json/' . self::NAMESPACE . '/reject-profile',
 			[
-				'method' => 'POST',
-				'body'   => [
+				'headers' => [
+					'X-OneAccess-Token' => $api_key,
+				],
+				'body'    => [
 					'user_email'        => $user_email,
 					'rejection_comment' => $rejection_comment,
 					'request_id'        => $request_id,
@@ -189,13 +189,13 @@ class Brand_Site_Controller extends Abstract_REST_Controller {
 		$site_url        = $oneaccess_sites['url'] ?? '';
 		$api_key         = $oneaccess_sites['api_key'] ?? '';
 
-		$reponse = Remote_Client::request(
-			$site_url,
-			'approve-profile',
-			$api_key,
+		$reponse = wp_safe_remote_post(
+			$site_url . '/wp-json/' . self::NAMESPACE . '/approve-profile',
 			[
-				'method' => 'POST',
-				'body'   => [
+				'headers' => [
+					'X-OneAccess-Token' => $api_key,
+				],
+				'body'    => [
 					'user_id'    => $user_id,
 					'user_email' => $user_email,
 					'request_id' => $request_id,
@@ -240,13 +240,17 @@ class Brand_Site_Controller extends Abstract_REST_Controller {
 			}
 			$fetched_sites[] = $site['url'];
 			$timezone        = get_option( self::TIME_ZONE ) ?? 'UTC';
-			$route           = 'get-brand-site-profile-requests?'
-				. http_build_query(
-					[ 'time' => wp_date( 'd-m-Y H:i:s', null, $timezone ) ]
-				);
+			$request_url     = $site['url'] . '/wp-json/' . self::NAMESPACE . '/profile-requests?' . wp_date( 'd-m-Y H:i:s', null, $timezone );
 			$api_key         = $site['api_key'] ?? '';
 
-			$response = Remote_Client::request( $site['url'], $route, $api_key );
+			$response = wp_safe_remote_get(
+				$request_url,
+				[
+					'headers' => [
+						'X-OneAccess-Token' => $api_key,
+					],
+				]
+			);
 
 			if ( is_wp_error( $response ) ) {
 				continue;

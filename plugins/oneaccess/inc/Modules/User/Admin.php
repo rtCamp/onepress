@@ -115,14 +115,13 @@ class Admin implements Registrable {
 				Assets::get_localized_data(),
 				[
 					'availableRoles' => $user_roles,
-					'availableSites' => Settings::get_shared_sites_without_keys(),
+					'availableSites' => array_values( Settings::get_shared_sites() ),
 				]
 			)
 		);
 
 		wp_enqueue_script( Assets::MANAGE_USERS_SCRIPT_HANDLE );
 		wp_enqueue_style( Assets::MANAGE_USERS_SCRIPT_HANDLE );
-		wp_enqueue_style( Assets::ADMIN_STYLES_HANDLE );
 	}
 
 	/**

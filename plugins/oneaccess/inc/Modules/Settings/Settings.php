@@ -122,8 +122,29 @@ final class Settings implements Registrable {
 				'label'             => __( 'Brand Sites', 'oneaccess' ),
 				'description'       => __( 'An array of brand sites connected to this governing site.', 'oneaccess' ),
 				'sanitize_callback' => [ self::class, 'sanitize_shared_sites' ],
-				// The stored sites hold the brand keys, which never leave the server. They're managed through the OneAccess routes.
-				'show_in_rest'      => false,
+				'show_in_rest'      => [
+					'schema' => [
+						'type'  => 'array',
+						'items' => [
+							'type'       => 'object',
+							'properties' => [
+								'id'      => [
+									'type' => 'string',
+								],
+								'name'    => [
+									'type' => 'string',
+								],
+								'url'     => [
+									'type'   => 'string',
+									'format' => 'uri',
+								],
+								'api_key' => [
+									'type' => 'string',
+								],
+							],
+						],
+					],
+				],
 			],
 		];
 
@@ -237,67 +258,6 @@ final class Settings implements Registrable {
 		}
 
 		return $brands_to_return;
-	}
-
-	/**
-	 * Gets the brand sites for the browser, without their API keys.
-	 *
-	 * @return array{
-	 *  id: string,
-	 *  name: string,
-	 *  url: string,
-	 * }[]
-	 */
-	public static function get_shared_sites_without_keys(): array {
-		return array_map(
-			static fn ( array $site ): array => [
-				'id'   => $site['id'],
-				'name' => $site['name'],
-				'url'  => $site['url'],
-			],
-			array_values( self::get_shared_sites() )
-		);
-	}
-
-	/**
-	 * Replaces the brand sites.
-	 *
-	 * @param array<array{id: string, name: string, url: string, api_key: string}> $sites The sites, with their API keys.
-	 *
-	 * @return bool Whether the stored sites match them.
-	 */
-	public static function set_shared_sites( array $sites ): bool {
-		$sites = self::sanitize_shared_sites( array_values( $sites ) );
-
-		// update_option() also returns false when nothing changed.
-		if ( get_option( self::OPTION_GOVERNING_SHARED_SITES, [] ) === $sites ) {
-			return true;
-		}
-
-		return update_option( self::OPTION_GOVERNING_SHARED_SITES, $sites, false );
-	}
-
-	/**
-	 * Removes a brand site.
-	 *
-	 * @param string $site_id The site's ID.
-	 *
-	 * @return bool Whether it was removed.
-	 */
-	public static function remove_shared_site( string $site_id ): bool {
-		$sites = get_option( self::OPTION_GOVERNING_SHARED_SITES, [] );
-		$sites = is_array( $sites ) ? $sites : [];
-
-		$remaining_sites = array_filter(
-			$sites,
-			static fn ( $site ): bool => ! is_array( $site ) || ( $site['id'] ?? '' ) !== $site_id
-		);
-
-		if ( count( $remaining_sites ) === count( $sites ) ) {
-			return false;
-		}
-
-		return update_option( self::OPTION_GOVERNING_SHARED_SITES, array_values( $remaining_sites ), false );
 	}
 
 	/**

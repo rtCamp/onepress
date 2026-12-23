@@ -88,18 +88,15 @@ const SiteTable = ( {
 								<td>{ site?.name }</td>
 								<td>{ site?.url }</td>
 								<td>
-									{ /* The stored key never reaches the browser. */ }
-									<code>••••••••</code>
+									<code>
+										{ site?.api_key?.substring( 0, 10 ) }...
+									</code>
 								</td>
 								<td>
 									<Button
 										variant="secondary"
 										onClick={ () => {
-											// The key field starts empty, which keeps the stored key.
-											setFormData( {
-												...site,
-												api_key: '',
-											} );
+											setFormData( site );
 											onEdit( index );
 											setShowModal( true );
 										} }

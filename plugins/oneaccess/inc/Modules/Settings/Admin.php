@@ -31,9 +31,10 @@ final class Admin implements Registrable {
 	/**
 	 * Path to the SVG logo for the menu.
 	 *
+	 * @todo Replace with actual logo.
 	 * @var string
 	 */
-	private const SVG_LOGO_PATH = 'build/images/logo.svg';
+	private const SVG_LOGO_PATH = '';
 
 	/**
 	 * {@inheritDoc}
@@ -43,10 +44,10 @@ final class Admin implements Registrable {
 		add_action( 'admin_menu', [ $this, 'add_submenu' ], 20 ); // 20 priority to make sure settings page respect its position.
 		add_action( 'admin_menu', [ $this, 'remove_default_submenu' ], 999 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
-		add_action( 'admin_enqueue_scripts', [ $this, 'add_menu_icon_styles' ] );
 		add_action( 'admin_notices', [ $this, 'render_notices' ] );
 
 		add_filter( 'plugin_action_links_' . ONEACCESS_PLUGIN_BASENAME, [ $this, 'add_action_links' ], 2 );
+		add_filter( 'admin_body_class', [ $this, 'add_body_classes' ] );
 	}
 
 	/**
@@ -59,7 +60,7 @@ final class Admin implements Registrable {
 			self::get_settings_capability(), // phpcs:ignore WordPress.WP.Capabilities.Undetermined -- manage_options or oneaccess_manage_settings.
 			self::MENU_SLUG,
 			'__return_null',
-			ONEACCESS_URL . self::SVG_LOGO_PATH,
+			self::SVG_LOGO_PATH,
 			2
 		);
 	}
@@ -111,24 +112,9 @@ final class Admin implements Registrable {
 	 */
 	public function enqueue_scripts( string $hook ): void {
 		if ( strpos( $hook, self::SCREEN_ID ) !== false ) {
-			wp_localize_script(
-				Assets::SETTINGS_SCRIPT_HANDLE,
-				'OneAccessSettings',
-				array_merge(
-					Assets::get_localized_data(),
-					[ 'sharedSites' => Settings::is_governing_site() ? Settings::get_shared_sites_without_keys() : [] ]
-				)
-			);
+			wp_localize_script( Assets::SETTINGS_SCRIPT_HANDLE, 'OneAccessSettings', Assets::get_localized_data() );
 			wp_enqueue_script( Assets::SETTINGS_SCRIPT_HANDLE );
-			wp_enqueue_style( Assets::ADMIN_STYLES_HANDLE );
 		}
-	}
-
-	/**
-	 * Shows the menu icon at full opacity on every admin screen.
-	 */
-	public function add_menu_icon_styles(): void {
-		wp_add_inline_style( 'wp-admin', '#toplevel_page_' . self::MENU_SLUG . ' .wp-menu-image img { opacity: 1; }' );
 	}
 
 	/**
@@ -177,6 +163,38 @@ final class Admin implements Registrable {
 		);
 
 		return $links;
+	}
+
+	/**
+	 * Add body classes for the admin area.
+	 *
+	 * @param string $classes Existing body classes.
+	 */
+	public function add_body_classes( $classes ): string {
+		$current_screen = get_current_screen();
+
+		if ( ! $current_screen ) {
+			return $classes;
+		}
+
+		// Cast to string in case it's null.
+		return $this->add_body_class_for_missing_sites( (string) $classes );
+	}
+
+	/**
+	 * Add body class for missing sites.
+	 *
+	 * @param string $classes Existing body classes.
+	 */
+	private function add_body_class_for_missing_sites( string $classes ): string {
+		// Bail if the shared sites are already set.
+		$shared_sites = Settings::get_shared_sites();
+		if ( ! empty( $shared_sites ) ) {
+			return $classes;
+		}
+
+		$classes .= ' oneaccess-missing-brand-sites ';
+		return $classes;
 	}
 
 	/**

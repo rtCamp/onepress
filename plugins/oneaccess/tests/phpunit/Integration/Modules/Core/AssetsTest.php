@@ -27,6 +27,7 @@ final class AssetsTest extends TestCase {
 
 		$assets->register_hooks();
 		$assets->register_assets();
+		$assets->enqueue_scripts();
 
 		$this->assertTrue( true );
 	}
