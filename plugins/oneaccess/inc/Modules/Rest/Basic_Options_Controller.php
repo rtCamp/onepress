@@ -9,9 +9,7 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Rest;
 
-use OneAccess\Modules\Core\User_Roles;
 use OneAccess\Modules\Settings\Settings;
-use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 
@@ -23,28 +21,6 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 	 * {@inheritDoc}
 	 */
 	public function register_routes(): void {
-		/**
-		 * Register a route to get site type and set site type.
-		 */
-		register_rest_route(
-			self::NAMESPACE,
-			'/site-type',
-			[
-				[
-					'methods'             => WP_REST_Server::CREATABLE,
-					'callback'            => [ $this, 'set_site_type' ],
-					'permission_callback' => [ self::class, 'site_type_permission_callback' ],
-					'args'                => [
-						'site_type' => [
-							'required'          => true,
-							'type'              => 'string',
-							'sanitize_callback' => 'sanitize_text_field',
-						],
-					],
-				],
-			]
-		);
-
 		/**
 		 * Register a route for health-check.
 		 */
@@ -96,72 +72,6 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 					'permission_callback' => [ self::class, 'permission_callback' ],
 				],
 			],
-		);
-	}
-
-	/**
-	 * Permission callback for setting the site type.
-	 *
-	 * The site type is chosen before the OneAccess roles that grant
-	 * oneaccess_manage_settings exist, so the first choice needs manage_options.
-	 */
-	public static function site_type_permission_callback(): bool {
-		if ( empty( Settings::get_site_type() ) ) {
-			return current_user_can( 'manage_options' );
-		}
-
-		return self::permission_callback();
-	}
-
-	/**
-	 * Set the site type.
-	 *
-	 * @param \WP_REST_Request $request The request object.
-	 *
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function set_site_type( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
-
-		$site_type = sanitize_text_field( $request->get_param( 'site_type' ) );
-		$success   = update_option( Settings::OPTION_SITE_TYPE, $site_type, false );
-
-		// Create user roles based on site type.
-		User_Roles::create_brand_admin_role();
-		User_Roles::create_network_admin_role();
-
-		// Get current user once.
-		$current_user = wp_get_current_user();
-		$user_roles   = (array) $current_user->roles;
-
-		// If it's a brand site, add brand admin role.
-		if ( Settings::is_consumer_site() ) {
-			if ( ! in_array( User_Roles::BRAND_ADMIN, $user_roles, true ) ) {
-				$current_user->add_role( User_Roles::BRAND_ADMIN );
-			}
-
-			// Remove network admin role if exists.
-			if ( in_array( User_Roles::NETWORK_ADMIN, $user_roles, true ) ) {
-				$current_user->remove_role( User_Roles::NETWORK_ADMIN );
-			}
-		}
-
-		// If it's a governing site, add network admin role.
-		if ( Settings::is_governing_site() ) {
-			if ( ! in_array( User_Roles::NETWORK_ADMIN, $user_roles, true ) ) {
-				$current_user->add_role( User_Roles::NETWORK_ADMIN );
-			}
-
-			// Remove brand admin role if exists.
-			if ( in_array( User_Roles::BRAND_ADMIN, $user_roles, true ) ) {
-				$current_user->remove_role( User_Roles::BRAND_ADMIN );
-			}
-		}
-
-		return rest_ensure_response(
-			[
-				'success'   => $success,
-				'site_type' => $site_type,
-			]
 		);
 	}
 

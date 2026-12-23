@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Rest;
 
-use OneAccess\Encryptor;
 use OneAccess\Modules\Core\DB;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Encryptor;
 use WP_REST_Request;
 use WP_REST_Response;
 

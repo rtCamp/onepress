@@ -9,8 +9,8 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\Settings;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Core\Assets;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Admin

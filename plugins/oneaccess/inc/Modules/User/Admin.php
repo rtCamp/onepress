@@ -9,11 +9,11 @@ declare(strict_types = 1);
 
 namespace OneAccess\Modules\User;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Core\Assets;
 use OneAccess\Modules\Core\DB;
 use OneAccess\Modules\Core\User_Roles;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class Admin

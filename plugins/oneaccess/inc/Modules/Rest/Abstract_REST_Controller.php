@@ -2,8 +2,6 @@
 /**
  * Base REST controller class.
  *
- * Includes the shared namespace, version and hook registration.
- *
  * @package OneAccess\Modules\Rest
  */
 
@@ -11,13 +9,13 @@ declare( strict_types = 1 );
 
 namespace OneAccess\Modules\Rest;
 
-use OneAccess\Contracts\Interfaces\Registrable;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Rest\Abstract_REST_Controller as Framework_Abstract_REST_Controller;
 
 /**
  * Class - Abstract_REST_Controller
  */
-abstract class Abstract_REST_Controller extends \WP_REST_Controller implements Registrable {
+abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controller {
 	/**
 	 * The namespace for the REST API.
 	 */
@@ -35,22 +33,12 @@ abstract class Abstract_REST_Controller extends \WP_REST_Controller implements R
 	/**
 	 * {@inheritDoc}
 	 */
-	public function register_hooks(): void {
-		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
-	}
+	protected string $token_header = 'X-OneAccess-Token';
 
 	/**
 	 * {@inheritDoc}
-	 *
-	 * We throw an exception here to force the child class to implement this method.
-	 *
-	 * @throws \Exception If method not implemented.
-	 *
-	 * @codeCoverageIgnore
 	 */
-	public function register_routes(): void {
-		throw new \Exception( __FUNCTION__ . ' Method not implemented.' );
-	}
+	protected string $site_url_header = 'X-OneAccess-Site-URL';
 
 	/**
 	 * Permission callback to check if the user can manage OneAccess settings.
@@ -145,5 +133,40 @@ abstract class Abstract_REST_Controller extends \WP_REST_Controller implements R
 			return false;
 		}
 		return hash_equals( $parsed_url1['host'], $parsed_url2['host'] );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function is_governing_site(): bool {
+		return Settings::is_governing_site();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function is_consumer_site(): bool {
+		return Settings::is_consumer_site();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_shared_sites(): array {
+		return Settings::get_shared_sites();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_parent_site_url(): ?string {
+		return Settings::get_parent_site_url();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	protected function get_api_key(): string {
+		return Settings::get_api_key();
 	}
 }
