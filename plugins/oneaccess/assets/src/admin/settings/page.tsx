@@ -1,4 +1,4 @@
-import { useState, useEffect } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
@@ -58,12 +58,6 @@ const SettingsPage = () => {
 	);
 	const [ formData, setFormData ] = useState< BrandSite >( defaultBrandSite );
 	const [ notice, setNotice ] = useNoticeState();
-
-	useEffect( () => {
-		if ( SITE_TYPE === 'governing-site' && sites.length > 0 ) {
-			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
-		}
-	}, [ sites ] );
 
 	/**
 	 * Reloads when the first site is added or the last one removed, so the menus show the change.
@@ -164,10 +158,6 @@ const SettingsPage = () => {
 		if ( ! data.governing_site_notified ) {
 			// A warning stays on screen until it's dismissed, so the page isn't reloaded.
 			setNotice( { type: 'warning', message: data.message } );
-			document.body.classList.toggle(
-				'oneaccess-missing-brand-sites',
-				data.shared_sites.length === 0
-			);
 			return;
 		}
 
