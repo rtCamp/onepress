@@ -16,11 +16,11 @@ import {
 	Spinner,
 	TextControl,
 } from '@wordpress/components';
+import apiFetch from '@wordpress/api-fetch';
 import { decodeEntities } from '@wordpress/html-entities';
 import { arrowLeft } from '@wordpress/icons';
 
-const NONCE = window.OneAccess.nonce;
-const API_NAMESPACE = window.OneAccess.restUrl + '/oneaccess/v1';
+const API_NAMESPACE = '/oneaccess/v1';
 const API_KEY = window.OneAccess.api_key;
 const PER_PAGE = 20;
 
@@ -109,30 +109,7 @@ const ProfileRequests = ( {
 					params.append( 'cursor', cursor.toString() );
 				}
 
-				const response = await fetch(
-					`${ API_NAMESPACE }/get-profile-requests?${ params.toString() }&t=${ Date.now() }`,
-					{
-						method: 'GET',
-						headers: {
-							'Content-Type': 'application/json',
-							'X-WP-Nonce': NONCE,
-							'Cache-Control': 'no-cache',
-						},
-					}
-				);
-
-				if ( ! response.ok ) {
-					setNotice( {
-						type: 'error',
-						message: __(
-							'Failed to fetch profile requests.',
-							'oneaccess'
-						),
-					} );
-					throw new Error( 'Failed to fetch profile requests' );
-				}
-
-				const data = ( await response.json() ) as {
+				const data = await apiFetch< {
 					profile_requests?: Array< {
 						id: number;
 						user_id: number;
@@ -156,7 +133,12 @@ const ProfileRequests = ( {
 						has_more?: boolean;
 						total_pages?: number;
 					};
-				};
+				} >( {
+					path: `${ API_NAMESPACE }/get-profile-requests?${ params.toString() }&t=${ Date.now() }`,
+					headers: {
+						'Cache-Control': 'no-cache',
+					},
+				} );
 
 				// Transform the data to match the component structure
 				const transformedRequests: ProfileRequest[] = (
@@ -216,30 +198,22 @@ const ProfileRequests = ( {
 	const handleAcceptRequest = async ( request: ProfileRequest ) => {
 		setIsProcessing( true );
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/approve-profile-request`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-						'X-OneAccess-Token': API_KEY,
-					},
-					body: JSON.stringify( {
-						request_id: request.id,
-						user_id: request.user_id,
-						user_email: request.user_email,
-						user_login: request.user_login,
-						site_name: request.site_name,
-						metadata: request.metadata,
-						data: request.data,
-					} ),
-				}
-			);
-
-			if ( ! response.ok ) {
-				throw new Error( 'Failed to approve request' );
-			}
+			await apiFetch( {
+				path: `${ API_NAMESPACE }/approve-profile-request`,
+				method: 'POST',
+				headers: {
+					'X-OneAccess-Token': API_KEY,
+				},
+				data: {
+					request_id: request.id,
+					user_id: request.user_id,
+					user_email: request.user_email,
+					user_login: request.user_login,
+					site_name: request.site_name,
+					metadata: request.metadata,
+					data: request.data,
+				},
+			} );
 
 			setNotice( {
 				type: 'success',
@@ -279,28 +253,20 @@ const ProfileRequests = ( {
 		}
 		setIsProcessing( true );
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/reject-profile-request`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-						'X-OneAccess-Token': API_KEY,
-					},
-					body: JSON.stringify( {
-						request_id: selectedRequest.id,
-						user_id: selectedRequest.user_id,
-						user_email: selectedRequest.user_email,
-						site_name: selectedRequest.site_name,
-						rejection_comment: rejectionComment,
-					} ),
-				}
-			);
-
-			if ( ! response.ok ) {
-				throw new Error( 'Failed to reject request' );
-			}
+			await apiFetch( {
+				path: `${ API_NAMESPACE }/reject-profile-request`,
+				method: 'POST',
+				headers: {
+					'X-OneAccess-Token': API_KEY,
+				},
+				data: {
+					request_id: selectedRequest.id,
+					user_id: selectedRequest.user_id,
+					user_email: selectedRequest.user_email,
+					site_name: selectedRequest.site_name,
+					rejection_comment: rejectionComment,
+				},
+			} );
 
 			setNotice( {
 				type: 'success',

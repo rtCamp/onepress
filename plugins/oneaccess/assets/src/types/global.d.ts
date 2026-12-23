@@ -26,7 +26,6 @@ interface OneAccessProfileRequest {
 
 interface OneAccessProfile {
 	restUrl: string;
-	nonce: string;
 	api_key: string;
 	setupUrl: string;
 	siteType: SiteType;
@@ -35,7 +34,6 @@ interface OneAccessProfile {
 }
 
 interface OneAccess {
-	nonce: string;
 	api_key: string;
 	restUrl: string;
 	setupUrl: string;
