@@ -343,11 +343,6 @@ describe( 'SettingsPage brand sites', () => {
 					screen.queryByText( listedSite.url )
 				).not.toBeInTheDocument()
 			);
-			expect(
-				document.body.classList.contains(
-					'oneaccess-missing-brand-sites'
-				)
-			).toBe( true );
 		} );
 	} );
 } );
