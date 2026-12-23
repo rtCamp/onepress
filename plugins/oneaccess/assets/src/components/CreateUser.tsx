@@ -21,7 +21,6 @@ import {
 	SnackbarList,
 	Icon,
 } from '@wordpress/components';
-import apiFetch from '@wordpress/api-fetch';
 
 /**
  * Internal dependencies
@@ -34,7 +33,9 @@ import {
 	type StrengthLevel,
 } from '../js/utils';
 
-const API_NAMESPACE = '/oneaccess/v1';
+const NONCE = window.OneAccess.nonce;
+const API_NAMESPACE = window.OneAccess.restUrl + '/oneaccess/v1';
+const API_KEY = window.OneAccess.api_key;
 const AVAILABLE_ROLES = window.OneAccess.availableRoles || {};
 
 interface UserFormData {
@@ -66,6 +67,7 @@ const CreateUser = ( {
 		id?: string;
 		name: string;
 		url: string;
+		api_key: string;
 	}[];
 } ) => {
 	const [ userFormData, setUserFormData ] =
@@ -91,11 +93,33 @@ const CreateUser = ( {
 	const fetchStrongPassword = useCallback( async () => {
 		setUserCreationNotices( [] );
 		try {
-			const data = await apiFetch< { password?: string } >( {
-				path: `${ API_NAMESPACE }/generate-strong-password?${ new Date()
+			const response = await fetch(
+				`${ API_NAMESPACE }/generate-strong-password?${ new Date()
 					.getTime()
 					.toString() }`,
-			} );
+				{
+					method: 'GET',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': NONCE,
+						'X-OneAccess-Token': API_KEY,
+					},
+				}
+			);
+
+			if ( ! response.ok ) {
+				setNotice( {
+					type: 'error',
+					message: __(
+						'Failed to generate password. Please try again later.',
+						'oneaccess'
+					),
+				} );
+				throw new Error( 'Failed to generate password' );
+			}
+			const data = ( await response.json() ) as {
+				password?: string;
+			};
 			if ( ! data.password ) {
 				setNotice( {
 					type: 'error',
@@ -127,7 +151,7 @@ const CreateUser = ( {
 	const [ showSiteSelectionModal, setShowSiteSelectionModal ] =
 		useState< boolean >( false );
 	const [ selectedSites, setSelectedSites ] = useState<
-		Array< { url: string; name: string } >
+		Array< { url: string; name: string; api_key: string } >
 	>( [] );
 	const [ isUserCreating, setIsUserCreating ] = useState( false );
 
@@ -145,20 +169,40 @@ const CreateUser = ( {
 	const handleUserCreation = useCallback( async () => {
 		setIsUserCreating( true );
 		try {
-			const data = await apiFetch< {
+			const response = await fetch(
+				`${ API_NAMESPACE }/create-user-for-sites`,
+				{
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': NONCE,
+						'X-OneAccess-Token': API_KEY,
+					},
+					body: JSON.stringify( {
+						userdata: userFormData,
+						sites: selectedSites,
+					} ),
+				}
+			);
+
+			if ( ! response.ok ) {
+				setNotice( {
+					type: 'error',
+					message: __(
+						'Failed to create user. Please try again later.',
+						'oneaccess'
+					),
+				} );
+				throw new Error( 'Failed to create user' );
+			}
+
+			const data = ( await response.json() ) as {
 				success: boolean;
 				message?: string;
 				data?: {
 					response_data?: CreateUserResult[];
 				};
-			} >( {
-				path: `${ API_NAMESPACE }/create-user-for-sites`,
-				method: 'POST',
-				data: {
-					userdata: userFormData,
-					sites: selectedSites,
-				},
-			} );
+			};
 			if ( ! data.success ) {
 				setNotice( {
 					type: 'error',
@@ -528,6 +572,7 @@ const CreateUser = ( {
 													( site ) => ( {
 														url: site.url,
 														name: site.name,
+														api_key: site.api_key,
 													} )
 												)
 											);
@@ -578,6 +623,8 @@ const CreateUser = ( {
 																		{
 																			url: site.url,
 																			name: site.name,
+																			api_key:
+																				site.api_key,
 																		},
 																	]
 													);

@@ -30,15 +30,16 @@ final class Rest implements Registrable {
 	 * @return array<int, string> Modified headers.
 	 */
 	public function allowed_cors_headers( $headers ): array {
-		foreach ( [ 'X-OneAccess-Token', 'X-OneAccess-Site-URL' ] as $header ) {
-			// Skip the headers that are already present.
-			if ( in_array( $header, $headers, true ) ) {
-				continue;
-			}
-
-			$headers[] = $header;
+		// Skip if the headers are already present.
+		if ( in_array( 'X-OneAccess-Token', $headers, true ) ) {
+			return $headers;
 		}
 
-		return $headers;
+		return array_merge(
+			$headers,
+			[
+				'X-OneAccess-Token',
+			]
+		);
 	}
 }

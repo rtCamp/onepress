@@ -11,7 +11,6 @@ import { Icon, plus, pencil, people } from '@wordpress/icons';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { Spinner, Snackbar } from '@wordpress/components';
-import apiFetch from '@wordpress/api-fetch';
 import type { ReactElement, ReactNode } from 'react';
 
 /**
@@ -21,7 +20,8 @@ import CreateUser from '../../components/CreateUser';
 import SharedUsers from '../../components/SharedUsers';
 import ProfileRequests from '../../components/ProfileRequests';
 
-const API_NAMESPACE = '/oneaccess/v1';
+const NONCE = window.OneAccess.nonce;
+const API_NAMESPACE = window.OneAccess.restUrl + '/oneaccess/v1';
 const availableSites = window.OneAccess.availableSites || [];
 
 interface NoticeState {
@@ -39,14 +39,25 @@ const TabPanel = () => {
 	const fetchProfileRequestsCount = useCallback( async () => {
 		setIsLoading( true );
 		try {
-			const data = await apiFetch< { total_pending_count?: number } >( {
-				path: `${ API_NAMESPACE }/get-profile-requests?${ new Date()
+			const response = await fetch(
+				`${ API_NAMESPACE }/get-profile-requests?${ new Date()
 					.getTime()
 					.toString() }`,
-				headers: {
-					'Cache-Control': 'no-cache',
-				},
-			} );
+				{
+					method: 'GET',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': NONCE,
+						'Cache-Control': 'no-cache',
+					},
+				}
+			);
+			if ( ! response.ok ) {
+				throw new Error( 'Failed to fetch profile requests count' );
+			}
+			const data = ( await response.json() ) as {
+				total_pending_count?: number;
+			};
 			setProfileRequestsCount( data?.total_pending_count || 0 );
 		} catch {
 			setNotice( {
