@@ -122,6 +122,7 @@ class Admin implements Registrable {
 
 		wp_enqueue_script( Assets::MANAGE_USERS_SCRIPT_HANDLE );
 		wp_enqueue_style( Assets::MANAGE_USERS_SCRIPT_HANDLE );
+		wp_enqueue_style( Assets::ADMIN_STYLES_HANDLE );
 	}
 
 	/**
