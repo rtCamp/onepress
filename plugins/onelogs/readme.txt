@@ -95,6 +95,15 @@ No. The Governing Site can view all logs across the network, but Brand Sites can
 
 Logs are synchronized in real-time using secure REST API communication. Updates appear instantly as new actions are recorded on connected sites.
 
+== Upgrade Notice ==
+
+= 2.0.0 =
+This major update changes how sites connect, so every brand site has to be connected again. Existing logs aren't affected.
+
+1. Update OneLogs on every site.
+2. On each brand site, go to 'OneLogs > Settings'. Disconnect the governing site if one is shown, then regenerate the API key and copy it.
+3. On the governing site, go to 'OneLogs > Settings'. Edit the brand site under Brand Sites (or add it), paste the key and save.
+
 == Changelog ==
 
 See [CHANGELOG.md](https://github.com/rtCamp/onepress/blob/main/plugins/onelogs/CHANGELOG.md) for the detailed changelog.
@@ -104,7 +113,8 @@ See [CHANGELOG.md](https://github.com/rtCamp/onepress/blob/main/plugins/onelogs/
 **No brand site logs visible on the Governing Site**
 
 * Ensure both Stream and OneLogs plugins are active on each Brand Site
-* Verify API keys and REST endpoints are correctly configured
+* If the API key is missing or rejected: copy the key from the brand site's OneLogs settings, then edit the site under Brand Sites and paste it in
+* Verify REST endpoints are correctly configured
 * Verify any customizations made to REST API permissions
 
 **CSV export missing data**

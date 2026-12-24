@@ -392,6 +392,9 @@ importers:
 
   plugins/onelogs:
     dependencies:
+      '@onepress/admin':
+        specifier: workspace:*
+        version: link:../../packages/admin
       '@wordpress/api-fetch':
         specifier: 'catalog:'
         version: 7.33.1

@@ -11,6 +11,7 @@ namespace OneLogs\Modules\Settings;
 
 use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 use OneLogs\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class - Settings
@@ -30,7 +31,8 @@ final class Settings implements Registrable {
 	 * Setting keys
 	 */
 	// Shared settings.
-	public const OPTION_SITE_TYPE = self::SETTING_PREFIX . 'site_type';
+	public const OPTION_SITE_TYPE                   = self::SETTING_PREFIX . 'site_type';
+	public const OPTION_DELETE_DATA_ON_DEACTIVATION = self::SETTING_PREFIX . 'delete_data_on_deactivation';
 
 	// Consumer settings.
 	public const OPTION_CONSUMER_API_KEY         = self::SETTING_PREFIX . 'consumer_api_key';
@@ -61,11 +63,11 @@ final class Settings implements Registrable {
 	 */
 	public function register_settings(): void {
 		$shared_settings = [
-			self::OPTION_SITE_TYPE => [
+			self::OPTION_SITE_TYPE                   => [
 				'type'              => 'string',
 				'label'             => __( 'Site Type', 'onelogs' ),
 				'description'       => __( 'Defines whether this site is a governing or a brand site.', 'onelogs' ),
-				'sanitize_callback' => static function ( $value ) {
+				'sanitize_callback' => static function ( $value ): string {
 					$valid_values = [
 						self::SITE_TYPE_CONSUMER  => true,
 						self::SITE_TYPE_GOVERNING => true,
@@ -79,6 +81,14 @@ final class Settings implements Registrable {
 					],
 				],
 			],
+			self::OPTION_DELETE_DATA_ON_DEACTIVATION => [
+				'type'              => 'boolean',
+				'label'             => __( 'Delete plugin data on deactivation', 'onelogs' ),
+				'description'       => __( 'Whether to delete the plugin\'s settings when it\'s deactivated.', 'onelogs' ),
+				'default'           => false,
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'show_in_rest'      => true,
+			],
 		];
 
 		$consumer_settings = [
@@ -87,11 +97,8 @@ final class Settings implements Registrable {
 				'label'             => __( 'Consumer API Key', 'onelogs' ),
 				'description'       => __( 'API key used by governing site to authenticate requests from this consumer site.', 'onelogs' ),
 				'sanitize_callback' => 'sanitize_text_field',
-				'show_in_rest'      => [
-					'schema' => [
-						'type' => 'string',
-					],
-				],
+				// Core would return the encrypted key and save a new one unencrypted, so it's only regenerated through the OneLogs route.
+				'show_in_rest'      => false,
 			],
 			self::OPTION_CONSUMER_PARENT_SITE_URL => [
 				'type'              => 'string',
@@ -115,29 +122,8 @@ final class Settings implements Registrable {
 				'label'             => __( 'Brand Sites', 'onelogs' ),
 				'description'       => __( 'An array of brand sites connected to this governing site.', 'onelogs' ),
 				'sanitize_callback' => [ self::class, 'sanitize_shared_sites' ],
-				'show_in_rest'      => [
-					'schema' => [
-						'type'  => 'array',
-						'items' => [
-							'type'       => 'object',
-							'properties' => [
-								'id'      => [
-									'type' => 'string',
-								],
-								'name'    => [
-									'type' => 'string',
-								],
-								'url'     => [
-									'type'   => 'string',
-									'format' => 'uri',
-								],
-								'api_key' => [
-									'type' => 'string',
-								],
-							],
-						],
-					],
-				],
+				// The stored sites hold the brand keys, which never leave the server. They're managed through the OneLogs routes.
+				'show_in_rest'      => false,
 			],
 		];
 
@@ -240,25 +226,39 @@ final class Settings implements Registrable {
 				continue;
 			}
 
-			// Always use a trailing-slash URL.
-			$url = trailingslashit( $brand['url'] );
+			$decrypted_api_key = ! empty( $brand['api_key'] ) ? Encryptor::decrypt( $brand['api_key'] ) : '';
 
-			// API keys are stored encrypted — decrypt on read.
-			$api_key = '';
-			if ( ! empty( $brand['api_key'] ) ) {
-				$decrypted = Encryptor::decrypt( (string) $brand['api_key'] );
-				$api_key   = is_string( $decrypted ) ? $decrypted : '';
-			}
+			$url = Utils::normalize_url( $brand['url'] );
 
 			$brands_to_return[ $url ] = [
-				'api_key' => $api_key,
-				'id'      => isset( $brand['id'] ) ? (string) $brand['id'] : '',
+				'api_key' => $decrypted_api_key ?: '',
+				'id'      => $brand['id'] ?? '',
 				'name'    => $brand['name'] ?? '',
 				'url'     => $url,
 			];
 		}
 
 		return $brands_to_return;
+	}
+
+	/**
+	 * Gets the brand sites for the browser, without their API keys. The keys never leave the server.
+	 *
+	 * @return array{
+	 *  id: string,
+	 *  name: string,
+	 *  url: string,
+	 * }[]
+	 */
+	public static function get_shared_sites_without_keys(): array {
+		return array_map(
+			static fn ( array $site ): array => [
+				'id'   => $site['id'],
+				'name' => $site['name'],
+				'url'  => $site['url'],
+			],
+			array_values( self::get_shared_sites() )
+		);
 	}
 
 	/**
@@ -274,33 +274,7 @@ final class Settings implements Registrable {
 	 * }
 	 */
 	public static function get_shared_site_by_url( string $site_url ): ?array {
-		$brand_sites = self::get_shared_sites();
-
-		$normalized_url = trailingslashit( $site_url );
-
-		return $brand_sites[ $normalized_url ] ?? null;
-	}
-
-	/**
-	 * Get a single brand site by name
-	 *
-	 * @param string $site_name The site name.
-	 *
-	 * @return ?array{
-	 *   api_key: string,
-	 *   id: string,
-	 *   name: string,
-	 *   url: string,
-	 * }
-	 */
-	public static function get_shared_site_by_name( string $site_name ): ?array {
-		$brand_sites = self::get_shared_sites();
-		foreach ( $brand_sites as $site ) {
-			if ( $site['name'] === $site_name ) {
-				return $site;
-			}
-		}
-		return null;
+		return self::get_shared_sites()[ Utils::normalize_url( $site_url ) ] ?? null;
 	}
 
 	/**
@@ -320,13 +294,9 @@ final class Settings implements Registrable {
 			if ( empty( $site['api_key'] ) || empty( $site['url'] ) ) {
 				continue;
 			}
-			// Ensure URLs are trailing-slashed.
-			$site['url'] = trailingslashit( $site['url'] );
 
-			// Encrypt API keys before saving.
 			$encrypted_key = Encryptor::encrypt( $site['api_key'] );
 
-			// Bail if encryption fails.
 			if ( false === $encrypted_key ) {
 				return false;
 			}
@@ -335,6 +305,31 @@ final class Settings implements Registrable {
 		}
 
 		return update_option( self::OPTION_GOVERNING_SHARED_SITES, array_values( $sites ), false );
+	}
+
+	/**
+	 * Remove a single brand site by URL.
+	 *
+	 * @param string $site_url The site URL.
+	 *
+	 * @return bool Whether the site was removed.
+	 */
+	public static function remove_shared_site( string $site_url ): bool {
+		$sites = get_option( self::OPTION_GOVERNING_SHARED_SITES, [] );
+		$sites = is_array( $sites ) ? $sites : [];
+
+		$normalized_url = Utils::normalize_url( $site_url );
+
+		$remaining_sites = array_filter(
+			$sites,
+			static fn ( $site ): bool => empty( $site['url'] ) || Utils::normalize_url( $site['url'] ) !== $normalized_url
+		);
+
+		if ( count( $remaining_sites ) === count( $sites ) ) {
+			return false;
+		}
+
+		return update_option( self::OPTION_GOVERNING_SHARED_SITES, array_values( $remaining_sites ), false );
 	}
 
 	/**
@@ -358,6 +353,13 @@ final class Settings implements Registrable {
 	 */
 	public static function is_consumer_site(): bool {
 		return self::SITE_TYPE_CONSUMER === self::get_site_type();
+	}
+
+	/**
+	 * Whether to delete the plugin's data when it's deactivated.
+	 */
+	public static function should_delete_data_on_deactivation(): bool {
+		return (bool) get_option( self::OPTION_DELETE_DATA_ON_DEACTIVATION, false );
 	}
 
 	/**

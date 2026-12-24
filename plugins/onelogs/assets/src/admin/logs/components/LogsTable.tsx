@@ -2,7 +2,6 @@ import React from 'react';
 import { __ } from '@wordpress/i18n';
 import type { LogEntry, SortState, UserOption } from '../types';
 import { formatDate } from '../../../js/utils';
-import { SITE_TYPE, SITE_NAME } from '../../../js/constants';
 
 interface LogsTableProps {
 	logs: LogEntry[];
@@ -16,6 +15,8 @@ export const LogsTable: React.FC< LogsTableProps > = ( {
 	currentSort,
 	handleSort,
 } ) => {
+	const { siteName, siteType } = window.OneLogsSettings;
+
 	return (
 		<div className="onelogs-logs-table-container">
 			{ logs?.length > 0 ? (
@@ -129,12 +130,12 @@ export const LogsTable: React.FC< LogsTableProps > = ( {
 											</a>
 										) : (
 											<span className="onelogs-site-local">
-												{ SITE_TYPE === 'governing-site'
+												{ siteType === 'governing-site'
 													? __(
 															'Governing Site',
 															'onelogs'
 														)
-													: SITE_NAME }
+													: siteName }
 											</span>
 										) }
 									</td>

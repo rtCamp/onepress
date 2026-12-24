@@ -25,12 +25,14 @@ final class Main {
 	 */
 	private const REGISTRABLE_CLASSES = [
 		Modules\Core\Assets::class,
-		Modules\Core\Rest::class,
 		Modules\Settings\Admin::class,
 		Modules\Settings\Settings::class,
-		Modules\Rest\Basic_Options_Controller::class,
-		Modules\Rest\Logs_REST_Controller::class,
 		Modules\Logs\Admin::class,
+		Modules\Rest\Brand_Site_Controller::class,
+		Modules\Rest\Governing_Site_Controller::class,
+		Modules\Rest\Logs_REST_Controller::class,
+		Modules\Rest\Secret_Key_Controller::class,
+		Modules\Rest\Shared_Sites_Controller::class,
 	];
 
 	/**
@@ -49,21 +51,14 @@ final class Main {
 	 * Setup the plugin.
 	 */
 	private function setup(): void {
-		// Ensure pretty permalinks are enabled.
-		if ( ! $this->has_pretty_permalinks() ) {
-			return;
+		// Ensure pretty permalinks and Stream are enabled.
+		if ( $this->has_pretty_permalinks() && Dependencies::is_ready() ) {
+			// Load the plugin classes.
+			$this->load();
 		}
 
-		// Ensure all dependencies are met before loading any functionality.
-		if ( ! Dependencies::is_ready() ) {
-			return;
-		}
-
-		// @todo - remove when submitting to .org, as this is handled by WordPress core.
-		$this->load_textdomain();
-
-		// Load the plugin classes.
-		$this->load();
+		// Register activation/deactivation routines.
+		register_deactivation_hook( ONELOGS_FILE, [ Modules\Core\Uninstaller::class, 'deactivate' ] );
 
 		// Do other stuff here like dep-checking, telemetry, etc.
 	}
@@ -87,7 +82,7 @@ final class Main {
 				static function () {
 					wp_admin_notice(
 						sprintf(
-						/* translators: 1: Plugin name */
+						/* translators: %s: URL of the Permalink Settings screen. */
 							__( 'OneLogs: The plugin requires pretty permalinks to be enabled. Please go to <a href="%s">Permalink Settings</a> and enable an option other than <code>Plain</code>.', 'onelogs' ),
 							admin_url( 'options-permalink.php' ),
 						),
@@ -104,30 +99,15 @@ final class Main {
 	}
 
 	/**
-	 * Load the plugin textdomain.
-	 *
-	 * @todo this should be removed before submitting to .org
-	 */
-	private function load_textdomain(): void {
-		add_action(
-			'init',
-			static function (): void {
-				load_plugin_textdomain(
-					'onelogs',
-					false,
-					dirname( (string) ONELOGS_PLUGIN_BASENAME ) . '/languages/'
-				);
-			}
-		);
-	}
-
-	/**
 	 * Load the plugin classes.
 	 */
 	private function load(): void {
+		// Loop through all the classes, instantiate them, and register any hooks.
+		$instances = [];
+
 		foreach ( self::REGISTRABLE_CLASSES as $class_name ) {
-			$instance = new $class_name();
-			$instance->register_hooks();
+			$instances[ $class_name ] = new $class_name();
+			$instances[ $class_name ]->register_hooks();
 		}
 
 		// Do other generalizable stuff here.

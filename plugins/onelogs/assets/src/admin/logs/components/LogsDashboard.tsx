@@ -2,24 +2,18 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { __, sprintf } from '@wordpress/i18n';
 import { Card, CardBody, CardHeader, Spinner } from '@wordpress/components';
+import { getErrorMessage } from '@onepress/admin';
 import {
 	fetchActions,
 	fetchConnectors as apiFetchConnectors,
 	fetchContexts as apiFetchContexts,
 	fetchLogs as apiFetchLogs,
-	fetchSharedSites as apiFetchSharedSites,
 	fetchUsers as apiFetchUsers,
 } from '../apiService';
 import { FiltersPanel } from './FiltersPanel';
 import { LogsTable } from './LogsTable';
 import { Pagination } from './Pagination';
-import type {
-	FilterOptions,
-	LogEntry,
-	SharedSite,
-	SortState,
-	UserOption,
-} from '../types';
+import type { FilterOptions, LogEntry, SortState, UserOption } from '../types';
 
 const LogsDashboard: React.FC = () => {
 	const [ logs, setLogs ] = useState< LogEntry[] >( [] );
@@ -27,7 +21,6 @@ const LogsDashboard: React.FC = () => {
 	const [ actions, setActions ] = useState< string[] >( [] );
 	const [ connectors, setConnectors ] = useState< string[] >( [] );
 	const [ users, setUsers ] = useState< UserOption[] >( [] );
-	const [ sharedSites, setSharedSites ] = useState< SharedSite[] >( [] );
 	const [ showSharedSitesLogs, setShowSharedSitesLogs ] =
 		useState< boolean >( false );
 	const [ filters, setFilters ] = useState< FilterOptions >( {
@@ -69,10 +62,15 @@ const LogsDashboard: React.FC = () => {
 				);
 			}
 		} catch ( err ) {
+			// Don't leave another site's logs under this error.
+			setLogs( [] );
+			setTotalLogs( 0 );
+			setTotalPages( 1 );
 			setError(
-				err instanceof Error
-					? err.message
-					: __( 'An error occurred while fetching logs', 'onelogs' )
+				getErrorMessage(
+					err,
+					__( 'An error occurred while fetching logs', 'onelogs' )
+				)
 			);
 		} finally {
 			setLoading( false );
@@ -153,9 +151,12 @@ const LogsDashboard: React.FC = () => {
 			document.body.removeChild( link );
 			URL.revokeObjectURL( url );
 		} catch ( err: unknown ) {
-			const message =
-				err instanceof Error ? err.message : 'Failed to export logs.';
-			setError( message );
+			setError(
+				getErrorMessage(
+					err,
+					__( 'Failed to export logs.', 'onelogs' )
+				)
+			);
 		} finally {
 			setExportLoading( false );
 		}
@@ -164,45 +165,57 @@ const LogsDashboard: React.FC = () => {
 	const loadContexts = useCallback( async () => {
 		try {
 			const data = await apiFetchContexts( filters );
-			setContexts( data );
-		} catch {
-			setError( __( 'Error fetching contexts:', 'onelogs' ) );
+			setContexts( data ?? [] );
+		} catch ( err ) {
+			setContexts( [] );
+			setError(
+				getErrorMessage(
+					err,
+					__( 'Error fetching contexts.', 'onelogs' )
+				)
+			);
 		}
 	}, [ filters ] );
 
 	const loadConnectors = useCallback( async () => {
 		try {
 			const data = await apiFetchConnectors( filters );
-			setConnectors( data );
-		} catch {
-			setError( __( 'Error fetching connectors:', 'onelogs' ) );
+			setConnectors( data ?? [] );
+		} catch ( err ) {
+			setConnectors( [] );
+			setError(
+				getErrorMessage(
+					err,
+					__( 'Error fetching connectors.', 'onelogs' )
+				)
+			);
 		}
 	}, [ filters ] );
 
 	const loadUsers = useCallback( async () => {
 		try {
 			const response = await apiFetchUsers( filters );
-			setUsers( response.data as UserOption[] );
-		} catch {
-			setError( __( 'Error fetching users:', 'onelogs' ) );
+			setUsers( ( response?.data ?? [] ) as UserOption[] );
+		} catch ( err ) {
+			setUsers( [] );
+			setError(
+				getErrorMessage( err, __( 'Error fetching users.', 'onelogs' ) )
+			);
 		}
 	}, [ filters ] );
-
-	const loadSharedSites = useCallback( async () => {
-		try {
-			const response = await apiFetchSharedSites();
-			setSharedSites( response as SharedSite[] );
-		} catch {
-			setError( __( 'Error fetching shared sites:', 'onelogs' ) );
-		}
-	}, [] );
 
 	const loadActions = useCallback( async () => {
 		try {
 			const data = await fetchActions( filters );
-			setActions( data );
-		} catch {
-			setError( __( 'Error fetching shared sites:', 'onelogs' ) );
+			setActions( data ?? [] );
+		} catch ( err ) {
+			setActions( [] );
+			setError(
+				getErrorMessage(
+					err,
+					__( 'Error fetching actions.', 'onelogs' )
+				)
+			);
 		}
 	}, [ filters ] );
 
@@ -210,7 +223,6 @@ const LogsDashboard: React.FC = () => {
 		loadContexts();
 		loadConnectors();
 		loadUsers();
-		loadSharedSites();
 		loadActions();
 		fetchLogsData();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,7 +317,7 @@ const LogsDashboard: React.FC = () => {
 					contexts={ contexts }
 					actions={ actions }
 					users={ users }
-					sharedSites={ sharedSites }
+					sharedSites={ window.OneLogsSettings.sharedSites ?? [] }
 					showSharedSitesLogs={ showSharedSitesLogs }
 					setShowSharedSitesLogs={ setShowSharedSitesLogs }
 					showAdvancedFilters={ showAdvancedFilters }
