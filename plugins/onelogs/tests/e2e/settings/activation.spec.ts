@@ -10,33 +10,10 @@ test.describe( 'plugin activation', () => {
 	} ) => {
 		await admin.visitAdminPage( '/plugins.php' );
 
-		// Helper to dismiss the onboarding modal if present.
-		const dismissOnboardingModal = async () => {
-			const modal = page.locator( '#onelogs-site-selection-modal' );
-			const backdrop = page.locator(
-				'body.onelogs-site-selection-modal'
-			);
-
-			if ( await modal.isVisible() ) {
-				await modal.evaluate( ( el ) => {
-					el.remove();
-				} );
-			}
-
-			if ( await backdrop.isVisible() ) {
-				await backdrop.evaluate( ( el ) => {
-					el.classList.remove( 'onelogs-site-selection-modal' );
-				} );
-			}
-		};
-
 		const pluginRow = page.locator(
 			'tr[data-plugin="onelogs/onelogs.php"]'
 		);
 		await expect( pluginRow ).toBeVisible();
-
-		// Dismiss modal before interacting with plugin row.
-		await dismissOnboardingModal();
 
 		const activateLink = pluginRow.locator( 'a[href*="action=activate"]' );
 		const deactivateLink = pluginRow.locator(
@@ -50,7 +27,6 @@ test.describe( 'plugin activation', () => {
 				activateLink.click(),
 			] );
 			await expect( deactivateLink ).toBeVisible( { timeout: 10000 } );
-			await dismissOnboardingModal();
 		}
 
 		await Promise.all( [

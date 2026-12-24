@@ -12,6 +12,7 @@ namespace OneLogs\Modules\Core;
 use OneLogs\Modules\Settings\Settings;
 use OneLogs\Vendor\rtCamp\OnePress\Framework\AssetLoaderTrait;
 use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Utils;
 
 /**
  * Class Assets
@@ -28,45 +29,34 @@ final class Assets implements Registrable {
 	 * Asset handles
 	 */
 	public const ADMIN_STYLES_HANDLE          = self::PREFIX . 'admin';
-	public const SETTINGS_SCRIPT_HANDLE       = self::PREFIX . 'settings';
-	public const ONBOARDING_SCRIPT_HANDLE     = self::PREFIX . 'setup';
 	public const LOGS_DASHBOARD_SCRIPT_HANDLE = self::PREFIX . 'logs-dashboard';
+	public const SETTINGS_SCRIPT_HANDLE       = self::PREFIX . 'settings';
+	public const SHARED_STYLES_HANDLE         = self::PREFIX . 'onepress-admin';
 
 	/**
 	 * Localized data for scripts.
 	 *
-	 * @var array{
-	 *   apiKey: string,
-	 *   nonce: string,
-	 *   restUrl: string,
-	 *   setupUrl: string,
-	 *   siteName: string,
-	 *   siteType: ?string,
-	 * }
+	 * @var array<string,mixed>
 	 */
 	private static array $localized_data;
 
 	/**
 	 * Get localized data for scripts.
 	 *
-	 * @return array{
-	 *   apiKey: string,
-	 *   nonce: string,
-	 *   restUrl: string,
-	 *   setupUrl: string,
-	 *   siteName: string,
-	 *   siteType: ?string,
-	 * }
+	 * @return array<string,mixed>
 	 */
 	public static function get_localized_data(): array {
 		if ( empty( self::$localized_data ) ) {
 			self::$localized_data = [
-				'apiKey'   => Settings::get_api_key(),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'restUrl'  => esc_url( home_url( '/wp-json' ) ),
-				'setupUrl' => esc_url( admin_url( 'admin.php?page=onelogs-settings' ) ),
-				'siteName' => get_bloginfo( 'name' ),
-				'siteType' => Settings::get_site_type(),
+				'currentSiteUrl'           => Utils::get_current_site_url(),
+				'deleteDataOnDeactivation' => Settings::should_delete_data_on_deactivation(),
+				// Only brand sites use a key of their own, so governing sites don't generate one.
+				'api_key'                  => Settings::is_consumer_site() ? Settings::get_api_key() : '',
+				'parentSiteUrl'            => Settings::get_parent_site_url() ?? '',
+				'setupUrl'                 => admin_url( 'admin.php?page=onelogs-settings' ),
+				'sharedSites'              => Settings::get_shared_sites_without_keys(),
+				'siteName'                 => get_bloginfo( 'name' ),
+				'siteType'                 => Settings::get_site_type(),
 			];
 		}
 
@@ -88,7 +78,6 @@ final class Assets implements Registrable {
 	 */
 	public function register_hooks(): void {
 		add_action( 'admin_enqueue_scripts', [ $this, 'register_assets' ] );
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 
 		// Add defer attribute to certain plugin bundles to improve admin load performance.
 		add_filter( 'script_loader_tag', [ $this, 'defer_scripts' ], 10, 2 );
@@ -96,38 +85,35 @@ final class Assets implements Registrable {
 
 	/**
 	 * Register all scripts and styles.
-	 *
-	 * Assets are registered once centrally, and enqueued in the modules that need them.
 	 */
 	public function register_assets(): void {
-
-		$this->register_script( self::SETTINGS_SCRIPT_HANDLE, 'settings' );
-		$this->register_style( self::SETTINGS_SCRIPT_HANDLE, 'settings', [ 'wp-components' ] );
-
-		$this->register_script( self::ONBOARDING_SCRIPT_HANDLE, 'onboarding' );
-		$this->register_style( self::ONBOARDING_SCRIPT_HANDLE, 'onboarding', [ 'wp-components' ] );
+		$this->register_script(
+			self::SETTINGS_SCRIPT_HANDLE,
+			'settings',
+		);
 
 		$this->register_script(
 			self::LOGS_DASHBOARD_SCRIPT_HANDLE,
 			'logs-dashboard',
 		);
 
-		$this->register_style( self::LOGS_DASHBOARD_SCRIPT_HANDLE, 'logs-dashboard', [ 'wp-components' ], );
+		$this->register_style(
+			self::SHARED_STYLES_HANDLE,
+			'onepress-admin',
+			[ 'wp-components' ],
+		);
 
 		$this->register_style(
 			self::ADMIN_STYLES_HANDLE,
 			'admin',
+			[ self::SHARED_STYLES_HANDLE ],
+		);
+
+		$this->register_style(
+			self::LOGS_DASHBOARD_SCRIPT_HANDLE,
+			'logs-dashboard',
 			[ 'wp-components' ],
 		);
-	}
-
-	/**
-	 * Add scripts and styles to the page.
-	 *
-	 * @todo Only enqueue on OneLogs admin pages.
-	 */
-	public function enqueue_scripts(): void {
-		wp_enqueue_style( self::ADMIN_STYLES_HANDLE );
 	}
 
 	/**
@@ -135,11 +121,11 @@ final class Assets implements Registrable {
 	 *
 	 * @param string $tag    The script tag.
 	 * @param string $handle The script handle.
-	 *
 	 * @return string Modified script tag.
 	 */
 	public function defer_scripts( string $tag, string $handle ): string {
 		$defer_handles = [
+			self::LOGS_DASHBOARD_SCRIPT_HANDLE,
 			self::SETTINGS_SCRIPT_HANDLE,
 		];
 

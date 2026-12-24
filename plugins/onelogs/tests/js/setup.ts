@@ -1,10 +1,9 @@
 Object.defineProperty( window, 'OneLogsSettings', {
 	value: {
-		restUrl: 'https://example.com/wp-json',
-		nonce: 'nonce',
-		apiKey: 'api-key',
-		siteType: 'governing-site',
+		api_key: 'api-key',
+		currentSiteUrl: 'https://governing.example.com/',
 		siteName: 'Example Site',
+		siteType: 'governing-site',
 		setupUrl: '/wp-admin/admin.php?page=onelogs-settings',
 	},
 	writable: true,

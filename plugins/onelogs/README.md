@@ -119,7 +119,8 @@ Yes. You can export filtered or complete log datasets to CSV directly from the d
 1. **No brand site logs visible on the Governing Site**
 
    - Ensure both `Stream` and `OneLogs` plugins are active on each Brand Site.
-   - Verify API keys and REST endpoints are correctly configured.
+   - If the API key is missing or rejected: copy the key from the brand site's OneLogs settings, then edit the site under Brand Sites and paste it in.
+   - Verify REST endpoints are correctly configured.
    - Verify any customizations made to REST API permissions.
 
 2. **CSV export missing data**

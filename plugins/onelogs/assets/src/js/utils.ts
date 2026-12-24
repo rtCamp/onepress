@@ -1,18 +1,7 @@
 /**
- * Validates if a given string is a valid URL.
- *
- * @param {string} url - The URL string to validate.
- *
- * @return {boolean} True if the URL is valid, false otherwise.
+ * The API key used for authenticating requests to the OneLogs REST API.
  */
-export const isValidUrl = ( url: string ): boolean => {
-	try {
-		new URL( url );
-		return true;
-	} catch {
-		return false;
-	}
-};
+export const API_KEY = window.OneLogsSettings.api_key;
 
 /**
  * Formats a date string into a more readable format.

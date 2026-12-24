@@ -5,40 +5,26 @@ import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
+import { defaultBrandSite } from '@/admin/settings/page';
 import SiteModal from '@/components/SiteModal';
 
-type SiteData = { name: string; url: string; api_key: string };
-
-const baseFormData: SiteData = {
+const baseFormData = {
+	...defaultBrandSite,
 	name: 'Brand Site',
 	url: 'https://brand.example.com',
 	api_key: 'secret-key',
 };
 
-const okResponse = () =>
-	( {
-		ok: true,
-		json: vi.fn().mockResolvedValue( {} ),
-	} ) as unknown as Response;
-
-const errorResponse = (
-	message = 'An error occurred while saving the site. Please try again.'
-) =>
-	( {
-		ok: false,
-		json: vi.fn().mockResolvedValue( { message } ),
-	} ) as unknown as Response;
-
 function SiteModalHarness( {
 	initialData = baseFormData,
 	editing = false,
 	originalData,
-	onSubmit = vi.fn().mockResolvedValue( okResponse() ),
+	onSubmit = vi.fn().mockResolvedValue( true ),
 }: {
-	initialData?: SiteData;
+	initialData?: typeof defaultBrandSite;
 	editing?: boolean;
-	originalData?: SiteData;
-	onSubmit?: Mock< () => Promise< Response > >;
+	originalData?: typeof defaultBrandSite;
+	onSubmit?: Mock< () => Promise< boolean | string > >;
 } ) {
 	const [ formData, setFormData ] = useState( initialData );
 
@@ -49,6 +35,7 @@ function SiteModalHarness( {
 			onSubmit={ onSubmit }
 			onClose={ vi.fn() }
 			editing={ editing }
+			sites={ originalData ? [ originalData ] : [] }
 			originalData={ originalData }
 		/>
 	);
@@ -59,7 +46,7 @@ describe( 'SiteModal', () => {
 		render(
 			<SiteModalHarness
 				editing
-				initialData={ baseFormData }
+				initialData={ { ...baseFormData, api_key: '' } }
 				originalData={ baseFormData }
 			/>
 		);
@@ -90,31 +77,23 @@ describe( 'SiteModal', () => {
 	} );
 
 	it( 'shows a health check error when the remote site rejects the credentials', async () => {
-		const onSubmit = vi.fn().mockResolvedValue( okResponse() );
-		global.fetch = vi.fn().mockResolvedValue( {
-			json: vi.fn().mockResolvedValue( { success: false } ),
-		} ) as typeof fetch;
+		const onSubmit = vi
+			.fn()
+			.mockResolvedValue( 'The brand site rejected this API key.' );
 
 		render( <SiteModalHarness onSubmit={ onSubmit } /> );
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Add Site' } ) );
 
 		expect(
-			await screen.findByText(
-				'Health check failed. Please ensure the site is accessible and the api key is correct.',
-				{
-					selector: '.components-notice__content',
-				}
-			)
+			await screen.findByText( 'The brand site rejected this API key.', {
+				selector: '.components-notice__content',
+			} )
 		).toBeInTheDocument();
-		expect( onSubmit ).not.toHaveBeenCalled();
 	} );
 
 	it( 'shows an error when saving the site fails', async () => {
-		const onSubmit = vi.fn().mockResolvedValue( errorResponse() );
-		global.fetch = vi.fn().mockResolvedValue( {
-			json: vi.fn().mockResolvedValue( { success: true } ),
-		} ) as typeof fetch;
+		const onSubmit = vi.fn().mockResolvedValue( false );
 
 		render( <SiteModalHarness onSubmit={ onSubmit } /> );
 
@@ -132,11 +111,11 @@ describe( 'SiteModal', () => {
 	} );
 
 	it( 'handles unexpected fetch failures gracefully', async () => {
-		global.fetch = vi
+		const onSubmit = vi
 			.fn()
-			.mockRejectedValue( new Error( 'network failed' ) ) as typeof fetch;
+			.mockRejectedValue( new Error( 'network failed' ) );
 
-		render( <SiteModalHarness /> );
+		render( <SiteModalHarness onSubmit={ onSubmit } /> );
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Add Site' } ) );
 
@@ -150,29 +129,16 @@ describe( 'SiteModal', () => {
 		).toBeInTheDocument();
 	} );
 
-	it( 'submits after a successful health check', async () => {
-		const onSubmit = vi.fn().mockResolvedValue( okResponse() );
-		global.fetch = vi.fn().mockResolvedValue( {
-			json: vi.fn().mockResolvedValue( { success: true } ),
-		} ) as typeof fetch;
+	it( 'submits a valid site', async () => {
+		const onSubmit = vi.fn().mockResolvedValue( true );
 
 		render( <SiteModalHarness onSubmit={ onSubmit } /> );
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Add Site' } ) );
 
 		await waitFor( () => {
-			expect( global.fetch ).toHaveBeenCalledWith(
-				'https://brand.example.com/wp-json/onelogs/v1/health-check',
-				expect.objectContaining( {
-					method: 'GET',
-					headers: expect.objectContaining( {
-						'X-OneLogs-Token': 'secret-key',
-					} ),
-				} )
-			);
+			expect( onSubmit ).toHaveBeenCalled();
 		} );
-
-		expect( onSubmit ).toHaveBeenCalled();
 		expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
 	} );
 } );
