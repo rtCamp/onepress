@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.1](https://github.com/rtCamp/onepress/compare/onedesign/v2.1.0...onedesign/v2.1.1) (2026-12-24)
+
+
+### Fixed
+
+* address OneSearch a11y markup and, and backfill plugin e2e setup and tests ([#31](https://github.com/rtCamp/onepress/issues/31)) ([5bb15b1](https://github.com/rtCamp/onepress/commit/5bb15b1d76118ca33d22f7f526db042b0186e9cb))
+
+
+### Changed
+
+* update Composer deps and drop unnecessary TestCase::checkRequirements() ([#30](https://github.com/rtCamp/onepress/issues/30)) ([9fa6a42](https://github.com/rtCamp/onepress/commit/9fa6a42db909b5cb6249bd69b707beef42db4d80))
+
 ## [2.1.0](https://github.com/rtCamp/onepress/compare/onedesign/v2.0.0...onedesign/v2.1.0) (2026-12-15)
 
 
