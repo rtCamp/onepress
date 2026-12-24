@@ -9,10 +9,10 @@ declare( strict_types = 1 );
 
 namespace OneLogs\Modules\Logs;
 
-use OneLogs\Contracts\Interfaces\Registrable;
 use OneLogs\Modules\Core\Assets;
 use OneLogs\Modules\Settings\Admin as Settings_Admin;
 use OneLogs\Modules\Settings\Settings;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class Admin

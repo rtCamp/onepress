@@ -11,8 +11,8 @@ declare( strict_types = 1 );
 
 namespace OneLogs\Modules\Rest;
 
-use OneLogs\Contracts\Interfaces\Registrable;
 use OneLogs\Modules\Settings\Settings;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class - Abstract_REST_Controller

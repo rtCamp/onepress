@@ -9,8 +9,8 @@ declare( strict_types = 1 );
 
 namespace OneLogs\Modules\Settings;
 
-use OneLogs\Contracts\Interfaces\Registrable;
 use OneLogs\Modules\Core\Assets;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class Admin
