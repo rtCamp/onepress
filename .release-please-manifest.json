@@ -1,4 +1,5 @@
 {
 	"plugins/onedesign": "2.1.0",
+	"plugins/onelogs": "1.0.3",
 	"plugins/onesearch": "2.1.0"
 }

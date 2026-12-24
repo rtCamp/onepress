@@ -5,6 +5,7 @@ Code contributions, bug reports, and feature requests are welcome! The following
 This guide covers every plugin in the repository. Each plugin's own guide only holds what is specific to that plugin, such as its directory structure:
 
 - [OneDesign](../plugins/onedesign/docs/DEVELOPMENT.md)
+- [OneLogs](../plugins/onelogs/docs/DEVELOPMENT.md)
 - [OneSearch](../plugins/onesearch/docs/DEVELOPMENT.md)
 
 ## Table of Contents
@@ -62,6 +63,7 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
 │   # See plugins/<plugin>/docs/DEVELOPMENT.md for its tree.
 ├── plugins/
 │   ├── onedesign/
+│   ├── onelogs/
 │   └── onesearch/
 │
 ├── tests/
@@ -154,7 +156,7 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
 
    **Test Environment (wp-env:test), one per plugin, with only that plugin:**
 
-   - Site URL: <http://localhost:8891> (OneDesign), <http://localhost:8892> (OneSearch). Each plugin's port is in its `.wp-env.test.json`.
+   - Site URL: <http://localhost:8891> (OneDesign), <http://localhost:8892> (OneSearch), <http://localhost:8896> (OneLogs). Each plugin's port is in its `.wp-env.test.json`.
    - WP Admin URL: the site URL followed by `/wp-admin/`
      - WP Admin Username: `admin`
      - WP Admin Password: `password`
@@ -218,7 +220,7 @@ The repository uses a PNPM monorepo to manage dependencies across multiple packa
 
 [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) holds:
 
-- **`catalog`**: the version of each dependency that both plugins use. A plugin's `package.json` refers to it as `"catalog:"`. Dependencies only one plugin uses, or whose major versions differ between the plugins, keep their version in that plugin's `package.json`.
+- **`catalog`**: the version of each dependency that several plugins use. A plugin's `package.json` refers to it as `"catalog:"`. Dependencies only one plugin uses, or whose major versions differ between the plugins, keep their version in that plugin's `package.json`.
 - **`overrides`**: they apply to every plugin, since pnpm only reads overrides for the whole workspace. Each one says why it exists.
 
 ### Shared tooling
@@ -472,7 +474,7 @@ Each plugin is released on its own:
 3. Merge a plugin's release PR when you're ready to ship it.
 4. Release Please tags the plugin as `<plugin>/v<version>` and creates its GitHub Release, and the same workflow then builds the plugin zip and uploads it to the release. It also replaces the zip on the rolling `stable` release, so `https://github.com/rtCamp/onepress/releases/download/stable/<plugin>.zip` is always the latest released version. The first release creates `stable`.
 
-Releasing one plugin never releases the other.
+Releasing one plugin never releases the others.
 
 Set the `RELEASE_PLEASE_TOKEN` repository secret to a token that can write contents, issues and pull requests. Without it, Release Please uses `GITHUB_TOKEN`, and pull requests created with that token don't start CI on their own.
 
