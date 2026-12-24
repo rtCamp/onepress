@@ -38,6 +38,22 @@
 				}
 			]
 		},
+		"plugins/onelogs": {
+			"release-type": "php",
+			"component": "onelogs",
+			"package-name": "onelogs",
+			"changelog-path": "CHANGELOG.md",
+			"exclude-paths": [ "plugins/onelogs/docs" ],
+			"extra-files": [
+				{ "type": "generic", "path": "onelogs.php" },
+				{ "type": "generic", "path": "readme.txt" },
+				{
+					"type": "json",
+					"path": "package.json",
+					"jsonpath": "$.version"
+				}
+			]
+		},
 		"plugins/onesearch": {
 			"release-type": "php",
 			"component": "onesearch",

@@ -1,0 +1,19 @@
+# https://phpstan.org/config-reference
+
+# The shared rules. The path resolves inside wp-env too, where packages/ is mapped next to the plugins.
+includes:
+	- ../../packages/config/phpstan/base.neon
+
+parameters:
+	bootstrapFiles:
+		- onelogs.php
+	paths:
+		- onelogs.php
+		- uninstall.php
+		- inc/
+	excludePaths:
+		analyse:
+			- tests/
+			- vendor/
+		analyseAndScan:
+			- node_modules (?)

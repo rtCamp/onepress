@@ -59,7 +59,7 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      # The first plugin's Blueprint, with an installPlugin step for each plugin's PR build.
+      # The first plugin's Blueprint, with an installPlugin step for each plugin's PR build and the plugins it requires.
       - name: Point the Blueprint at the PR builds
         id: blueprint
         run: |
@@ -67,7 +67,7 @@ jobs:
             for file in plugins/*/blueprint.json; do
               slug="$(basename "$(dirname "$file")")"
               jq -c --arg slug "$slug" \
-                '.steps[] | select(.step == "installPlugin") | .pluginData.url = "{{ARTIFACT_URL:\($slug)}}"' "$file"
+                '.steps[] | select(.step == "installPlugin") | if .pluginData.url | endswith("/\($slug).zip") then .pluginData.url = "{{ARTIFACT_URL:\($slug)}}" else . end' "$file"
             done | jq -s -c .
           )"
           files=(plugins/*/blueprint.json)
