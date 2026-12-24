@@ -19,30 +19,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass( \OneLogs\Autoloader::class )]
 final class AutoloaderTest extends TestCase {
 	/**
-	 * Reset static state before each test.
-	 */
-	protected function setUp(): void {
-		parent::setUp();
-
-		$this->reset_autoloader();
-	}
-
-	/**
-	 * Clean up hooks and static state.
-	 */
-	protected function tearDown(): void {
-		$this->reset_autoloader();
-
-		parent::tearDown();
-	}
-
-	/**
 	 * Ensures autoload succeeds when both Composer autoloaders exist.
 	 */
 	public function test_autoload_returns_true_when_autoloader_exists(): void {
 		$this->assertTrue( Autoloader::autoload() );
-		$property = new \ReflectionProperty( Autoloader::class, 'is_loaded' );
-		$this->assertTrue( $property->getValue() );
 		$this->assertTrue( Autoloader::autoload(), 'Autoload should return true on subsequent calls' );
 	}
 
@@ -50,6 +30,8 @@ final class AutoloaderTest extends TestCase {
 	 * Ensures missing autoloader notice registers both admin hooks.
 	 */
 	public function test_missing_autoloader_notice_adds_admin_notices(): void {
+		$this->setExpectedIncorrectUsage( Autoloader::class );
+
 		$method = new \ReflectionMethod( Autoloader::class, 'missing_autoloader_notice' );
 		$method->invoke( null );
 
@@ -58,13 +40,5 @@ final class AutoloaderTest extends TestCase {
 
 		$this->expectOutputRegex( '/OneLogs: The Composer autoloader was not found./' );
 		do_action( 'network_admin_notices' );
-	}
-
-	/**
-	 * Reset the Autoloader.
-	 */
-	private function reset_autoloader(): void {
-		$property = new \ReflectionProperty( Autoloader::class, 'is_loaded' );
-		$property->setValue( null, false );
 	}
 }

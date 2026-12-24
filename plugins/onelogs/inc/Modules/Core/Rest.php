@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace OneLogs\Modules\Core;
 
-use OneLogs\Contracts\Interfaces\Registrable;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable;
 
 /**
  * Class REST

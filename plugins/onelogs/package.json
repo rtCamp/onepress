@@ -9,6 +9,7 @@
 		"inc",
 		"languages/*.pot",
 		"vendor",
+		"vendor-prefixed",
 		"composer.json",
 		"readme.txt",
 		"onelogs.php",

@@ -45,11 +45,6 @@ This guide only holds what is specific to OneLogs.
 │
 │   # PHP source files (plugin-specific code).
 ├── inc/
-│   ├── Contracts/
-│   │   ├── Interfaces/
-│   │   │   └── Registrable.php
-│   │   └── Traits/
-│   │       └── Singleton.php
 │   ├── Modules/
 │   │   ├── Core/
 │   │   │   ├── Assets.php  # JS/CSS asset loader.
@@ -66,7 +61,6 @@ This guide only holds what is specific to OneLogs.
 │   │
 │   ├── Autoloader.php   # PSR-4 autoloader.
 │   ├── Dependencies.php # Checks that Stream is active.
-│   ├── Encryptor.php    # Handles db encryption/decryption.
 │   ├── Main.php         # The main plugin class.
 │   └── Utils.php
 │

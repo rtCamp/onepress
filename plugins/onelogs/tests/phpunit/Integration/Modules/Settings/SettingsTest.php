@@ -9,9 +9,9 @@ declare(strict_types = 1);
 
 namespace OneLogs\Tests\Integration\Modules\Settings;
 
-use OneLogs\Encryptor;
 use OneLogs\Modules\Settings\Settings;
 use OneLogs\Tests\TestCase;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Encryptor;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /** Class SettingsTest */
