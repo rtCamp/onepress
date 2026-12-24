@@ -8,6 +8,7 @@
 		"./babel": "./babel/index.ts",
 		"./eslint": "./eslint/index.ts",
 		"./playwright": "./playwright/index.ts",
+		"./playwright/global-setup": "./playwright/global-setup.ts",
 		"./stylelint": "./stylelint/index.ts",
 		"./tsconfig/base.json": "./tsconfig/base.json",
 		"./vitest": "./vitest/index.ts",

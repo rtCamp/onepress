@@ -7,6 +7,7 @@ This guide only holds what is specific to OneSearch.
 ## Table of Contents
 
 - [Directory Structure](#directory-structure)
+- [E2E Tests](#e2e-tests)
 - [Background jobs](#background-jobs)
 - [Strauss - Composer Library Namespace Prefixing](#strauss---composer-library-namespace-prefixing)
 
@@ -102,6 +103,10 @@ This guide only holds what is specific to OneSearch.
 │
 │   # Tests
 ├── tests/
+│   │   # Artifacts used for testing.
+│   ├── _data/
+│   │   └── plugins/
+│   │       └── algolia-helper.php # Plugin that stubs Algolia in the test environments.
 │   │   # Generated results and caches.
 │   ├── _output/
 │   │   ├── debug-test.log   # WordPress debug log of the test site.
@@ -109,6 +114,10 @@ This guide only holds what is specific to OneSearch.
 │   │   └── php-coverage.xml # PHPUnit code coverage report (XML).
 │   │   # Playwright end-to-end tests.
 │   ├── e2e/
+│   │   ├── _support/         # Shared fixtures, helpers and constants.
+│   │   ├── onboarding/       # Site type selection.
+│   │   ├── search/           # Indices and Search screen.
+│   │   └── settings/         # Settings screen.
 │   │   # Vitest unit tests.
 │   ├── js/
 │   │   └── tsconfig.json     # Test TypeScript config.
@@ -117,6 +126,7 @@ This guide only holds what is specific to OneSearch.
 │   │   # PHPUnit tests.
 │   └── phpunit/
 │       ├── Integration/      # Integration tests.
+│       ├── Support/          # Test doubles, shared with the E2E sites.
 │       ├── bootstrap.php     # PHPUnit bootstrapper.
 │       └── TestCase.php      # Base test case class.
 │
@@ -132,6 +142,7 @@ This guide only holds what is specific to OneSearch.
 ├── .browserslistrc               # Browserslist configuration.
 ├── .phpcs.xml.dist               # PHPCS configuration.
 ├── .wp-env.test.json             # Plugin-specific wp-env configuration (port 8892).
+├── .wp-env.test-child.json       # wp-env configuration of the test brand site, for E2E (port 8895).
 ├── blueprint.json                # WordPress Playground blueprint configuration.
 ├── babel.config.js               # Babel configuration.
 ├── composer.json                 # PHP dependencies.
@@ -148,6 +159,10 @@ This guide only holds what is specific to OneSearch.
 ```
 
 </details>
+
+## E2E Tests
+
+`pnpm run test:e2e` starts the test governing site on port 8892 and the test brand site on port 8895. Both load `tests/_data/plugins/algolia-helper.php`, so no request reaches Algolia.
 
 ## Background jobs
 

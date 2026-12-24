@@ -52,8 +52,10 @@ add_filter(
 			return $preempt;
 		}
 
+		// Only reroute `localhost`. Any other host, including the rerouted `host.docker.internal` request below,
+		// goes out unchanged; re-sending it from here would run this filter again, forever.
 		$parsed = wp_parse_url( $url );
-		if ( ! is_array( $parsed ) || empty( $parsed['host'] ) ) {
+		if ( ! is_array( $parsed ) || 'localhost' !== ( $parsed['host'] ?? '' ) ) {
 			return $preempt;
 		}
 

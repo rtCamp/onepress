@@ -7,6 +7,7 @@ This guide only holds what is specific to OneDesign.
 ## Table of Contents
 
 - [Directory Structure](#directory-structure)
+- [E2E Tests](#e2e-tests)
 
 ## Directory Structure
 
@@ -108,6 +109,7 @@ This guide only holds what is specific to OneDesign.
 │   │   └── php-coverage.xml # PHPUnit code coverage report (XML).
 │   │   # Playwright end-to-end tests.
 │   ├── e2e/
+│   │   └── _support/        # Shared Playwright fixtures and utilities.
 │   │   # Vitest unit tests.
 │   ├── js/
 │   │   └── tsconfig.json     # Test TypeScript config.
@@ -129,6 +131,7 @@ This guide only holds what is specific to OneDesign.
 ├── .browserslistrc               # Browserslist configuration.
 ├── .phpcs.xml.dist               # PHPCS configuration
 ├── .wp-env.test.json             # Plugin-specific wp-env configuration (port 8891).
+├── .wp-env.test-child.json       # wp-env configuration of the test brand site (port 8890).
 ├── blueprint.json                # WordPress Playground blueprint configuration.
 ├── babel.config.js               # Babel configuration.
 ├── composer.json                 # PHP dependencies.
@@ -145,3 +148,7 @@ This guide only holds what is specific to OneDesign.
 ```
 
 </details>
+
+## E2E Tests
+
+`pnpm run test:e2e` starts the test governing site on port 8891 and the test brand site on port 8890.
