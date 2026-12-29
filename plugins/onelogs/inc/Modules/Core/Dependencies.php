@@ -2,12 +2,12 @@
 /**
  * Dependency checker for OneLogs.
  *
- * @package OneLogs
+ * @package OneLogs\Modules\Core
  */
 
 declare( strict_types = 1 );
 
-namespace OneLogs;
+namespace OneLogs\Modules\Core;
 
 /**
  * Class Dependencies

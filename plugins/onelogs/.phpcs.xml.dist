@@ -10,9 +10,10 @@
 	<file>./inc/</file>
 	<file>./tests/phpunit</file>
 	<file>./onelogs.php</file>
+	<file>./uninstall.php</file>
+
 	<!-- Scan the localhost-helper used by tests -->
 	<file>../../tests/_data/plugins/localhost-helper.php</file>
-	<file>./uninstall.php</file>
 
 	<!-- Strip the file paths down to the relevant bit -->
 	<arg name="basepath" value="./" />
