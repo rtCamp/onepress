@@ -100,7 +100,7 @@ Logs are synchronized in real-time using secure REST API communication. Updates 
 
 == Changelog ==
 
-See <a href="https://github.com/rtCamp/OneLogs/blob/main/CHANGELOG.md" target="_blank">CHANGELOG.md</a> for detailed changelog.
+See [CHANGELOG.md](https://github.com/rtCamp/onepress/blob/main/plugins/onelogs/CHANGELOG.md) for the detailed changelog.
 
 == Troubleshooting ==
 
@@ -117,10 +117,10 @@ See <a href="https://github.com/rtCamp/OneLogs/blob/main/CHANGELOG.md" target="_
 
 == Support ==
 
-For support, feature requests, and bug reports, please visit our <a href="https://github.com/rtCamp/OneLogs" target="_blank">GitHub repository</a>.
+For support, feature requests, and bug reports, please visit our [GitHub repository](https://github.com/rtCamp/onepress).
 
 == Contributing ==
 
-OneLogs is open source and welcomes contributions. Visit our <a href="https://github.com/rtCamp/OneLogs" target="_blank">GitHub repository</a> to contribute code, report issues, or suggest features.
+OneLogs is open source and welcomes contributions. Visit our [GitHub repository](https://github.com/rtCamp/onepress) to contribute code, report issues, or suggest features.
 
 Development guidelines and contributing information can be found in our repository documentation.
