@@ -2,11 +2,11 @@
 Contributors: rtcamp, whopiyush, patil-vipul, up1512001, justlevine, aviral-mittal, rishavjeet, vishal4669, vishalkakadiya
 Donate link: https://rtcamp.com/
 Tags: OneLogs, Site Logs, Site Activity, Activity Logs, Stream, Multisite, Network, OnePress, Audit, Compliance
-Requires at least: 6.8
-Tested up to: 6.9
-<!-- x-release-please-start-version -->
+Requires at least: 6.9
+Tested up to: 7.2
+<!-- x-release-please-start-version: -->
 Stable tag: 1.0.3
-<!-- x-release-please-end -->
+<!-- x-release-please-end: -->
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html

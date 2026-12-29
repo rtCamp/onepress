@@ -52,9 +52,6 @@ final class Main {
 	private function setup(): void {
 		// Ensure pretty permalinks are enabled, and Stream is active.
 		if ( $this->has_pretty_permalinks() ) {
-			// @todo - remove when submitting to .org, as this is handled by WordPress core.
-			$this->load_textdomain();
-
 			/**
 			 * Load the plugin classes.
 			 *
@@ -99,24 +96,6 @@ final class Main {
 		}
 
 		return false;
-	}
-
-	/**
-	 * Load the plugin textdomain.
-	 *
-	 * @todo this should be removed before submitting to .org
-	 */
-	private function load_textdomain(): void {
-		add_action(
-			'init',
-			static function (): void {
-				load_plugin_textdomain(
-					'onelogs',
-					false,
-					dirname( (string) ONELOGS_PLUGIN_BASENAME ) . '/languages/'
-				);
-			}
-		);
 	}
 
 	/**
