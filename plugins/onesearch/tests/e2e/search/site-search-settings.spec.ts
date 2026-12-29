@@ -6,7 +6,7 @@ import {
 	BRAND_SITE,
 	BRAND_SITE_KEY,
 	BRAND_SITE_URL,
-	GOVERNING_SITE_URL,
+	GOVERNING_SITE_KEY,
 	OPTION,
 	connectSites,
 	expect,
@@ -39,7 +39,7 @@ test.describe( 'site search settings', () => {
 		await oneSearch.updateSettings( {
 			[ OPTION.indexableEntities ]: {
 				entities: {
-					[ GOVERNING_SITE_URL ]: [ 'post' ],
+					[ GOVERNING_SITE_KEY ]: [ 'post' ],
 					[ BRAND_SITE_KEY ]: [ 'post' ],
 				},
 			},
@@ -81,7 +81,7 @@ test.describe( 'site search settings', () => {
 				.toContainEqual(
 					[
 						`site_url:"${ BRAND_SITE_KEY }"`,
-						`site_url:"${ GOVERNING_SITE_URL }"`,
+						`site_url:"${ GOVERNING_SITE_KEY }"`,
 					].sort()
 				);
 		} );
@@ -97,7 +97,7 @@ test.describe( 'site search settings', () => {
 			await expect( async () => {
 				await page.goto( governingSearch );
 				expect( ( await searchedSites( oneSearch ) ).at( -1 ) ).toEqual(
-					[ `site_url:"${ GOVERNING_SITE_URL }"` ]
+					[ `site_url:"${ GOVERNING_SITE_KEY }"` ]
 				);
 			} ).toPass( { timeout: 10_000 } );
 		} );
@@ -123,13 +123,13 @@ test.describe( 'site search settings', () => {
 		await oneSearch.updateSettings( {
 			[ OPTION.indexableEntities ]: {
 				entities: {
-					[ GOVERNING_SITE_URL ]: [ 'post' ],
+					[ GOVERNING_SITE_KEY ]: [ 'post' ],
 					[ BRAND_SITE_KEY ]: [ 'post' ],
 				},
 			},
 		} );
 		await brandSite.setAlgoliaSearchHits( [
-			searchHit( governingPost, GOVERNING_SITE_URL ),
+			searchHit( governingPost, GOVERNING_SITE_KEY ),
 		] );
 
 		const brandSettings = page.getByRole( 'group', {
@@ -177,7 +177,7 @@ test.describe( 'site search settings', () => {
 				.toContainEqual(
 					[
 						`site_url:"${ BRAND_SITE_KEY }"`,
-						`site_url:"${ GOVERNING_SITE_URL }"`,
+						`site_url:"${ GOVERNING_SITE_KEY }"`,
 					].sort()
 				);
 		} );

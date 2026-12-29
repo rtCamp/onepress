@@ -393,7 +393,7 @@ pnpm run test:js:coverage
 
 ### Playwright
 
-End-to-end tests run against the plugin's own test site (`pnpm run wp-env:test start` first). Run them with the following command:
+End-to-end tests start the plugin's test sites and run against them:
 
 ```bash
 pnpm run test:e2e

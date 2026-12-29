@@ -3,7 +3,7 @@
  */
 import {
 	BRAND_SITE_KEY,
-	GOVERNING_SITE_URL,
+	GOVERNING_SITE_KEY,
 	JOB_TIMEOUT,
 	OPTION,
 	connectSites,
@@ -22,7 +22,7 @@ test.describe( 'content sync', () => {
 		await oneSearch.updateSettings( {
 			[ OPTION.indexableEntities ]: {
 				entities: {
-					[ GOVERNING_SITE_URL ]: [ 'post' ],
+					[ GOVERNING_SITE_KEY ]: [ 'post' ],
 					[ BRAND_SITE_KEY ]: [ 'post' ],
 				},
 			},

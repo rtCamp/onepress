@@ -63,11 +63,17 @@ jobs:
       - name: Point the Blueprint at the PR builds
         id: blueprint
         run: |
+          set -o pipefail
           installs="$(
             for file in plugins/*/blueprint.json; do
               slug="$(basename "$(dirname "$file")")"
-              jq -c --arg slug "$slug" \
-                '.steps[] | select(.step == "installPlugin") | .pluginData.url = "{{ARTIFACT_URL:\($slug)}}"' "$file"
+              # Only replace the current plugin's zip URL.
+              jq -ce --arg slug "$slug" \
+                '[.steps[] | select(.step == "installPlugin")
+                    | if .pluginData.resource == "url" and (.pluginData.url | tostring | endswith("/\($slug).zip"))
+                      then .pluginData.url = "{{ARTIFACT_URL:\($slug)}}" else . end]
+                  | if any(.[]; .pluginData.url == "{{ARTIFACT_URL:\($slug)}}") then .[]
+                    else error("no installPlugin step installs \($slug).zip from a URL") end' "$file" || exit 1
             done | jq -s -c .
           )"
           files=(plugins/*/blueprint.json)

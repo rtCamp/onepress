@@ -3,7 +3,7 @@
  */
 import {
 	BRAND_SITE_KEY,
-	GOVERNING_SITE_URL,
+	GOVERNING_SITE_KEY,
 	OPTION,
 	connectSites,
 	expect,
@@ -31,14 +31,14 @@ test.describe( 'search results in themes', () => {
 		await oneSearch.updateSettings( {
 			[ OPTION.indexableEntities ]: {
 				entities: {
-					[ GOVERNING_SITE_URL ]: [ 'post' ],
+					[ GOVERNING_SITE_KEY ]: [ 'post' ],
 					[ BRAND_SITE_KEY ]: [ 'post' ],
 				},
 			},
 			[ OPTION.searchSettings ]: {
-				[ GOVERNING_SITE_URL ]: {
+				[ GOVERNING_SITE_KEY ]: {
 					algolia_enabled: true,
-					searchable_sites: [ GOVERNING_SITE_URL, BRAND_SITE_KEY ],
+					searchable_sites: [ GOVERNING_SITE_KEY, BRAND_SITE_KEY ],
 				},
 			},
 		} );
