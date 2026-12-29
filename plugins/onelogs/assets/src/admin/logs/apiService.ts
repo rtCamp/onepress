@@ -141,5 +141,5 @@ const oneLogsFetch = async < T extends fetchReturn >(
 
 	const result = apiResponse as APIResponse;
 
-	return ( returnKey ? result[ returnKey ] ?? [] : result ) as T;
+	return ( returnKey ? ( result[ returnKey ] ?? [] ) : result ) as T;
 };

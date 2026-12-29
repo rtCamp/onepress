@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig.json",
-	"extends": "./tsconfig.base.json",
+	"extends": "@onepress/config/tsconfig/base.json",
 	"compilerOptions": {
 		"noEmit": true,
 		"rootDir": ".",
@@ -8,12 +8,13 @@
 		"paths": {
 			"@/*": [ "./assets/src/*" ]
 		},
-		"types": [ "jest", "node" ]
+		"types": [ "node", "@testing-library/jest-dom/vitest" ]
 	},
 	"include": [
 		"**/*.d.ts",
 		"**/*.cjs",
 		"**/*.mjs",
+		"**/*.mts",
 		"**/*.ts",
 		"**/*.tsx",
 		"**/*.json"
@@ -21,6 +22,7 @@
 	"exclude": [
 		"**/build/*",
 		"vendor/*",
+		"vendor-prefixed/*",
 		"node_modules/*",
 		"eslint.config.mjs"
 	]

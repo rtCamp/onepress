@@ -1,6 +1,8 @@
 /**
  * External dependencies
  */
+import type { MockInstance, MockedFunction } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 /**
  * WordPress dependencies
@@ -9,11 +11,11 @@ import apiFetch from '@wordpress/api-fetch';
 
 import OnboardingScreen from '@/admin/onboarding/page';
 
-const mockedApiFetch = apiFetch as jest.MockedFunction< typeof apiFetch >;
+const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 
 describe( 'OnboardingScreen', () => {
-	let consoleWarnSpy: jest.SpyInstance;
-	let consoleErrorSpy: jest.SpyInstance;
+	let consoleWarnSpy: MockInstance;
+	let consoleErrorSpy: MockInstance;
 
 	beforeEach( () => {
 		mockedApiFetch.mockReset();
@@ -24,10 +26,10 @@ describe( 'OnboardingScreen', () => {
 		};
 
 		// Suppress WordPress component deprecation warnings (outside our control)
-		consoleWarnSpy = jest
+		consoleWarnSpy = vi
 			.spyOn( console, 'warn' )
 			.mockImplementation( () => {} );
-		consoleErrorSpy = jest
+		consoleErrorSpy = vi
 			.spyOn( console, 'error' )
 			.mockImplementation( () => {} );
 	} );
@@ -57,9 +59,11 @@ describe( 'OnboardingScreen', () => {
 		render( <OnboardingScreen /> );
 
 		// WordPress renders notices in both accessibility region and visible content
-		expect(
-			await screen.findAllByText( 'Error fetching site type.' )
-		).toHaveLength( 2 );
+		await waitFor( () =>
+			expect(
+				screen.getAllByText( 'Error fetching site type.' )
+			).toHaveLength( 2 )
+		);
 	} );
 
 	it( 'saves the chosen site type', async () => {

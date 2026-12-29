@@ -1,6 +1,8 @@
 /**
  * External dependencies
  */
+import type { Mock } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -17,7 +19,7 @@ const baseFormData: SiteData = {
 const okResponse = () =>
 	( {
 		ok: true,
-		json: jest.fn().mockResolvedValue( {} ),
+		json: vi.fn().mockResolvedValue( {} ),
 	} ) as unknown as Response;
 
 const errorResponse = (
@@ -25,19 +27,19 @@ const errorResponse = (
 ) =>
 	( {
 		ok: false,
-		json: jest.fn().mockResolvedValue( { message } ),
+		json: vi.fn().mockResolvedValue( { message } ),
 	} ) as unknown as Response;
 
 function SiteModalHarness( {
 	initialData = baseFormData,
 	editing = false,
 	originalData,
-	onSubmit = jest.fn().mockResolvedValue( okResponse() ),
+	onSubmit = vi.fn().mockResolvedValue( okResponse() ),
 }: {
 	initialData?: SiteData;
 	editing?: boolean;
 	originalData?: SiteData;
-	onSubmit?: jest.Mock< Promise< Response >, [] >;
+	onSubmit?: Mock< () => Promise< Response > >;
 } ) {
 	const [ formData, setFormData ] = useState( initialData );
 
@@ -46,7 +48,7 @@ function SiteModalHarness( {
 			formData={ formData }
 			setFormData={ setFormData }
 			onSubmit={ onSubmit }
-			onClose={ jest.fn() }
+			onClose={ vi.fn() }
 			editing={ editing }
 			originalData={ originalData }
 		/>
@@ -90,9 +92,9 @@ describe( 'SiteModal', () => {
 	} );
 
 	it( 'shows a health check error when the remote site rejects the credentials', async () => {
-		const onSubmit = jest.fn().mockResolvedValue( okResponse() );
-		global.fetch = jest.fn().mockResolvedValue( {
-			json: jest.fn().mockResolvedValue( { success: false } ),
+		const onSubmit = vi.fn().mockResolvedValue( okResponse() );
+		global.fetch = vi.fn().mockResolvedValue( {
+			json: vi.fn().mockResolvedValue( { success: false } ),
 		} ) as typeof fetch;
 
 		render( <SiteModalHarness onSubmit={ onSubmit } /> );
@@ -109,9 +111,9 @@ describe( 'SiteModal', () => {
 	} );
 
 	it( 'shows an error when saving the site fails', async () => {
-		const onSubmit = jest.fn().mockResolvedValue( errorResponse() );
-		global.fetch = jest.fn().mockResolvedValue( {
-			json: jest.fn().mockResolvedValue( { success: true } ),
+		const onSubmit = vi.fn().mockResolvedValue( errorResponse() );
+		global.fetch = vi.fn().mockResolvedValue( {
+			json: vi.fn().mockResolvedValue( { success: true } ),
 		} ) as typeof fetch;
 
 		render( <SiteModalHarness onSubmit={ onSubmit } /> );
@@ -128,7 +130,7 @@ describe( 'SiteModal', () => {
 	} );
 
 	it( 'handles unexpected fetch failures gracefully', async () => {
-		global.fetch = jest
+		global.fetch = vi
 			.fn()
 			.mockRejectedValue( new Error( 'network failed' ) ) as typeof fetch;
 
@@ -145,9 +147,9 @@ describe( 'SiteModal', () => {
 	} );
 
 	it( 'submits after a successful health check', async () => {
-		const onSubmit = jest.fn().mockResolvedValue( okResponse() );
-		global.fetch = jest.fn().mockResolvedValue( {
-			json: jest.fn().mockResolvedValue( { success: true } ),
+		const onSubmit = vi.fn().mockResolvedValue( okResponse() );
+		global.fetch = vi.fn().mockResolvedValue( {
+			json: vi.fn().mockResolvedValue( { success: true } ),
 		} ) as typeof fetch;
 
 		render( <SiteModalHarness onSubmit={ onSubmit } /> );

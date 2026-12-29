@@ -84,10 +84,7 @@ export type APIResponse = {
 export type StringArrayResponse = string[];
 
 export type fetchReturn =
-	| APIResponse
-	| StringArrayResponse
-	| string
-	| SharedSite[];
+	APIResponse | StringArrayResponse | string | SharedSite[];
 
 export interface SharedSite {
 	api_key: string;

@@ -133,7 +133,7 @@ export const LogsTable: React.FC< LogsTableProps > = ( {
 													? __(
 															'Governing Site',
 															'onelogs'
-													  )
+														)
 													: SITE_NAME }
 											</span>
 										) }

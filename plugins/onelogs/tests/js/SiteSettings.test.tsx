@@ -1,14 +1,21 @@
 /**
  * External dependencies
  */
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import SiteSettings from '@/components/SiteSettings';
 
+// The component loads the key and the governing site again when the key it loads differs from the localized one, and
+// the second load replaces the elements the first one rendered. Localize the key the server returns, as PHP does.
+vi.hoisted( () => {
+	Object.assign( window.OneLogsSettings, { apiKey: 'brand-secret' } );
+} );
+
 const okJson = ( data: unknown ) =>
 	( {
 		ok: true,
-		json: jest.fn().mockResolvedValue( data ),
+		json: vi.fn().mockResolvedValue( data ),
 	} ) as unknown as Response;
 
 const siteSettingsFetch = ( handlers: {
@@ -21,7 +28,7 @@ const siteSettingsFetch = ( handlers: {
 	failRegenerate?: boolean;
 	failDisconnect?: boolean;
 } ) =>
-	jest.fn( async ( input: RequestInfo | URL, init?: RequestInit ) => {
+	vi.fn( async ( input: RequestInfo | URL, init?: RequestInit ) => {
 		const url = String( input );
 		const method = init?.method ?? 'GET';
 
@@ -58,7 +65,7 @@ const siteSettingsFetch = ( handlers: {
 
 			return {
 				ok: handlers.deleteOk ?? true,
-				json: jest.fn().mockResolvedValue( {} ),
+				json: vi.fn().mockResolvedValue( {} ),
 			} as unknown as Response;
 		}
 
@@ -68,18 +75,21 @@ const siteSettingsFetch = ( handlers: {
 describe( 'SiteSettings', () => {
 	it( 'loads the api key and governing site details', async () => {
 		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+			secretKey: 'server-secret',
 			governingSiteUrl: 'https://governing.example.com/',
 		} );
 
 		render( <SiteSettings /> );
 
-		expect(
-			await screen.findByDisplayValue( 'brand-secret' )
-		).toBeInTheDocument();
-		expect(
-			screen.getByDisplayValue( 'https://governing.example.com/' )
-		).toBeInTheDocument();
+		// The server's key differs from the localized one here, so the card is rendered twice: query again until it settles.
+		await waitFor( () => {
+			expect(
+				screen.getByDisplayValue( 'server-secret' )
+			).toBeInTheDocument();
+			expect(
+				screen.getByDisplayValue( 'https://governing.example.com/' )
+			).toBeInTheDocument();
+		} );
 	} );
 
 	it( 'shows an error when loading the api key fails', async () => {
@@ -180,7 +190,7 @@ describe( 'SiteSettings', () => {
 			secretKey: 'brand-secret',
 			governingSiteUrl: 'https://governing.example.com/',
 		} );
-		navigator.clipboard.writeText = jest
+		navigator.clipboard.writeText = vi
 			.fn()
 			.mockRejectedValueOnce( new Error( 'clipboard failed' ) );
 

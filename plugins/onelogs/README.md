@@ -57,7 +57,7 @@ While Stream provides detailed local logging, OneLogs takes it a step further, a
 ## Requirements
 
 | Requirement   | Version                                                                                   |
-|---------------|-------------------------------------------------------------------------------------------|
+| ------------- | ----------------------------------------------------------------------------------------- |
 | WordPress     | >= 6.8                                                                                    |
 | PHP           | >= 8.2                                                                                    |
 | Prerequisites | [Stream](https://wordpress.org/plugins/stream/) plugin installed and active on all sites. |
@@ -67,7 +67,7 @@ While Stream provides detailed local logging, OneLogs takes it a step further, a
 1. Download the OneLogs plugin ZIP from the [latest GitHub release](https://github.com/rtCamp/OneLogs/releases/latest) and install it on your WordPress websites.
 2. Ensure the [Stream](https://wordpress.org/plugins/stream/) plugin is active on all sites.
 3. Activate the plugin via the WordPress Admin's `Plugins` screen.
-    - For multisite installations, make sure to `Network Activate` the plugin.
+   - For multisite installations, make sure to `Network Activate` the plugin.
 4. Visit the `Dashboard > OneLogs > Settings` page to configure the Governing and Brand sites.
 
 ## How It Works
@@ -80,17 +80,17 @@ While Stream provides detailed local logging, OneLogs takes it a step further, a
 4. Copy the API keys generated for each Brand Site from their respective settings pages.
 5. In the Governing Site settings, register each Brand Site by adding:
 
-    - Site name
-    - URL
-    - API key
+   - Site name
+   - URL
+   - API key
 
 ### Accessing the Logs Dashboard
 
 1. On your Governing Site, open `OneLogs > Logs` from the sidebar.
 2. Use the Site Selector dropdown to switch between:
 
-    - Governing Site logs
-    - Any connected Brand Site logs
+   - Governing Site logs
+   - Any connected Brand Site logs
 
 3. On the Governing Site, Governing Site will be selected by default, on the Brand Sites, the respective Brand Site will be selected by default.
 4. Use the Search field to find events by summary text.
@@ -134,14 +134,14 @@ Yes. You can export filtered or complete log datasets to CSV directly from the d
 
 1. **No brand site logs visible on the Governing Site**
 
-    - Ensure both `Stream` and `OneLogs` plugins are active on each Brand Site.
-    - Verify API keys and REST endpoints are correctly configured.
-    - Verify any customizations made to REST API permissions.
+   - Ensure both `Stream` and `OneLogs` plugins are active on each Brand Site.
+   - Verify API keys and REST endpoints are correctly configured.
+   - Verify any customizations made to REST API permissions.
 
 2. **CSV export missing data**
 
-    - Try exporting without filters to confirm the data is correctly fetched.
-    - Verify configured filters aren't too restrictive.
+   - Try exporting without filters to confirm the data is correctly fetched.
+   - Verify configured filters aren't too restrictive.
 
 ## Get Involved
 

@@ -1,9 +1,7 @@
 /* onelogs admin styles */
 
 #onelogs-settings-page {
-
 	&:has(.components-snackbar-list) {
-
 		.components-snackbar-list {
 			position: fixed;
 			bottom: 20px;
@@ -17,7 +15,6 @@
 	}
 
 	&:not(:has(.components-snackbar-list)) {
-
 		.components-snackbar {
 			position: fixed;
 			bottom: 20px;
@@ -27,7 +24,8 @@
 		}
 	}
 
-	.components-notice__content { // stylelint-disable-line -- WordPress generates classnames with underscores
+	// stylelint-disable-next-line selector-class-pattern -- WordPress generates classnames with underscores
+	.components-notice__content {
 		white-space: pre-line !important;
 	}
 
@@ -55,7 +53,6 @@
 		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 	}
-
 }
 
 [id="onelogs-site-selection-modal"] {
@@ -68,7 +65,6 @@
 }
 
 body.onelogs-site-selection-modal {
-
 	&::before {
 		content: "";
 		position: fixed;
@@ -82,7 +78,6 @@ body.onelogs-site-selection-modal {
 }
 
 [id="toplevel_page_onelogs"] {
-
 	.dashicons-admin-generic::before {
 		content: url(../images/logo.svg) !important;
 	}

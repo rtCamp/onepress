@@ -5,6 +5,7 @@
 fixes:
   - '/var/www/html/wp-content/lib/framework/::lib/framework/'
   - '/var/www/html/wp-content/plugins/onedesign/::plugins/onedesign/'
+  - '/var/www/html/wp-content/plugins/onelogs/::plugins/onelogs/'
   - '/var/www/html/wp-content/plugins/onesearch/::plugins/onesearch/'
 
 coverage:
@@ -32,6 +33,10 @@ flag_management:
       paths: ['plugins/onedesign/']
     - name: onedesign-php
       paths: ['plugins/onedesign/']
+    - name: onelogs-js
+      paths: ['plugins/onelogs/']
+    - name: onelogs-php
+      paths: ['plugins/onelogs/']
     - name: onesearch-js
       paths: ['plugins/onesearch/']
     - name: onesearch-php

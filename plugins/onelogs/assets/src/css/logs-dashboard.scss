@@ -47,7 +47,6 @@
 	grid-template-rows: 75px;
 	padding-bottom: 16px;
 
-
 	.components-base-control {
 		margin-bottom: 0;
 	}
@@ -156,14 +155,12 @@
 	}
 
 	.onelogs-context-column {
-
 		@media (max-width: 769px) {
 			display: none;
 		}
 	}
 
 	.onelogs-subject-column {
-
 		@media (max-width: 480px) {
 			display: none;
 		}
@@ -178,7 +175,6 @@
 	}
 
 	.onelogs-ip-column {
-
 		@media (max-width: 990px) {
 			display: none;
 		}
@@ -297,4 +293,3 @@
 	border-left: 4px solid #d63638;
 	margin: 20px 0;
 }
-

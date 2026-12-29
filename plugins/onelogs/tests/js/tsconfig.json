@@ -3,8 +3,7 @@
 	"extends": "../../tsconfig.json",
 	"compilerOptions": {
 		"noEmit": true,
-		"baseUrl": "../../",
-		"types": [ "jest", "node", "@testing-library/jest-dom" ]
+		"baseUrl": "../../"
 	},
 	"include": [
 		"./**/*.ts",
@@ -12,5 +11,10 @@
 		"../../assets/src/**/*.ts",
 		"../../assets/src/**/*.tsx"
 	],
-	"exclude": [ "../../node_modules", "../../build", "../../vendor" ]
+	"exclude": [
+		"../../node_modules",
+		"../../build",
+		"../../vendor",
+		"../../vendor-prefixed"
+	]
 }
