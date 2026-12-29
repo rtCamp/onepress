@@ -6,7 +6,7 @@ import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 /**
  * Internal dependencies
  */
-import { BRAND_URL } from './constants';
+import { BRAND_SITE_URL } from './constants';
 
 type BrandSite = {
 	name: string;
@@ -59,7 +59,7 @@ export async function resetSites(
 export async function connectSites(
 	requestUtils: RequestUtils,
 	brandRequestUtils: RequestUtils,
-	sites: BrandSite[] = [ { name: 'Brand One', url: BRAND_URL } ]
+	sites: BrandSite[] = [ { name: 'Brand One', url: BRAND_SITE_URL } ]
 ): Promise< Array< BrandSite & { id: string } > > {
 	await Promise.all( [
 		updateSettings( requestUtils, {

@@ -470,7 +470,10 @@ jobs:
         with:
           timeout_minutes: 10
           max_attempts: 3
-          command: cd "$PACKAGE_PATH" && pnpm run wp-env:test start
+          command: |
+            cd "$PACKAGE_PATH" &&
+            pnpm run wp-env:test start &&
+            { [ ! -f .wp-env.test-child.json ] || pnpm run wp-env:test-child start; }
 
       - name: Run E2E tests
         run: pnpm run test:e2e
