@@ -138,7 +138,7 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
    pnpm run wp-env:test start
    ```
 
-   The governing and brand sites have every plugin active, along with `tests/_data/plugins/localhost-helper.php`, so the two sites can reach each other. Their default configuration:
+   The governing and brand sites have every plugin active, along with `tests/_data/plugins/localhost-helper.php`, so the two sites can reach each other. OneLogs needs the Stream plugin, which both sites install from a pinned WordPress.org zip (`stream.4.5.2.zip` in `.wp-env.json` and `.wp-env.child.json`). Stream comes first in both files, because wp-env activates the plugins in list order and OneLogs requires Stream. Their default configuration:
 
    **Governing Site (wp-env):**
 
@@ -154,14 +154,14 @@ This guide covers every plugin in the repository. Each plugin's own guide only h
      - WP Admin Username: `admin`
      - WP Admin Password: `password`
 
-   **Test Environment (wp-env:test), one per plugin, with only that plugin:**
+   **Test Environment (wp-env:test), one per plugin, with only that plugin and what it needs:**
 
-   - Site URL: <http://localhost:8891> (OneDesign), <http://localhost:8892> (OneSearch). Each plugin's port is in its `.wp-env.test.json`.
+   - Site URL: <http://localhost:8891> (OneDesign), <http://localhost:8892> (OneSearch), <http://localhost:8896> (OneLogs). Each plugin's port is in its `.wp-env.test.json`.
    - WP Admin URL: the site URL followed by `/wp-admin/`
      - WP Admin Username: `admin`
      - WP Admin Password: `password`
 
-   Every site has its own port, so they can all run at the same time. A new plugin's test site takes the next free port from 8891 up.
+   Every site has its own port, so they can all run at the same time. A new plugin's test site takes a port from 8891 up that no other `.wp-env*.json` uses.
 
 5. Install the plugin's PHP dependencies with Composer:
 
