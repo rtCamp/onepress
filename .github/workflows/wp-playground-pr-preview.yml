@@ -67,8 +67,8 @@ jobs:
           installs="$(
             for file in plugins/*/blueprint.json; do
               slug="$(basename "$(dirname "$file")")"
+              # Only replace the current plugin's zip URL.
               jq -ce --arg slug "$slug" \
-                # Only replace the current plugin's zip URL.
                 '[.steps[] | select(.step == "installPlugin")
                     | if .pluginData.resource == "url" and (.pluginData.url | tostring | endswith("/\($slug).zip"))
                       then .pluginData.url = "{{ARTIFACT_URL:\($slug)}}" else . end]
