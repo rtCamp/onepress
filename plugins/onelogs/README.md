@@ -1,4 +1,4 @@
-![Banner](./wp-assets/banner.png)
+![Banner](./.wordpress-org/banner.png)
 
 # OneLogs
 
