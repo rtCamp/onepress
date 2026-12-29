@@ -10,7 +10,7 @@ import {
 	ADMIN_PAGE,
 	BRAND_SITE,
 	BRAND_SITE_KEY,
-	GOVERNING_SITE_URL,
+	GOVERNING_SITE_KEY,
 	JOB_TIMEOUT,
 	OPTION,
 	connectSites,
@@ -121,7 +121,7 @@ test.describe( 'indices and search screen', () => {
 		} );
 
 		await test.step( 'pick Posts from each site’s own post types', async () => {
-			await expect( governing ).toContainText( GOVERNING_SITE_URL );
+			await expect( governing ).toContainText( GOVERNING_SITE_KEY );
 			await governingChips.click();
 			await expect(
 				entityMenu( page ).getByRole( 'checkbox', {
@@ -155,14 +155,14 @@ test.describe( 'indices and search screen', () => {
 			await expectIndexingRun(
 				oneSearch,
 				{
-					[ GOVERNING_SITE_URL ]: 'completed',
+					[ GOVERNING_SITE_KEY ]: 'completed',
 					[ BRAND_SITE_KEY ]: 'completed',
 				},
 				async () => {
 					await expectIndexedPost(
 						oneSearch,
 						governingPost,
-						GOVERNING_SITE_URL
+						GOVERNING_SITE_KEY
 					);
 					await expectIndexedPost(
 						brandSite,
@@ -198,7 +198,7 @@ test.describe( 'indices and search screen', () => {
 		await oneSearch.updateSettings( {
 			[ OPTION.indexableEntities ]: {
 				entities: {
-					[ GOVERNING_SITE_URL ]: [ 'post' ],
+					[ GOVERNING_SITE_KEY ]: [ 'post' ],
 					[ BRAND_SITE_KEY ]: [ 'post' ],
 				},
 			},
@@ -224,14 +224,14 @@ test.describe( 'indices and search screen', () => {
 			await expectIndexingRun(
 				oneSearch,
 				{
-					[ GOVERNING_SITE_URL ]: 'completed',
+					[ GOVERNING_SITE_KEY ]: 'completed',
 					[ BRAND_SITE_KEY ]: 'failed',
 				},
 				async () => {
 					await expectIndexedPost(
 						oneSearch,
 						governingPost,
-						GOVERNING_SITE_URL
+						GOVERNING_SITE_KEY
 					);
 					expect(
 						( await brandSite.indexedRecords() ).map(
@@ -273,7 +273,7 @@ test.describe( 'indices and search screen', () => {
 			await expectIndexingRun(
 				oneSearch,
 				{
-					[ GOVERNING_SITE_URL ]: 'completed',
+					[ GOVERNING_SITE_KEY ]: 'completed',
 					[ BRAND_SITE_KEY ]: 'completed',
 				},
 				() => expectIndexedPost( brandSite, brandPost, BRAND_SITE_KEY )

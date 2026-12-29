@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import {
 	ADMIN_PAGE,
-	GOVERNING_SITE_URL,
+	GOVERNING_SITE_KEY,
 	OPTION,
 	SITE_TYPE,
 	expect,
@@ -34,12 +34,12 @@ test.describe( 'plugin activation', () => {
 		await oneSearch.setSiteType( SITE_TYPE.governing );
 		await oneSearch.updateSettings( {
 			[ OPTION.indexableEntities ]: {
-				entities: { [ GOVERNING_SITE_URL ]: [ 'post' ] },
+				entities: { [ GOVERNING_SITE_KEY ]: [ 'post' ] },
 			},
 			[ OPTION.searchSettings ]: {
-				[ GOVERNING_SITE_URL ]: {
+				[ GOVERNING_SITE_KEY ]: {
 					algolia_enabled: true,
-					searchable_sites: [ GOVERNING_SITE_URL ],
+					searchable_sites: [ GOVERNING_SITE_KEY ],
 				},
 			},
 		} );

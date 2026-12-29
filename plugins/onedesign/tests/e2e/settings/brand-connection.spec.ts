@@ -6,7 +6,13 @@ import path from 'path';
 /**
  * Internal dependencies
  */
-import { BRAND_URL, connectSites, expect, resetSites, test } from '../_support';
+import {
+	BRAND_SITE_URL,
+	connectSites,
+	expect,
+	resetSites,
+	test,
+} from '../_support';
 
 const SETTINGS = [ 'admin.php', 'page=onedesign-settings' ] as const;
 
@@ -63,7 +69,7 @@ test.describe( 'brand site connection', () => {
 		await connectSites( requestUtils, brandRequestUtils, [
 			{
 				name: 'Brand One',
-				url: BRAND_URL,
+				url: BRAND_SITE_URL,
 				logo: logo.source_url,
 				logo_id: logo.id,
 			},

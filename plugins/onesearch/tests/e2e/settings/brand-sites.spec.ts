@@ -6,7 +6,7 @@ import {
 	BRAND_SITE,
 	BRAND_SITE_KEY,
 	BRAND_SITE_URL,
-	GOVERNING_SITE_ORIGIN,
+	GOVERNING_SITE_KEY,
 	GOVERNING_SITE_URL,
 	OPTION,
 	SITE_TYPE,
@@ -41,23 +41,23 @@ async function connectWithSearch(
 	await governing.updateSettings( {
 		[ OPTION.indexableEntities ]: {
 			entities: {
-				[ GOVERNING_SITE_URL ]: [ 'post' ],
+				[ GOVERNING_SITE_KEY ]: [ 'post' ],
 				[ BRAND_SITE_KEY ]: [ 'post' ],
 			},
 		},
 		[ OPTION.searchSettings ]: {
-			[ GOVERNING_SITE_URL ]: {
+			[ GOVERNING_SITE_KEY ]: {
 				algolia_enabled: true,
-				searchable_sites: [ GOVERNING_SITE_URL, BRAND_SITE_KEY ],
+				searchable_sites: [ GOVERNING_SITE_KEY, BRAND_SITE_KEY ],
 			},
 			[ BRAND_SITE_KEY ]: {
 				algolia_enabled: true,
-				searchable_sites: [ BRAND_SITE_KEY, GOVERNING_SITE_URL ],
+				searchable_sites: [ BRAND_SITE_KEY, GOVERNING_SITE_KEY ],
 			},
 		},
 	} );
 	await brand.setAlgoliaSearchHits( [
-		searchHit( governingPost, GOVERNING_SITE_URL ),
+		searchHit( governingPost, GOVERNING_SITE_KEY ),
 	] );
 
 	return {
@@ -118,7 +118,7 @@ test.describe( 'brand sites', () => {
 		await page.goto( BRAND_SETTINGS );
 		await expect(
 			page.getByRole( 'textbox', { name: 'Governing Site URL' } )
-		).toHaveValue( GOVERNING_SITE_ORIGIN );
+		).toHaveValue( GOVERNING_SITE_URL );
 		await expect(
 			page.getByRole( 'button', { name: 'Disconnect Governing Site' } )
 		).toBeEnabled();

@@ -15,7 +15,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 /**
  * Internal dependencies
  */
-import { BRAND_URL } from './constants';
+import { BRAND_SITE_URL } from './constants';
 
 const BRAND_STORAGE_STATE = path.join(
 	process.cwd(),
@@ -24,7 +24,7 @@ const BRAND_STORAGE_STATE = path.join(
 
 async function setUpBrandRequestUtils(): Promise< RequestUtils > {
 	const requestUtils = await RequestUtils.setup( {
-		baseURL: BRAND_URL,
+		baseURL: BRAND_SITE_URL,
 		storageStatePath: BRAND_STORAGE_STATE,
 	} );
 	const nonce = await requestUtils.login();
@@ -33,7 +33,7 @@ async function setUpBrandRequestUtils(): Promise< RequestUtils > {
 	requestUtils.storageState = {
 		cookies,
 		nonce,
-		rootURL: `${ BRAND_URL }/wp-json/`,
+		rootURL: `${ BRAND_SITE_URL }/wp-json/`,
 	};
 
 	return requestUtils;
@@ -58,7 +58,7 @@ const test = base.extend<
 	],
 	brandContext: async ( { browser, brandRequestUtils }, use ) => {
 		const context = await browser.newContext( {
-			baseURL: BRAND_URL,
+			baseURL: BRAND_SITE_URL,
 			storageState: {
 				cookies: brandRequestUtils.storageState?.cookies ?? [],
 				origins: [],
