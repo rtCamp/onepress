@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace OneLogs;
 
+use OneLogs\Modules\Core\Dependencies;
 use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Traits\Singleton;
 
 /**
@@ -50,12 +51,16 @@ final class Main {
 	 */
 	private function setup(): void {
 		// Ensure pretty permalinks are enabled, and Stream is active.
-		if ( $this->has_pretty_permalinks() && Modules\Core\Dependencies::is_ready() ) {
+		if ( $this->has_pretty_permalinks() ) {
 			// @todo - remove when submitting to .org, as this is handled by WordPress core.
 			$this->load_textdomain();
 
-			// Load the plugin classes.
-			$this->load();
+			/**
+			 * Load the plugin classes.
+			 *
+			 * Deferred to give Dependencies time to load.
+			 */
+			add_action( 'plugins_loaded', [ $this, 'load' ] );
 		}
 
 		// Do other stuff here like dep-checking, telemetry, etc.
@@ -117,7 +122,11 @@ final class Main {
 	/**
 	 * Load the plugin classes.
 	 */
-	private function load(): void {
+	public function load(): void {
+		if ( ! Dependencies::is_ready() ) {
+			return;
+		}
+
 		// Loop through all the classes, instantiate them, and register any hooks.
 		$instances = [];
 
