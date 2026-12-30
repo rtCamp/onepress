@@ -1,25 +1,18 @@
-/**
- * WordPress dependencies
- */
-import { useState, useMemo } from '@wordpress/element';
 import {
+	Button,
 	Modal,
+	Notice,
 	TextControl,
 	TextareaControl,
-	Button,
-	Notice,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
+import { useMemo, useState } from '@wordpress/element';
+import type { defaultBrandSite } from '@/admin/settings/page';
 import {
-	getErrorMessage,
 	isValidUrl,
 	normalizeSiteUrlForComparison,
+	withTrailingSlash,
 } from '@onepress/admin';
-import type { defaultBrandSite } from '@/admin/settings/page';
 
 interface ErrorsType {
 	name: string;
@@ -39,8 +32,8 @@ const SiteModal = ( {
 }: {
 	formData: typeof defaultBrandSite;
 	setFormData: ( data: typeof defaultBrandSite ) => void;
-	// Saves the site, and rejects with the reason if it isn't saved.
-	onSubmit: () => Promise< void >;
+	// Resolves true on success, or false or the server's error message on failure.
+	onSubmit: () => Promise< boolean | string >;
 	onClose: () => void;
 	editing: boolean;
 	sites: ( typeof defaultBrandSite )[];
@@ -55,12 +48,12 @@ const SiteModal = ( {
 	const [ showNotice, setShowNotice ] = useState( false );
 	const [ isProcessing, setIsProcessing ] = useState( false );
 
-	// A blank key keeps the stored one, which only works while the site keeps its URL.
-	const typedApiKey = formData.api_key.trim();
+	// A blank API key means the user hasn't typed one yet.
+	const typedApiKey = ( formData.api_key ?? '' ).trim();
 	const needsApiKey =
 		! editing ||
-		normalizeSiteUrlForComparison( formData.url ) !==
-			normalizeSiteUrlForComparison( originalData?.url ?? '' );
+		withTrailingSlash( formData.url.trim() ) !==
+			withTrailingSlash( originalData?.url ?? '' );
 
 	// Check if form data has changed from original data (only for editing mode)
 	const hasChanges = useMemo( () => {
@@ -115,12 +108,11 @@ const SiteModal = ( {
 			return;
 		}
 
-		// check if same url is already added or not.
 		const formKey = normalizeSiteUrlForComparison( formData.url );
 		const isAlreadyExists = sites.some(
 			( site ) =>
 				normalizeSiteUrlForComparison( site.url ) === formKey &&
-				// allow if url is same as original url in editing mode
+				// Allow keeping the original url in editing mode.
 				! (
 					editing &&
 					normalizeSiteUrlForComparison( originalData?.url ?? '' ) ===
@@ -145,17 +137,27 @@ const SiteModal = ( {
 		setShowNotice( false );
 
 		try {
-			// The server connects the brand site before saving it, and undoes that if it can't save.
-			await onSubmit();
-		} catch ( err ) {
+			const submitResponse = await onSubmit();
+
+			if ( submitResponse !== true ) {
+				setErrors( {
+					...newErrors,
+					message:
+						typeof submitResponse === 'string' && submitResponse
+							? submitResponse
+							: __(
+									'An error occurred while saving the site. Please try again.',
+									'oneaccess'
+								),
+				} );
+				setShowNotice( true );
+			}
+		} catch {
 			setErrors( {
 				...newErrors,
-				message: getErrorMessage(
-					err,
-					__(
-						'An error occurred while saving the site. Please try again.',
-						'oneaccess'
-					)
+				message: __(
+					'An unexpected error occurred. Please try again.',
+					'oneaccess'
 				),
 			} );
 			setShowNotice( true );
@@ -219,7 +221,7 @@ const SiteModal = ( {
 					setFormData( { ...formData, url: value } )
 				}
 				help={ __(
-					'It must start with http or https and end with /, like: https://rtcamp.com/',
+					'Starts with http:// or https://, like https://rtcamp.com.',
 					'oneaccess'
 				) }
 				__next40pxDefaultSize
@@ -231,7 +233,7 @@ const SiteModal = ( {
 						? __( 'API Key*', 'oneaccess' )
 						: __( 'API Key', 'oneaccess' )
 				}
-				value={ formData.api_key }
+				value={ formData.api_key ?? '' }
 				onChange={ ( value ) =>
 					setFormData( { ...formData, api_key: value } )
 				}

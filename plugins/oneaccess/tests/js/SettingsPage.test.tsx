@@ -1,11 +1,5 @@
 import SettingsPage from '@/admin/settings/page';
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import {
 	afterEach,
@@ -164,11 +158,7 @@ describe( 'SettingsPage brand sites', () => {
 				path: '/oneaccess/v1/shared-sites',
 				method: 'POST',
 				data: {
-					sites_data: [
-						{ ...listedSite, api_key: '' },
-						{ ...otherListedSite, api_key: '' },
-						newSite,
-					],
+					sites_data: [ listedSite, otherListedSite, newSite ],
 				},
 			} );
 		} );
@@ -235,18 +225,18 @@ describe( 'SettingsPage brand sites', () => {
 			expect( mockedApiFetch.mock.calls[ 0 ]?.[ 0 ].data ).toEqual( {
 				sites_data: [
 					{ ...listedSite, name: 'Brand A renamed', api_key: '' },
-					{ ...otherListedSite, api_key: '' },
+					otherListedSite,
 				],
 			} );
 		} );
 
-		it( 'requires a key when the URL changes, but not for its scheme or trailing slash', () => {
+		it( 'requires a key when the URL changes, but not for its trailing slash', () => {
 			const dialog = openEdit();
 			const update = within( dialog ).getByRole( 'button', {
 				name: 'Update Site',
 			} );
 
-			fillIn( dialog, { url: 'http://brand-a.test' } );
+			fillIn( dialog, { url: 'https://brand-a.test' } );
 			expect( update ).toBeEnabled();
 
 			fillIn( dialog, { url: 'https://brand-a-moved.test/' } );
@@ -258,40 +248,11 @@ describe( 'SettingsPage brand sites', () => {
 			fillIn( dialog, { api_key: 'brand-a-key' } );
 			expect( update ).toBeEnabled();
 		} );
-
-		it( 'shows what the server says the admin must still fix, until dismissed', async () => {
-			const message =
-				'Brand Site saved. Its previous URL (https://brand-a.test/) could not be disconnected.';
-			answer( {
-				shared_sites: [
-					{ ...listedSite, url: 'https://brand-a-moved.test/' },
-					otherListedSite,
-				],
-				message,
-			} );
-
-			const dialog = openEdit();
-			fillIn( dialog, {
-				url: 'https://brand-a-moved.test/',
-				api_key: 'brand-a-key',
-			} );
-			fireEvent.click(
-				within( dialog ).getByRole( 'button', { name: 'Update Site' } )
-			);
-
-			const snackbar = await screen.findByTestId( 'snackbar' );
-			expect( snackbar ).toHaveTextContent( message );
-			expect(
-				within( snackbar ).getByRole( 'button', { name: /dismiss/i } )
-			).toBeInTheDocument();
-			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-		} );
 	} );
 
 	describe( 'removing a site', () => {
 		it( 'removes it through OneAccess by its ID', async () => {
 			answer( {
-				shared_sites: [ otherListedSite ],
 				governing_site_notified: true,
 				message: 'Brand site removed successfully.',
 			} );
@@ -321,28 +282,25 @@ describe( 'SettingsPage brand sites', () => {
 			expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();
 		} );
 
-		it( "warns until dismissed when the brand site didn't confirm disconnection", async () => {
-			window.OneAccessSettings.sharedSites = [ listedSite ];
+		it( "warns until dismissed when the brand site couldn't be notified", async () => {
 			const message =
-				'Brand A was removed, but did not confirm disconnection.';
-			answer( {
-				shared_sites: [],
-				governing_site_notified: false,
-				message,
-			} );
+				'Brand A was removed, but it could not be notified.';
+			answer( { governing_site_notified: false, message } );
 
 			removeSite();
 
-			const snackbar = await screen.findByTestId( 'snackbar' );
-			expect( snackbar ).toHaveTextContent( message );
+			const warning = await screen.findByText( message, {
+				selector: '.components-notice__content',
+			} );
 			expect(
-				within( snackbar ).getByRole( 'button', { name: /dismiss/i } )
-			).toBeInTheDocument();
-			await waitFor( () =>
-				expect(
-					screen.queryByText( listedSite.url )
-				).not.toBeInTheDocument()
-			);
+				screen.queryByText( listedSite.url )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByTestId( 'snackbar' )
+			).not.toBeInTheDocument();
+
+			fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
+			expect( warning ).not.toBeInTheDocument();
 		} );
 	} );
 } );

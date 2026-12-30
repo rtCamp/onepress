@@ -297,8 +297,7 @@ final class Site_To_Site_RequestsTest extends TestCase {
 	 */
 	private function set_up_governing_site(): void {
 		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
-		update_option(
-			Settings::OPTION_GOVERNING_SHARED_SITES,
+		Settings::set_shared_sites(
 			[
 				[
 					'id'      => 'brand-1',

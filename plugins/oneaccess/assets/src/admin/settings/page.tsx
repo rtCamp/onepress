@@ -3,8 +3,8 @@ import { __ } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
 import {
-	getErrorMessage,
 	useNoticeState,
+	type NoticeType,
 	type SiteType,
 } from '@onepress/admin';
 import SiteTable from '@/components/SiteTable';
@@ -12,15 +12,12 @@ import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
 import SiteTypeSettings from '@/components/SiteTypeSettings';
 
-const SITE_TYPE = ( window.OneAccessSettings.siteType as SiteType ) || '';
-const SHARED_SITES_ENDPOINT = '/oneaccess/v1/shared-sites';
-
 export interface BrandSite {
 	id?: string;
 	name: string;
 	url: string;
 	// Only set while the admin types a key.
-	api_key: string;
+	api_key?: string;
 }
 
 export const defaultBrandSite: BrandSite = {
@@ -31,58 +28,29 @@ export const defaultBrandSite: BrandSite = {
 
 export type EditingIndex = number | null;
 
-interface SharedSitesResponse {
-	shared_sites: Omit< BrandSite, 'api_key' >[];
-	// Set when something is left for the admin to fix.
+const SITE_TYPE = ( window.OneAccessSettings.siteType as SiteType ) || '';
+const SHARED_SITES_ENDPOINT = '/oneaccess/v1/shared-sites';
+
+interface DeleteSiteResponse {
+	governing_site_notified?: boolean;
 	message?: string;
 }
-
-interface DeleteSiteResponse extends SharedSitesResponse {
-	governing_site_notified: boolean;
-	message: string;
-}
-
-/**
- * Adds the empty key field the form uses to sites from the server.
- *
- * @param sites The sites, without their keys.
- */
-const toBrandSites = ( sites: Omit< BrandSite, 'api_key' >[] ): BrandSite[] =>
-	sites.map( ( site ) => ( { ...site, api_key: '' } ) );
 
 const SettingsPage = () => {
 	const [ showModal, setShowModal ] = useState( false );
 	const [ editingIndex, setEditingIndex ] = useState< EditingIndex >( null );
-	const [ sites, setSites ] = useState< BrandSite[] >( () =>
-		toBrandSites( window.OneAccessSettings.sharedSites ?? [] )
+	const [ sites, setSites ] = useState< BrandSite[] >(
+		window.OneAccessSettings.sharedSites ?? []
 	);
 	const [ formData, setFormData ] = useState< BrandSite >( defaultBrandSite );
 	const [ notice, setNotice ] = useNoticeState();
 
-	/**
-	 * Reloads when the first site is added or the last one removed, so the menus show the change.
-	 *
-	 * @param previousLength How many sites there were.
-	 * @param nextLength     How many there are now.
-	 */
-	const reloadIfMenusChange = (
-		previousLength: number,
-		nextLength: number
-	): void => {
-		if (
-			( previousLength === 0 && nextLength === 1 ) ||
-			( previousLength === 1 && nextLength === 0 )
-		) {
-			window.location.reload();
-		}
-	};
+	// Kept until dismissed, since each one asks the admin to finish disconnecting a brand site.
+	const [ disconnectNotices, setDisconnectNotices ] = useState<
+		NoticeType[]
+	>( [] );
 
-	/**
-	 * Saves the brand site being added or edited. The server connects it first.
-	 *
-	 * Rejects if it isn't saved, so the modal can show why and stay open.
-	 */
-	const handleFormSubmit = async (): Promise< void > => {
+	const handleFormSubmit = async (): Promise< boolean | string > => {
 		const updated: BrandSite[] =
 			editingIndex !== null
 				? sites.map( ( item, i ) =>
@@ -90,79 +58,85 @@ const SettingsPage = () => {
 					)
 				: [ ...sites, formData ];
 
-		const data = await apiFetch< SharedSitesResponse >( {
-			path: SHARED_SITES_ENDPOINT,
-			method: 'POST',
-			data: { sites_data: updated },
-		} );
+		try {
+			const data = await apiFetch< { shared_sites?: BrandSite[] } >( {
+				path: SHARED_SITES_ENDPOINT,
+				method: 'POST',
+				data: { sites_data: updated },
+			} );
 
-		const previousLength = sites.length;
-		setSites( toBrandSites( data.shared_sites ) );
-		setNotice(
-			data.message
-				? { type: 'warning', message: data.message }
-				: {
-						type: 'success',
-						message: __(
-							'Brand Site saved successfully.',
-							'oneaccess'
-						),
-					}
-		);
-		setFormData( defaultBrandSite );
-		setShowModal( false );
-		setEditingIndex( null );
+			if ( ! data?.shared_sites ) {
+				return false;
+			}
 
-		// A warning stays on screen until it's dismissed.
-		if ( ! data.message ) {
-			reloadIfMenusChange( previousLength, data.shared_sites.length );
+			setSites( data.shared_sites );
+			setFormData( defaultBrandSite );
+			setShowModal( false );
+			setEditingIndex( null );
+
+			if ( data.shared_sites.length === 0 ) {
+				// Reloading causes the menus etc to reflect the missing sites.
+				window.location.reload();
+			}
+
+			setNotice( {
+				type: 'success',
+				message: __( 'Brand Site saved successfully.', 'oneaccess' ),
+			} );
+			return true;
+		} catch ( error ) {
+			// The modal stays open with the server's message, so the admin can fix the input and retry.
+			return ( error as { message?: string } )?.message || false;
 		}
 	};
 
-	/**
-	 * Removes a brand site. The server then asks it to disconnect.
-	 *
-	 * @param index The site's position in the list.
-	 */
 	const handleDelete = async ( index: number | null ): Promise< void > => {
-		const removed = index !== null ? sites[ index ] : undefined;
-		if ( ! removed?.id ) {
+		const removedSite = index !== null ? sites[ index ] : undefined;
+
+		if ( ! removedSite ) {
 			return;
 		}
 
-		let data: DeleteSiteResponse;
+		let response: DeleteSiteResponse;
+
 		try {
-			data = await apiFetch< DeleteSiteResponse >( {
+			response = await apiFetch< DeleteSiteResponse >( {
 				path: `${ SHARED_SITES_ENDPOINT }/${ encodeURIComponent(
-					removed.id
+					removedSite.id ?? ''
 				) }`,
 				method: 'DELETE',
 			} );
 		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: getErrorMessage(
-					error,
-					__(
-						'Error deleting Brand site. Please try again later.',
-						'oneaccess'
-					)
-				),
+				message:
+					( error as { message?: string } )?.message ||
+					__( 'Failed to update shared sites', 'oneaccess' ),
 			} );
 			return;
 		}
 
-		const previousLength = sites.length;
-		setSites( toBrandSites( data.shared_sites ) );
+		setSites( ( current ) =>
+			current.filter( ( site ) => site.id !== removedSite.id )
+		);
 
-		if ( ! data.governing_site_notified ) {
-			// A warning stays on screen until it's dismissed, so the page isn't reloaded.
-			setNotice( { type: 'warning', message: data.message } );
-			return;
+		if ( response?.governing_site_notified === false && response.message ) {
+			const disconnectNotice: NoticeType = {
+				type: 'warning',
+				message: response.message,
+			};
+
+			setDisconnectNotices( ( notices ) => [
+				...notices.filter(
+					( item ) => item.message !== disconnectNotice.message
+				),
+				disconnectNotice,
+			] );
 		}
 
-		setNotice( { type: 'success', message: data.message } );
-		reloadIfMenusChange( previousLength, data.shared_sites.length );
+		if ( response?.governing_site_notified && response.message ) {
+			setNotice( { type: 'success', message: response.message } );
+		}
 	};
 
 	return (
@@ -180,17 +154,34 @@ const SettingsPage = () => {
 			{ !! notice && notice?.message?.length > 0 && (
 				<Snackbar
 					key={ notice.id }
-					explicitDismiss={ notice.type === 'warning' }
+					explicitDismiss={ false }
 					onRemove={ () => setNotice( null ) }
 					className={
-						notice?.type === 'success'
-							? 'onepress-success-notice'
-							: 'onepress-error-notice'
+						notice?.type === 'error'
+							? 'onepress-error-notice'
+							: 'onepress-success-notice'
 					}
 				>
 					{ notice?.message }
 				</Snackbar>
 			) }
+
+			{ disconnectNotices.map( ( disconnectNotice ) => (
+				<Notice
+					key={ disconnectNotice.message }
+					status={ disconnectNotice.type }
+					isDismissible
+					onRemove={ () =>
+						setDisconnectNotices( ( notices ) =>
+							notices.filter(
+								( item ) => item !== disconnectNotice
+							)
+						)
+					}
+				>
+					{ disconnectNotice.message }
+				</Notice>
+			) ) }
 
 			{ ! SITE_TYPE && <SiteTypeSettings /> }
 

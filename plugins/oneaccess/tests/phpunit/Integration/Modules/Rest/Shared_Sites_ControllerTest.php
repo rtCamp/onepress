@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the /shared-sites routes.
+ * Tests for Shared_Sites_Controller.
  *
  * @package OneAccess\Tests\Integration\Modules\Rest
  */
@@ -9,90 +9,47 @@ declare( strict_types = 1 );
 
 namespace OneAccess\Tests\Integration\Modules\Rest;
 
+use OneAccess\Modules\Rest\Abstract_REST_Controller;
 use OneAccess\Modules\Rest\Shared_Sites_Controller;
 use OneAccess\Modules\Settings\Settings;
 use OneAccess\Tests\TestCase;
 use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use WP_REST_Request;
 
 /**
- * A governing site's admin manages its brand sites through the governing site, which connects and disconnects them with the stored keys.
+ * Tests for the /shared-sites route.
  */
 #[CoversClass( Shared_Sites_Controller::class )]
-final class Shared_Sites_ControllerTest extends TestCase {
+#[CoversClass( Abstract_REST_Controller::class )]
+class Shared_Sites_ControllerTest extends TestCase {
 	/**
-	 * Brand A, as stored.
+	 * REST server.
 	 */
-	private const BRAND_A = [
-		'id'      => 'brand-a-id',
-		'name'    => 'Brand A',
-		'url'     => 'https://brand-a.example.org',
-		'api_key' => 'brand-a-key',
-	];
-
-	/**
-	 * Brand A's new URL.
-	 */
-	private const MOVED_URL = 'https://brand-a-moved.example.org';
-
-	/**
-	 * Brand B, which isn't listed yet.
-	 */
-	private const BRAND_B = [
-		'name'    => 'Brand B',
-		'url'     => 'https://brand-b.example.org',
-		'api_key' => 'brand-b-key',
-	];
-
-	/**
-	 * The requests sent to brand sites, as "METHOD URL key".
-	 *
-	 * @var string[]
-	 */
-	private array $sent = [];
-
-	/**
-	 * The status code each brand site answers, by "METHOD URL". Anything else answers 200.
-	 *
-	 * @var array<string,int>
-	 */
-	private array $answers = [];
-
-	/**
-	 * The last request sent, as [ URL, arguments ].
-	 *
-	 * @var array{string,array<string,mixed>}
-	 */
-	private array $last_request;
+	private ?\WP_REST_Server $server;
 
 	/**
 	 * {@inheritDoc}
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 
-		( new Shared_Sites_Controller() )->register_hooks();
-
 		global $wp_rest_server;
-		$wp_rest_server = null;
+		$wp_rest_server = new \WP_REST_Server();
+		$this->server   = $wp_rest_server;
 
 		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
-		update_option( Settings::OPTION_GOVERNING_SHARED_SITES, [ self::BRAND_A ] );
+		$this->log_in_as_oneaccess_admin();
 
-		$admin = self::factory()->user->create_and_get( [ 'role' => 'administrator' ] );
-		$this->assertInstanceOf( \WP_User::class, $admin );
-		$admin->add_cap( 'oneaccess_manage_settings' );
-		wp_set_current_user( $admin->ID );
-
-		$this->sent    = [];
-		$this->answers = [];
-		add_filter( 'pre_http_request', [ $this, 'answer_as_brand_site' ], 10, 3 );
+		( new Shared_Sites_Controller() )->register_hooks();
+		do_action( 'rest_api_init' );
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	protected function tearDown(): void {
+	public function tearDown(): void {
 		global $wp_rest_server;
 		$wp_rest_server = null;
 
@@ -100,363 +57,726 @@ final class Shared_Sites_ControllerTest extends TestCase {
 	}
 
 	/**
-	 * A new site is connected with the typed key, then saved, and the answer leaves out every key.
+	 * Returns 400 when duplicate site URLs exist, before any brand site is checked.
 	 */
-	public function test_connects_a_new_site_before_saving_it(): void {
-		$response = $this->save_sites( [ $this->listed_site(), self::BRAND_B ] );
+	public function test_set_shared_sites_rejects_duplicate_urls(): void {
+		$requested_urls = [];
+		$filter         = static function ( $preempt, $args, $url ) use ( &$requested_urls ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$requested_urls[] = $url;
+			return new \WP_Error( 'blocked', 'Intercepted' );
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$request = new WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
+		$request->set_body(
+			wp_json_encode(
+				[
+					'sites_data' => [
+						[
+							'url'     => 'https://dup.example.com',
+							'name'    => 'Dup 1',
+							'api_key' => 'k1',
+						],
+						[
+							'url'     => 'https://dup.example.com',
+							'name'    => 'Dup 2',
+							'api_key' => 'k2',
+						],
+					],
+				]
+			)
+		);
+		$request->set_header( 'Content-Type', 'application/json' );
+
+		$response = $this->server->dispatch( $request );
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'duplicate_site_url', $response->get_data()['code'] );
+		$this->assertSame( [], $requested_urls );
+	}
+
+	/**
+	 * URLs that differ only by a trailing slash are the same site, so they're rejected and nothing is saved or checked.
+	 */
+	public function test_set_shared_sites_rejects_urls_that_differ_by_a_trailing_slash(): void {
+		$requested_urls = [];
+		$filter         = static function ( $preempt, $args, $url ) use ( &$requested_urls ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$requested_urls[] = $url;
+			return new \WP_Error( 'blocked', 'Intercepted' );
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'url'     => 'https://dup.example.com',
+					'name'    => 'Dup 1',
+					'api_key' => 'k1',
+				],
+				[
+					'url'     => 'https://dup.example.com/',
+					'name'    => 'Dup 2',
+					'api_key' => 'k2',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'duplicate_site_url', $response->get_data()['code'] );
+		$this->assertSame( [], $requested_urls );
+		$this->assertSame( [], Settings::get_shared_sites() );
+	}
+
+	/**
+	 * URLs that differ only by http and https are the same site, so they're rejected and nothing is saved or checked.
+	 */
+	public function test_set_shared_sites_rejects_urls_that_differ_by_scheme(): void {
+		$requested_urls = [];
+		$filter         = static function ( $preempt, $args, $url ) use ( &$requested_urls ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$requested_urls[] = $url;
+			return new \WP_Error( 'blocked', 'Intercepted' );
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'url'     => 'http://dup.example.com/',
+					'name'    => 'Dup 1',
+					'api_key' => 'k1',
+				],
+				[
+					'url'     => 'https://dup.example.com/',
+					'name'    => 'Dup 2',
+					'api_key' => 'k2',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'duplicate_site_url', $response->get_data()['code'] );
+		$this->assertSame( [], $requested_urls );
+		$this->assertSame( [], Settings::get_shared_sites() );
+	}
+
+	/**
+	 * Saves valid sites data successfully.
+	 */
+	public function test_set_shared_sites_returns_success_for_valid_data(): void {
+		// Its sanitizer gives each site an id.
+		( new Settings() )->register_settings();
+
+		// Both brand sites pass their health check.
+		$filter = static fn (): array => [
+			'response' => [
+				'code'    => 200,
+				'message' => 'OK',
+			],
+			'body'     => '',
+			'headers'  => [],
+			'cookies'  => [],
+		];
+		add_filter( 'pre_http_request', $filter );
+
+		$request = new WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
+		$request->set_body(
+			wp_json_encode(
+				[
+					'sites_data' => [
+						[
+							'url'     => 'https://site-a.example.com',
+							'name'    => 'Site A',
+							'api_key' => 'ka',
+						],
+						[
+							'url'     => 'https://site-b.example.com',
+							'name'    => 'Site B',
+							'api_key' => 'kb',
+						],
+					],
+				]
+			)
+		);
+		$request->set_header( 'Content-Type', 'application/json' );
+
+		$response = $this->server->dispatch( $request );
+		$data     = $response->get_data();
+
+		remove_filter( 'pre_http_request', $filter );
 
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( [ 'POST https://brand-b.example.org governing-site brand-b-key' ], $this->sent );
-		$this->assertSame( 'brand-b-key', Settings::get_shared_site_by_url( self::BRAND_B['url'] )['api_key'] ?? null );
-		$this->assertSame( 'brand-a-key', Settings::get_shared_site_by_url( self::BRAND_A['url'] )['api_key'] ?? null );
+		$this->assertCount( 2, $data['shared_sites'] );
+		$this->assertNotEmpty( $data['shared_sites'][0]['id'] );
 
-		$sites = $response->get_data()['shared_sites'];
-		$this->assertCount( 2, $sites );
-		foreach ( $sites as $site ) {
-			$this->assertSame( [ 'id', 'name', 'url' ], array_keys( $site ) );
+		// Verify data was actually persisted to the database.
+		$stored = Settings::get_shared_sites();
+		$this->assertCount( 2, $stored );
+	}
+
+	/**
+	 * Handles empty sites_data gracefully.
+	 */
+	public function test_set_shared_sites_allows_empty_sites_data(): void {
+		$request = new WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
+		$request->set_body( wp_json_encode( [ 'sites_data' => [] ] ) );
+		$request->set_header( 'Content-Type', 'application/json' );
+
+		$response = $this->server->dispatch( $request );
+		$data     = $response->get_data();
+
+		$this->assertSame( [], $data['shared_sites'] );
+	}
+
+	/**
+	 * Handles missing sites_data key gracefully.
+	 */
+	public function test_set_shared_sites_handles_missing_sites_data_key(): void {
+		$request = new WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
+		$request->set_body( wp_json_encode( [ 'other' => 'data' ] ) );
+		$request->set_header( 'Content-Type', 'application/json' );
+
+		$response = $this->server->dispatch( $request );
+
+		// sites_data is required by the route schema → request fails validation.
+		$this->assertSame( 400, $response->get_status() );
+	}
+
+	/**
+	 * A stored site keeps its key when it's saved without one, and the response leaves the key out.
+	 */
+	public function test_set_shared_sites_keeps_stored_keys(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'keep-me',
+				],
+			]
+		);
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'id'   => 'abc-1',
+					'name' => 'A renamed',
+					'url'  => 'https://a.example.com',
+				],
+			]
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'keep-me', Settings::get_shared_sites()['https://a.example.com/']['api_key'] );
+		$this->assertSame( 'A renamed', $response->get_data()['shared_sites'][0]['name'] );
+		$this->assertArrayNotHasKey( 'api_key', $response->get_data()['shared_sites'][0] );
+	}
+
+	/**
+	 * Brand sites sent as a form are saved like the JSON ones, instead of replacing the stored sites with none.
+	 */
+	public function test_set_shared_sites_saves_form_encoded_sites(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'ka',
+				],
+			]
+		);
+
+		$sites_data = [
+			[
+				'id'   => 'abc-1',
+				'name' => 'A renamed',
+				'url'  => 'https://a.example.com',
+			],
+		];
+
+		$request = new WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
+		$request->set_header( 'Content-Type', 'application/x-www-form-urlencoded' );
+		$request->set_body_params( [ 'sites_data' => $sites_data ] );
+		$request->set_body( http_build_query( [ 'sites_data' => $sites_data ] ) );
+
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'A renamed', Settings::get_shared_sites()['https://a.example.com/']['name'] );
+		$this->assertSame( 'ka', Settings::get_shared_sites()['https://a.example.com/']['api_key'] );
+	}
+
+	/**
+	 * A blank key, even with stray whitespace, keeps the stored key, but a site that moved to another URL doesn't keep it, so it isn't saved without a new one.
+	 */
+	public function test_set_shared_sites_only_keeps_the_key_of_an_unchanged_url(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'key-a',
+				],
+			]
+		);
+
+		$requested_urls = [];
+		$filter         = static function ( $preempt, $args, $url ) use ( &$requested_urls ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$requested_urls[] = $url;
+			return new \WP_Error( 'blocked', 'Intercepted' );
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$unchanged = $this->set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com/',
+					'api_key' => " \n",
+				],
+			]
+		);
+		$moved     = $this->set_shared_sites(
+			[
+				[
+					'id'   => 'abc-1',
+					'name' => 'A',
+					'url'  => 'https://elsewhere.example.com',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 200, $unchanged->get_status() );
+		$this->assertSame( 'oneaccess_health_check_failed', $moved->get_data()['code'] );
+		$this->assertSame( [], $requested_urls );
+
+		$sites = Settings::get_shared_sites();
+		$this->assertSame( [ 'https://a.example.com/' ], array_keys( $sites ) );
+		$this->assertSame( 'key-a', $sites['https://a.example.com/']['api_key'] );
+	}
+
+	/**
+	 * Ensures that URLs pasted with spaces around them are trimmed and checked correctly.
+	 */
+	public function test_set_shared_sites_trim_url_whitespace(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'key-a',
+				],
+			]
+		);
+
+		$checked_urls = [];
+		$filter       = static function ( $preempt, $args, $url ) use ( &$checked_urls ): array { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$checked_urls[] = $url;
+
+			return [
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'body'     => '',
+				'headers'  => [],
+				'cookies'  => [],
+			];
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'id'   => 'abc-1',
+					'name' => 'A',
+					'url'  => 'https://a.example.com/ ',
+				],
+				[
+					'name'    => 'B',
+					'url'     => ' https://b.example.com ',
+					'api_key' => 'key-b',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [ 'https://b.example.com/wp-json/oneaccess/v1/governing-site' ], $checked_urls );
+		$this->assertSame( [ 'https://a.example.com/', 'https://b.example.com/' ], array_keys( Settings::get_shared_sites() ) );
+		$this->assertSame( 'key-a', Settings::get_shared_sites()['https://a.example.com/']['api_key'] );
+	}
+
+	/**
+	 * Saving health-checks a new site from this server with its key, and leaves the unchanged ones alone.
+	 */
+	public function test_set_shared_sites_checks_new_sites(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com/',
+					'api_key' => 'ka',
+				],
+			]
+		);
+
+		$sent   = [];
+		$filter = static function ( $preempt, array $args, string $url ) use ( &$sent ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$sent[] = [ $args, $url ];
+
+			return [
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'body'     => '',
+				'headers'  => [],
+				'cookies'  => [],
+			];
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com/',
+					'api_key' => 'ka',
+				],
+				[
+					'name'    => 'B',
+					'url'     => 'https://b.example.com/',
+					'api_key' => 'typed-key',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertCount( 1, $sent );
+		$this->assertSame( 'https://b.example.com/wp-json/oneaccess/v1/governing-site', $sent[0][1] );
+		$this->assertSame( 'POST', $sent[0][0]['method'] );
+		$this->assertSame( 'typed-key', $sent[0][0]['headers']['X-OneAccess-Token'] );
+		$this->assertSame( Utils::get_current_site_url(), $sent[0][0]['headers']['X-OneAccess-Site-URL'] );
+	}
+
+	/**
+	 * A key the brand site rejects, and a brand site connected elsewhere, are reported as such, and anything else as a failed check. None of them is saved.
+	 */
+	public function test_set_shared_sites_reports_the_brand_answer(): void {
+		$filter = static fn ( $preempt, array $args ): array => [ // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			'response' => [
+				'code'    => [
+					'bad'       => 401,
+					'connected' => 409,
+				][ $args['headers']['X-OneAccess-Token'] ] ?? 500,
+				'message' => '',
+			],
+			'body'     => '',
+			'headers'  => [],
+			'cookies'  => [],
+		];
+		add_filter( 'pre_http_request', $filter, 10, 2 );
+
+		$responses = [];
+		foreach ( [ 'bad', 'connected', 'good' ] as $api_key ) {
+			$responses[ $api_key ] = $this->set_shared_sites(
+				[
+					[
+						'name'    => 'B',
+						'url'     => 'https://b.example.com',
+						'api_key' => $api_key,
+					],
+				]
+			);
 		}
-		$this->assertArrayNotHasKey( 'message', $response->get_data() );
 
-		[ , $args ] = $this->last_request;
-		$this->assertSame( Utils::get_current_site_url(), $args['headers']['X-OneAccess-Site-URL'] );
-	}
+		remove_filter( 'pre_http_request', $filter );
 
-	/**
-	 * A site the brand site refuses isn't saved.
-	 */
-	public function test_does_not_save_a_site_that_could_not_be_connected(): void {
-		$this->answers['POST https://brand-b.example.org'] = 401;
-
-		$response = $this->save_sites( [ $this->listed_site(), self::BRAND_B ] );
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'oneaccess_bad_key', $response->get_data()['code'] );
-		$this->assertNull( Settings::get_shared_site_by_url( self::BRAND_B['url'] ) );
-	}
-
-	/**
-	 * A new site that was connected but couldn't be saved is disconnected again.
-	 */
-	public function test_disconnects_a_new_site_that_could_not_be_saved(): void {
-		$this->fail_saves();
-
-		$response = $this->save_sites( [ $this->listed_site(), self::BRAND_B ] );
-
-		$this->assertSame( 500, $response->get_status() );
-		$this->assertSame( 'oneaccess_save_failed', $response->get_data()['code'] );
-		$this->assertSame(
-			[
-				'POST https://brand-b.example.org governing-site brand-b-key',
-				'DELETE https://brand-b.example.org governing-site brand-b-key',
-			],
-			$this->sent
-		);
-	}
-
-	/**
-	 * The admin learns when the new site couldn't be disconnected either.
-	 */
-	public function test_reports_a_new_site_that_could_not_be_disconnected_after_a_failed_save(): void {
-		$this->fail_saves();
-		$this->answers['DELETE https://brand-b.example.org'] = 500;
-
-		$response = $this->save_sites( [ $this->listed_site(), self::BRAND_B ] );
-
-		$this->assertSame( 500, $response->get_status() );
-		$this->assertStringContainsString( 'did not confirm disconnection', $response->get_data()['message'] );
-	}
-
-	/**
-	 * A rename keeps the stored key and needs no request to the brand site.
-	 */
-	public function test_keeps_the_stored_key_of_a_renamed_site(): void {
-		$response = $this->save_sites( [ $this->listed_site( [ 'name' => 'Brand A renamed' ] ) ] );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( [], $this->sent );
-		$site = Settings::get_shared_site_by_url( self::BRAND_A['url'] );
-		$this->assertSame( 'Brand A renamed', $site['name'] ?? null );
-		$this->assertSame( 'brand-a-key', $site['api_key'] ?? null );
-	}
-
-	/**
-	 * A new key for a listed site is checked by connecting with it.
-	 */
-	public function test_connects_with_a_new_key(): void {
-		$response = $this->save_sites( [ $this->listed_site( [ 'api_key' => 'new-key' ] ) ] );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( [ 'POST https://brand-a.example.org governing-site new-key' ], $this->sent );
-		$this->assertSame( 'new-key', Settings::get_shared_site_by_url( self::BRAND_A['url'] )['api_key'] ?? null );
-	}
-
-	/**
-	 * A site that only changes its URL's scheme or trailing slash keeps its stored key and isn't disconnected.
-	 */
-	public function test_treats_a_scheme_change_as_the_same_site(): void {
-		$response = $this->save_sites( [ $this->listed_site( [ 'url' => 'http://brand-a.example.org/' ] ) ] );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( [ 'POST http://brand-a.example.org governing-site brand-a-key' ], $this->sent );
-	}
-
-	/**
-	 * A moved site disconnects its old URL before connecting the new one.
-	 */
-	public function test_disconnects_the_old_url_before_connecting_the_new_one(): void {
-		$response = $this->save_sites( [ $this->moved_site() ] );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame(
-			[
-				'DELETE https://brand-a.example.org governing-site brand-a-key',
-				'POST https://brand-a-moved.example.org governing-site brand-a-key',
-			],
-			$this->sent
-		);
-		$this->assertNotNull( Settings::get_shared_site_by_url( self::MOVED_URL ) );
-		$this->assertNull( Settings::get_shared_site_by_url( self::BRAND_A['url'] ) );
-	}
-
-	/**
-	 * A moved site needs its key typed again.
-	 */
-	public function test_a_moved_site_needs_a_key(): void {
-		$response = $this->save_sites( [ $this->listed_site( [ 'url' => self::MOVED_URL ] ) ] );
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'oneaccess_missing_api_key', $response->get_data()['code'] );
-		$this->assertSame( [], $this->sent );
-	}
-
-	/**
-	 * A moved site is saved even when its old URL doesn't confirm disconnection, with a warning.
-	 */
-	public function test_warns_when_the_old_url_could_not_be_disconnected(): void {
-		$this->answers['DELETE https://brand-a.example.org'] = 500;
-
-		$response = $this->save_sites( [ $this->moved_site() ] );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertStringContainsString( 'Its previous URL (https://brand-a.example.org/) could not be disconnected.', $response->get_data()['message'] );
-		$this->assertNotNull( Settings::get_shared_site_by_url( self::MOVED_URL ) );
-	}
-
-	/**
-	 * The old URL is connected again when the new one can't be connected.
-	 */
-	public function test_reconnects_the_old_url_when_the_new_one_could_not_be_connected(): void {
-		$this->answers['POST https://brand-a-moved.example.org'] = 401;
-
-		$response = $this->save_sites( [ $this->moved_site() ] );
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame(
-			[
-				'DELETE https://brand-a.example.org governing-site brand-a-key',
-				'POST https://brand-a-moved.example.org governing-site brand-a-key',
-				'POST https://brand-a.example.org governing-site brand-a-key',
-			],
-			$this->sent
-		);
-		$this->assertNotNull( Settings::get_shared_site_by_url( self::BRAND_A['url'] ) );
-	}
-
-	/**
-	 * When a move can't be saved, the new URL is disconnected and the old one connected again.
-	 */
-	public function test_undoes_a_move_that_could_not_be_saved(): void {
-		$this->fail_saves();
-
-		$response = $this->save_sites( [ $this->moved_site() ] );
-
-		$this->assertSame( 500, $response->get_status() );
-		$this->assertSame(
-			[
-				'DELETE https://brand-a.example.org governing-site brand-a-key',
-				'POST https://brand-a-moved.example.org governing-site brand-a-key',
-				'DELETE https://brand-a-moved.example.org governing-site brand-a-key',
-				'POST https://brand-a.example.org governing-site brand-a-key',
-			],
-			$this->sent
-		);
-	}
-
-	/**
-	 * The admin learns when the old URL couldn't be connected again.
-	 */
-	public function test_reports_an_old_url_that_could_not_be_reconnected(): void {
-		$this->fail_saves();
-		$this->answers['POST https://brand-a.example.org'] = 502;
-
-		$response = $this->save_sites( [ $this->moved_site() ] );
-
-		$this->assertSame( 500, $response->get_status() );
-		$this->assertStringContainsString( 'Its previous URL (https://brand-a.example.org/) could not be connected again.', $response->get_data()['message'] );
-	}
-
-	/**
-	 * A site left out of the list is disconnected once the list is saved.
-	 */
-	public function test_disconnects_a_site_left_out(): void {
-		$this->answers['DELETE https://brand-a.example.org'] = 500;
-
-		$response = $this->save_sites( [ self::BRAND_B ] );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertContains( 'DELETE https://brand-a.example.org governing-site brand-a-key', $this->sent );
-		$this->assertStringContainsString( 'Brand A was removed, but did not confirm disconnection.', $response->get_data()['message'] );
-		$this->assertNull( Settings::get_shared_site_by_url( self::BRAND_A['url'] ) );
-	}
-
-	/**
-	 * Two sites can't share a URL, whatever its scheme.
-	 */
-	public function test_rejects_duplicate_urls(): void {
-		$response = $this->save_sites( [ $this->listed_site(), array_merge( self::BRAND_B, [ 'url' => 'http://brand-a.example.org' ] ) ] );
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'oneaccess_duplicate_site_url', $response->get_data()['code'] );
-		$this->assertSame( [], $this->sent );
-	}
-
-	/**
-	 * Removing a site disconnects it with its stored key.
-	 */
-	public function test_removes_a_site_and_disconnects_it(): void {
-		$response = rest_do_request( new \WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/brand-a-id' ) );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertTrue( $response->get_data()['governing_site_notified'] );
-		$this->assertSame( [], $response->get_data()['shared_sites'] );
-		$this->assertSame( [ 'DELETE https://brand-a.example.org governing-site brand-a-key' ], $this->sent );
+		$this->assertSame( 'oneaccess_bad_key', $responses['bad']->get_data()['code'] );
+		$this->assertSame( 'oneaccess_already_connected', $responses['connected']->get_data()['code'] );
+		$this->assertSame( 'oneaccess_health_check_failed', $responses['good']->get_data()['code'] );
 		$this->assertSame( [], Settings::get_shared_sites() );
 	}
 
 	/**
-	 * A site that doesn't confirm disconnection is still removed, with a warning.
+	 * A key the brand site rejects tells the admin to copy the key from the brand site, and the site isn't saved.
+	 *
+	 * @param int $code The brand site's answer.
 	 */
-	public function test_removes_a_site_that_did_not_confirm_disconnection(): void {
-		$this->answers['DELETE https://brand-a.example.org'] = 401;
+	#[DataProvider( 'rejected_key_provider' )]
+	public function test_set_shared_sites_explains_a_wrong_api_key( int $code ): void {
+		$filter = static fn (): array => [
+			'response' => [
+				'code'    => $code,
+				'message' => '',
+			],
+			'body'     => '',
+			'headers'  => [],
+			'cookies'  => [],
+		];
+		add_filter( 'pre_http_request', $filter );
 
-		$response = rest_do_request( new \WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/brand-a-id' ) );
+		$response = $this->set_shared_sites(
+			[
+				[
+					'name'    => 'B',
+					'url'     => 'https://b.example.com/',
+					'api_key' => 'random-key',
+				],
+			]
+		);
 
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertFalse( $response->get_data()['governing_site_notified'] );
-		$this->assertStringContainsString( 'Brand A was removed, but did not confirm disconnection.', $response->get_data()['message'] );
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'The brand site rejected this API key. Copy the key from the brand site\'s OneAccess settings and try again.', $response->get_data()['message'] );
 		$this->assertSame( [], Settings::get_shared_sites() );
 	}
 
 	/**
-	 * An unknown site isn't removed.
+	 * Provides the answers of a brand site that rejects the key.
+	 *
+	 * @return array<string, array{0: int}>
 	 */
-	public function test_does_not_remove_an_unknown_site(): void {
-		$response = rest_do_request( new \WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/unknown-id' ) );
+	public static function rejected_key_provider(): array {
+		return [
+			'unauthorized' => [ 401 ],
+			'forbidden'    => [ 403 ],
+		];
+	}
 
-		$this->assertSame( 404, $response->get_status() );
-		$this->assertSame( [], $this->sent );
+	/**
+	 * A site that can't be reached, or doesn't run OneAccess, is reported within 5 seconds, and isn't saved.
+	 *
+	 * @param string $answer How the site answers.
+	 */
+	#[DataProvider( 'unreachable_site_provider' )]
+	public function test_set_shared_sites_explains_an_unreachable_brand_site( string $answer ): void {
+		$timeouts = [];
+		$filter   = static function ( $preempt, array $args ) use ( $answer, &$timeouts ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$timeouts[] = $args['timeout'];
+
+			if ( 'not installed' === $answer ) {
+				return [
+					'response' => [
+						'code'    => 404,
+						'message' => 'Not Found',
+					],
+					'body'     => '{"code":"rest_no_route"}',
+					'headers'  => [],
+					'cookies'  => [],
+				];
+			}
+
+			return new \WP_Error( 'http_request_failed', 'timed out' === $answer ? 'cURL error 28: Operation timed out after 5000 milliseconds' : 'cURL error 6: Could not resolve host' );
+		};
+		add_filter( 'pre_http_request', $filter, 10, 2 );
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'name'    => 'B',
+					'url'     => 'https://b.example.com/',
+					'api_key' => 'key',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( [ 5 ], $timeouts );
+		$this->assertSame( 502, $response->get_status() );
+		$this->assertSame( 'Could not reach the brand site. Check the URL, and that OneAccess is active there, then try again.', $response->get_data()['message'] );
+		$this->assertSame( [], Settings::get_shared_sites() );
+	}
+
+	/**
+	 * Provides the ways a brand site can't be reached.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function unreachable_site_provider(): array {
+		return [
+			'non-existent domain'     => [ 'unknown host' ],
+			'no answer within 5s'     => [ 'timed out' ],
+			'OneAccess not installed' => [ 'not installed' ],
+		];
+	}
+
+	/**
+	 * Removing a site by id removes it through the setting, and tells the brand site.
+	 */
+	public function test_delete_shared_site_removes_and_notifies_the_brand(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'ka',
+				],
+			]
+		);
+
+		$sent   = [];
+		$filter = static function ( $preempt, array $args, string $url ) use ( &$sent ) { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$sent = [ $args, $url ];
+
+			return [
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'body'     => '',
+				'headers'  => [],
+				'cookies'  => [],
+			];
+		};
+		add_filter( 'pre_http_request', $filter, 10, 3 );
+
+		$data = $this->server->dispatch( new WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/abc-1' ) )->get_data();
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertTrue( $data['governing_site_notified'] );
+		$this->assertSame( [], Settings::get_shared_sites() );
+		$this->assertSame( 'https://a.example.com/wp-json/oneaccess/v1/governing-site', $sent[1] );
+		$this->assertSame( 'DELETE', $sent[0]['method'] );
+		$this->assertSame( 'ka', $sent[0]['headers']['X-OneAccess-Token'] );
+		$this->assertSame( Utils::get_current_site_url(), $sent[0]['headers']['X-OneAccess-Site-URL'] );
+	}
+
+	/**
+	 * A brand site that can't be notified is explained, and the site is removed anyway. Unknown ids are 404.
+	 */
+	public function test_delete_shared_site_explains_an_unreachable_brand_and_unknown_ids(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'ka',
+				],
+			]
+		);
+
+		$this->assertSame( 404, $this->server->dispatch( new WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/nope' ) )->get_status() );
+
+		$filter = static fn () => new \WP_Error( 'http_request_failed', 'down' );
+		add_filter( 'pre_http_request', $filter );
+
+		$data = $this->server->dispatch( new WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/abc-1' ) )->get_data();
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertFalse( $data['governing_site_notified'] );
+		$this->assertStringContainsString( 'could not be notified', $data['message'] );
+		$this->assertSame( [], Settings::get_shared_sites() );
+	}
+
+	/**
+	 * Saving replaces the whole list. A site left out of it is no longer listed, but it isn't told to disconnect.
+	 */
+	public function test_set_shared_sites_does_not_disconnect_sites_left_out(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'abc-1',
+					'name'    => 'A',
+					'url'     => 'https://a.example.com',
+					'api_key' => 'ka',
+				],
+			]
+		);
+
+		$methods = [];
+		$filter  = static function ( $preempt, array $args ) use ( &$methods ): array { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
+			$methods[] = $args['method'];
+
+			return [
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'body'     => '',
+				'headers'  => [],
+				'cookies'  => [],
+			];
+		};
+		add_filter( 'pre_http_request', $filter, 10, 2 );
+
+		$response = $this->set_shared_sites(
+			[
+				[
+					'name'    => 'B',
+					'url'     => 'https://b.example.com',
+					'api_key' => 'kb',
+				],
+			]
+		);
+
+		remove_filter( 'pre_http_request', $filter );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [ 'POST' ], $methods );
+		$this->assertSame( [ 'https://b.example.com/' ], array_keys( Settings::get_shared_sites() ) );
 	}
 
 	/**
 	 * Only a governing site's OneAccess admins manage its brand sites.
 	 */
-	public function test_needs_a_governing_site_admin(): void {
-		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
-		$this->assertSame( 403, $this->save_sites( [ self::BRAND_B ] )->get_status() );
-		$this->assertSame( 403, rest_do_request( new \WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/brand-a-id' ) )->get_status() );
+	public function test_shared_sites_need_a_governing_site_admin(): void {
+		$delete = new WP_REST_Request( 'DELETE', '/oneaccess/v1/shared-sites/abc-1' );
 
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$this->assertSame( 403, $this->set_shared_sites( [] )->get_status() );
+		$this->assertSame( 403, $this->server->dispatch( $delete )->get_status() );
+
+		$this->log_in_as_oneaccess_admin();
+		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
+		$this->assertSame( 403, $this->set_shared_sites( [] )->get_status() );
+		$this->assertSame( 403, $this->server->dispatch( $delete )->get_status() );
+	}
+
+	/**
+	 * Logs in an administrator who can manage OneAccess.
+	 */
+	private function log_in_as_oneaccess_admin(): void {
 		$admin = self::factory()->user->create_and_get( [ 'role' => 'administrator' ] );
 		$this->assertInstanceOf( \WP_User::class, $admin );
 		$admin->add_cap( 'oneaccess_manage_settings' );
 		wp_set_current_user( $admin->ID );
-		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
-		$this->assertSame( 403, $this->save_sites( [ self::BRAND_B ] )->get_status() );
-
-		$this->assertSame( [], $this->sent );
 	}
 
 	/**
-	 * The stored sites, with their keys, aren't exposed through the core settings route.
+	 * Dispatches a save of the brand sites.
+	 *
+	 * @param array<int,array<string,string>> $sites_data The brand sites.
 	 */
-	public function test_core_settings_route_does_not_expose_the_sites(): void {
-		( new Settings() )->register_hooks();
+	private function set_shared_sites( array $sites_data ): \WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( (string) wp_json_encode( [ 'sites_data' => $sites_data ] ) );
 
-		$response = rest_do_request( new \WP_REST_Request( 'GET', '/wp/v2/settings' ) );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertArrayNotHasKey( Settings::OPTION_GOVERNING_SHARED_SITES, $response->get_data() );
-	}
-
-	/**
-	 * Answers a request as the brand site, and records it.
-	 *
-	 * @internal Hook callback
-	 *
-	 * @param mixed               $pre  Whether to preempt the request.
-	 * @param array<string,mixed> $args The request arguments.
-	 * @param string              $url  The request URL.
-	 *
-	 * @return array<string,mixed>
-	 */
-	public function answer_as_brand_site( $pre, array $args, string $url ): array { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
-		$site  = (string) preg_replace( '#/wp-json/oneaccess/v1/.*$#', '', $url );
-		$route = (string) preg_replace( '#^.*/wp-json/oneaccess/v1/#', '', $url );
-
-		$this->sent[]       = sprintf( '%s %s %s %s', $args['method'], $site, $route, $args['headers']['X-OneAccess-Token'] ?? '' );
-		$this->last_request = [ $url, $args ];
-
-		return [
-			'response' => [
-				'code'    => $this->answers[ $args['method'] . ' ' . $site ] ?? 200,
-				'message' => '',
-			],
-			'body'     => '{}',
-			'headers'  => [],
-			'cookies'  => [],
-		];
-	}
-
-	/**
-	 * Brand A as the browser sends it: without its key.
-	 *
-	 * @param array<string,string> $changes What the admin changed.
-	 *
-	 * @return array<string,string>
-	 */
-	private function listed_site( array $changes = [] ): array {
-		return array_merge( self::BRAND_A, [ 'api_key' => '' ], $changes );
-	}
-
-	/**
-	 * Brand A moved to its new URL, with its key typed again.
-	 *
-	 * @return array<string,string>
-	 */
-	private function moved_site(): array {
-		return $this->listed_site(
-			[
-				'url'     => self::MOVED_URL,
-				'api_key' => 'brand-a-key',
-			]
-		);
-	}
-
-	/**
-	 * Makes every save of the brand sites fail.
-	 */
-	private function fail_saves(): void {
-		add_filter( 'pre_update_option_' . Settings::OPTION_GOVERNING_SHARED_SITES, static fn ( $value, $old_value ) => $old_value, 10, 2 ); // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
-	}
-
-	/**
-	 * Saves the brand sites through the route.
-	 *
-	 * @param array<array<string,string>> $sites The sites.
-	 */
-	private function save_sites( array $sites ): \WP_REST_Response {
-		$request = new \WP_REST_Request( 'POST', '/oneaccess/v1/shared-sites' );
-		$request->set_param( 'sites_data', $sites );
-
-		return rest_do_request( $request );
+		return $this->server->dispatch( $request );
 	}
 }

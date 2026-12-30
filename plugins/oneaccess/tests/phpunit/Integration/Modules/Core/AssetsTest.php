@@ -74,6 +74,7 @@ final class AssetsTest extends TestCase {
 		$this->assertArrayHasKey( 'api_key', $data );
 		$this->assertArrayHasKey( 'restUrl', $data );
 		$this->assertArrayHasKey( 'setupUrl', $data );
+		$this->assertArrayHasKey( 'sharedSites', $data );
 		$this->assertArrayHasKey( 'siteType', $data );
 	}
 }

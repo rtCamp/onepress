@@ -12,7 +12,7 @@ interface OneAccessSettings {
 	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType;
-	// The brand sites, without their keys. Empty unless this is a governing site.
+	// The brand sites, without their keys.
 	sharedSites?: {
 		id: string;
 		name: string;
