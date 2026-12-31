@@ -1,82 +1,47 @@
 /**
  * WordPress dependencies
  */
-import { useEffect, useState, useCallback } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import {
 	TextareaControl,
 	Button,
-	Card,
 	Notice,
-	Spinner,
-	CardHeader,
-	CardBody,
 	TextControl,
-	Modal,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
-import type { NoticeType } from '@/admin/settings/page';
+import {
+	ConfirmModal,
+	SettingsCard,
+	copyText,
+	getErrorMessage,
+	useApiKey,
+	useGoverningSiteConnection,
+	type NoticeType,
+} from '@onepress/admin';
 
-const API_NAMESPACE = window.OneAccessSettings.restUrl + '/oneaccess/v1';
-const NONCE = window.OneAccessSettings.nonce;
 const API_KEY = window.OneAccessSettings.api_key;
 
 const SiteSettings = () => {
-	const [ apiKey, setApiKey ] = useState( API_KEY );
-	const [ isLoading, setIsLoading ] = useState( false );
 	const [ notice, setNotice ] = useState< NoticeType | null >( null );
-	const [ governingSite, setGoverningSite ] = useState( '' );
 	const [ showDisconnectionModal, setShowDisconnectionModal ] =
 		useState( false );
+	const { apiKey, isRegenerating, regenerateApiKey } = useApiKey(
+		'oneaccess',
+		API_KEY
+	);
+	const { governingSite, isDisconnecting, disconnect } =
+		useGoverningSiteConnection(
+			'oneaccess',
+			window.OneAccessSettings.parentSiteUrl ?? ''
+		);
 
-	const fetchApiKey = useCallback( async () => {
-		setIsLoading( true );
+	const handleRegenerateApiKey = async () => {
 		try {
-			const response = await fetch( API_NAMESPACE + '/secret-key', {
-				method: 'GET',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': NONCE,
-					'X-OneAccess-Token': API_KEY,
-				},
-			} );
-			if ( ! response.ok ) {
-				throw new Error( 'Network response was not ok' );
-			}
-			const data = await response.json();
-			setApiKey( data?.secret_key || '' );
-		} catch {
-			setNotice( {
-				type: 'error',
-				message: __(
-					'Failed to fetch API key. Please try again later.',
-					'oneaccess'
-				),
-			} );
-		} finally {
-			setIsLoading( false );
-		}
-	}, [] );
-
-	// regenerate api key using REST endpoint.
-	const regenerateApiKey = useCallback( async () => {
-		try {
-			const response = await fetch( API_NAMESPACE + '/secret-key', {
-				method: 'POST',
-				headers: {
-					'X-WP-Nonce': NONCE,
-					'X-OneAccess-Token': API_KEY,
-				},
-			} );
-			if ( ! response.ok ) {
-				throw new Error( 'Network response was not ok' );
-			}
-			const data = await response.json();
-			if ( data?.secret_key ) {
-				setApiKey( data.secret_key );
+			if ( await regenerateApiKey() ) {
 				setNotice( {
 					type: 'warning',
 					message: __(
@@ -93,63 +58,42 @@ const SiteSettings = () => {
 					),
 				} );
 			}
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Error regenerating API key. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Error regenerating API key. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		}
-	}, [] );
+	};
 
-	const fetchCurrentGoverningSite = useCallback( async () => {
-		setIsLoading( true );
-		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/governing-site?${ new Date().getTime() }`,
-				{
-					method: 'GET',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-						'X-OneAccess-Token': apiKey,
-					},
-				}
-			);
-			if ( ! response.ok ) {
-				throw new Error( 'Network response was not ok' );
-			}
-			const data = await response.json();
-			setGoverningSite( data?.governing_site_url || '' );
-		} catch {
-			setNotice( {
-				type: 'error',
-				message: __(
-					'Failed to fetch governing site. Please try again later.',
-					'oneaccess'
-				),
+	const handleCopyApiKey = () => {
+		copyText( apiKey )
+			.then( () => {
+				setNotice( {
+					type: 'success',
+					message: __( 'API key copied to clipboard.', 'oneaccess' ),
+				} );
+			} )
+			.catch( () => {
+				setNotice( {
+					type: 'error',
+					message: __(
+						'Failed to copy api key. Please try again.',
+						'oneaccess'
+					),
+				} );
 			} );
-		} finally {
-			setIsLoading( false );
-		}
-	}, [ apiKey ] );
+	};
 
-	const deleteGoverningSiteConnection = useCallback( async () => {
+	const deleteGoverningSiteConnection = async () => {
 		try {
-			const response = await fetch( `${ API_NAMESPACE }/governing-site`, {
-				method: 'DELETE',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': NONCE,
-					'X-OneAccess-Token': apiKey,
-				},
-			} );
-			if ( ! response.ok ) {
-				throw new Error( 'Network response was not ok' );
-			}
-			setGoverningSite( '' );
+			await disconnect();
 			setNotice( {
 				type: 'success',
 				message: __(
@@ -157,31 +101,21 @@ const SiteSettings = () => {
 					'oneaccess'
 				),
 			} );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to disconnect governing site. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to disconnect governing site. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setShowDisconnectionModal( false );
 		}
-	}, [ apiKey ] );
-
-	const handleDisconnectGoverningSite = useCallback( async () => {
-		setShowDisconnectionModal( true );
-	}, [] );
-
-	useEffect( () => {
-		fetchApiKey();
-		fetchCurrentGoverningSite();
-	}, [ fetchApiKey, fetchCurrentGoverningSite ] );
-
-	if ( isLoading ) {
-		return <Spinner />;
-	}
+	};
 
 	return (
 		<>
@@ -195,107 +129,80 @@ const SiteSettings = () => {
 				</Notice>
 			) }
 
-			<Card
+			<SettingsCard
+				title={ __( 'API Key', 'oneaccess' ) }
 				className="brand-site-settings"
 				style={ { marginTop: '30px' } }
-			>
-				<CardHeader>
-					<h2>{ __( 'API Key', 'oneaccess' ) }</h2>
+				actions={
 					<div>
 						{ /* Copy to clipboard button */ }
-						<Button
-							variant="primary"
-							onClick={ () => {
-								navigator?.clipboard
-									?.writeText( apiKey )
-									.then( () => {
-										setNotice( {
-											type: 'success',
-											message: __(
-												'API key copied to clipboard.',
-												'oneaccess'
-											),
-										} );
-									} )
-									.catch( ( error ) => {
-										setNotice( {
-											type: 'error',
-											message:
-												__(
-													'Failed to copy api key. Please try again.',
-													'oneaccess'
-												) +
-												' ' +
-												error,
-										} );
-									} );
-							} }
-						>
+						<Button variant="primary" onClick={ handleCopyApiKey }>
 							{ __( 'Copy API Key', 'oneaccess' ) }
 						</Button>
 						{ /* Regenerate key button */ }
 						<Button
 							variant="secondary"
-							onClick={ regenerateApiKey }
+							onClick={ handleRegenerateApiKey }
+							disabled={ isRegenerating }
+							isBusy={ isRegenerating }
 							style={ { marginLeft: '10px' } }
 						>
 							{ __( 'Regenerate API Key', 'oneaccess' ) }
 						</Button>
 					</div>
-				</CardHeader>
-				<CardBody>
-					<div>
-						<TextareaControl
-							value={ apiKey }
-							disabled
-							help={ __(
-								'This key is used for secure communication with the Governing site.',
-								'oneaccess'
-							) }
-							__nextHasNoMarginBottom
-							onChange={ () => {} } // to avoid ts warning
-						/>
-					</div>
-				</CardBody>
-			</Card>
-			<Card
-				className="governing-site-connection"
-				style={ { marginTop: '30px' } }
+				}
 			>
-				<CardHeader>
-					<h2>{ __( 'Governing Site Connection', 'oneaccess' ) }</h2>
-					<Button
-						variant="secondary"
-						isDestructive
-						onClick={ handleDisconnectGoverningSite }
-						disabled={
-							governingSite.trim().length === 0 || isLoading
-						}
-					>
-						{ __( 'Disconnect Governing Site', 'oneaccess' ) }
-					</Button>
-				</CardHeader>
-				<CardBody>
-					<TextControl
-						label={ __( 'Governing Site URL', 'oneaccess' ) }
-						value={ governingSite }
+				<div>
+					<TextareaControl
+						value={ apiKey }
 						disabled
 						help={ __(
-							'This is the URL of the Governing site this Brand site is connected to.',
+							'This key is used for secure communication with the Governing site.',
 							'oneaccess'
 						) }
-						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						onChange={ () => {} } // to avoid ts warning
 					/>
-				</CardBody>
-			</Card>
+				</div>
+			</SettingsCard>
+			<SettingsCard
+				title={ __( 'Governing Site Connection', 'oneaccess' ) }
+				className="governing-site-connection"
+				style={ { marginTop: '30px' } }
+				actions={
+					<Button
+						variant="secondary"
+						isDestructive
+						onClick={ () => setShowDisconnectionModal( true ) }
+						disabled={ governingSite.trim().length === 0 }
+					>
+						{ __( 'Disconnect Governing Site', 'oneaccess' ) }
+					</Button>
+				}
+			>
+				<TextControl
+					label={ __( 'Governing Site URL', 'oneaccess' ) }
+					value={ governingSite }
+					disabled
+					help={ __(
+						'This is the URL of the Governing site this Brand site is connected to.',
+						'oneaccess'
+					) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+					onChange={ () => {} } // to avoid ts warning
+				/>
+			</SettingsCard>
 
 			{ showDisconnectionModal && (
-				<Modal
+				<ConfirmModal
 					title={ __( 'Disconnect Governing Site', 'oneaccess' ) }
-					onRequestClose={ () => setShowDisconnectionModal( false ) }
-					shouldCloseOnClickOutside
+					confirmLabel={ __( 'Disconnect', 'oneaccess' ) }
+					cancelLabel={ __( 'Cancel', 'oneaccess' ) }
+					onConfirm={ deleteGoverningSiteConnection }
+					onCancel={ () => setShowDisconnectionModal( false ) }
+					isDestructive
+					isBusy={ isDisconnecting }
 				>
 					<p>
 						{ __(
@@ -303,29 +210,7 @@ const SiteSettings = () => {
 							'oneaccess'
 						) }
 					</p>
-					<div
-						style={ {
-							display: 'flex',
-							justifyContent: 'flex-end',
-							marginTop: '20px',
-							gap: '16px',
-						} }
-					>
-						<Button
-							variant="secondary"
-							onClick={ () => setShowDisconnectionModal( false ) }
-						>
-							{ __( 'Cancel', 'oneaccess' ) }
-						</Button>
-						<Button
-							variant="primary"
-							isDestructive
-							onClick={ deleteGoverningSiteConnection }
-						>
-							{ __( 'Disconnect', 'oneaccess' ) }
-						</Button>
-					</div>
-				</Modal>
+				</ConfirmModal>
 			) }
 		</>
 	);

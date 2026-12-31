@@ -14,7 +14,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { isValidUrl } from '../js/utils';
+import { isValidUrl, normalizeSiteUrlForComparison } from '@onepress/admin';
 import type { defaultBrandSite } from '@/admin/settings/page';
 interface ErrorsType {
 	name: string;
@@ -133,22 +133,18 @@ const SiteModal = ( {
 			}
 
 			// check if same url is already added or not.
-			let isAlreadyExists = false;
-			sites.forEach( ( site ) => {
-				const trimmedSiteUrl = site.url.endsWith( '/' )
-					? site.url
-					: `${ site.url }/`;
-				const trimmedFormUrl = formData.url.endsWith( '/' )
-					? formData.url
-					: `${ formData.url }/`;
-				if ( trimmedSiteUrl === trimmedFormUrl ) {
-					if ( editing && originalData?.url === formData.url ) {
-						// allow if url is same as original url in editing mode
-						return;
-					}
-					isAlreadyExists = true;
-				}
-			} );
+			const formKey = normalizeSiteUrlForComparison( formData.url );
+			const isAlreadyExists = sites.some(
+				( site ) =>
+					normalizeSiteUrlForComparison( site.url ) === formKey &&
+					// allow if url is same as original url in editing mode
+					! (
+						editing &&
+						normalizeSiteUrlForComparison(
+							originalData?.url ?? ''
+						) === formKey
+					)
+			);
 
 			if ( isAlreadyExists ) {
 				setErrors( {

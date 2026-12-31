@@ -19,7 +19,6 @@ This guide only holds what is specific to OneAccess.
 │   └── src/
 │       ├── admin/
 │       │   ├── manage-users/ # Manage Users screen.
-│       │   ├── onboarding/   # Site type selection.
 │       │   └── settings/     # Plugin settings.
 │       ├── components/
 │       │   ├── CreateUser.tsx
@@ -27,13 +26,14 @@ This guide only holds what is specific to OneAccess.
 │       │   ├── SharedUsers.tsx
 │       │   ├── SiteModal.tsx
 │       │   ├── SiteSettings.tsx
-│       │   └── SiteTable.tsx
+│       │   ├── SiteTable.tsx
+│       │   └── SiteTypeSettings.tsx
 │       ├── css/
 │       │   ├── admin-user.scss
 │       │   ├── admin.scss
 │       │   ├── editor.scss
 │       │   ├── manage-users.scss
-│       │   └── onboarding.scss
+│       │   └── onepress-admin.scss # Builds the @onepress/admin stylesheet.
 │       ├── images/
 │       │   ├── banner.svg
 │       │   └── logo.svg
@@ -53,18 +53,13 @@ This guide only holds what is specific to OneAccess.
 │
 │   # PHP source files (plugin-specific code).
 ├── inc/
-│   ├── Contracts/
-│   │   ├── Interfaces/
-│   │   │   └── Registrable.php
-│   │   └── Traits/
-│   │       └── Singleton.php
 │   ├── Modules/
 │   │   ├── Core/
 │   │   │   ├── Assets.php  # JS/CSS asset loader.
 │   │   │   ├── DB.php
 │   │   │   ├── Hooks.php
 │   │   │   ├── Rest.php
-│   │   │   └── User_Roles.php
+│   │   │   └── User_Roles.php  # Also gives the admin who sets the site up its OneAccess role.
 │   │   ├── Rest/
 │   │   │   ├── Abstract_REST_Controller.php
 │   │   │   ├── Actions_Controller.php
@@ -79,8 +74,7 @@ This guide only holds what is specific to OneAccess.
 │   │       ├── Notice.php
 │   │       └── Profile_Request.php
 │   │
-│   ├── Autoloader.php # PSR-4 autoloader.
-│   ├── Encryptor.php  # Handles db encryption/decryption.
+│   ├── Autoloader.php # Loads the Composer autoloaders.
 │   └── Main.php       # The main plugin class.
 │
 │   # Tests
