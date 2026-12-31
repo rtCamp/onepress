@@ -75,7 +75,6 @@ final class Assets implements Registrable {
 	 */
 	public function register_hooks(): void {
 		add_action( 'admin_enqueue_scripts', [ $this, 'register_assets' ] );
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 
 		// Add defer attribute to certain plugin bundles to improve admin load performance.
 		add_filter( 'script_loader_tag', [ $this, 'defer_scripts' ], 10, 2 );
@@ -125,14 +124,6 @@ final class Assets implements Registrable {
 			self::ADMIN_USER_STYLES_HANDLE,
 			'admin-user',
 		);
-	}
-
-	/**
-	 * Add scripts and styles to the page.
-	 */
-	public function enqueue_scripts(): void {
-		// @todo Only enqueue on OneAccess admin pages.
-		wp_enqueue_style( self::ADMIN_STYLES_HANDLE );
 	}
 
 	/**

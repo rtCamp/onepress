@@ -56,12 +56,6 @@ const SettingsPage = () => {
 			} );
 	}, [] );
 
-	useEffect( () => {
-		if ( SITE_TYPE === 'governing-site' && sites.length > 0 ) {
-			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
-		}
-	}, [ sites ] );
-
 	const handleFormSubmit = async (): Promise< boolean | string > => {
 		const updated: BrandSite[] =
 			editingIndex !== null
@@ -141,10 +135,6 @@ const SettingsPage = () => {
 					settings.oneaccess_shared_sites.length === 0 )
 			) {
 				window.location.reload();
-			} else {
-				document.body.classList.remove(
-					'oneaccess-missing-brand-sites'
-				);
 			}
 		} catch ( error ) {
 			setNotice( {
