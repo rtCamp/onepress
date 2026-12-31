@@ -27,7 +27,6 @@ final class AssetsTest extends TestCase {
 
 		$assets->register_hooks();
 		$assets->register_assets();
-		$assets->enqueue_scripts();
 
 		$this->assertTrue( true );
 	}
@@ -39,9 +38,9 @@ final class AssetsTest extends TestCase {
 		$assets = new Assets();
 		$tag    = '<script src="https://example.com/script.js"></script>';
 
-		$actual = $assets->defer_scripts( $tag, Assets::SETTINGS_SCRIPT_HANDLE );
-
-		$this->assertSame( '<script defer src="https://example.com/script.js"></script>', $actual );
+		foreach ( [ Assets::SETTINGS_SCRIPT_HANDLE, Assets::LOGS_DASHBOARD_SCRIPT_HANDLE ] as $handle ) {
+			$this->assertSame( '<script defer src="https://example.com/script.js"></script>', $assets->defer_scripts( $tag, $handle ) );
+		}
 	}
 
 	/**

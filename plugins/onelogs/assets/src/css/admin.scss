@@ -76,9 +76,3 @@ body.onelogs-site-selection-modal {
 		z-index: 9999;
 	}
 }
-
-[id="toplevel_page_onelogs"] {
-	.dashicons-admin-generic::before {
-		content: url(../images/logo.svg) !important;
-	}
-}
