@@ -48,7 +48,7 @@ No. The governing site can view the logs of the brand sites it connects. A brand
 
 #### What happens to the logs if I deactivate or delete OneLogs?
 
-Nothing. The logs belong to Stream and stay where they are. Deleting OneLogs removes only its own settings and site connections.
+Nothing. The logs belong to Stream and stay where they are. Deactivating OneLogs with `Delete plugin data on deactivation` turned on, or deleting it, removes only OneLogs' own settings and site connections.
 
 #### Troubleshooting
 

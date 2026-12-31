@@ -48,13 +48,14 @@ final class Assets implements Registrable {
 	public static function get_localized_data(): array {
 		if ( empty( self::$localized_data ) ) {
 			self::$localized_data = [
-				'currentSiteUrl' => Utils::get_current_site_url(),
+				'currentSiteUrl'           => Utils::get_current_site_url(),
+				'deleteDataOnDeactivation' => Settings::should_delete_data_on_deactivation(),
 				// Only brand sites use a key of their own, so governing sites don't generate one.
-				'api_key'        => Settings::is_consumer_site() ? Settings::get_api_key() : '',
-				'parentSiteUrl'  => Settings::get_parent_site_url() ?? '',
-				'setupUrl'       => admin_url( 'admin.php?page=onelogs-settings' ),
-				'sharedSites'    => Settings::get_shared_sites_without_keys(),
-				'siteType'       => Settings::get_site_type(),
+				'api_key'                  => Settings::is_consumer_site() ? Settings::get_api_key() : '',
+				'parentSiteUrl'            => Settings::get_parent_site_url() ?? '',
+				'setupUrl'                 => admin_url( 'admin.php?page=onelogs-settings' ),
+				'sharedSites'              => Settings::get_shared_sites_without_keys(),
+				'siteType'                 => Settings::get_site_type(),
 			];
 		}
 

@@ -7,6 +7,7 @@ import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
 import SiteTypeSettings from '@/components/SiteTypeSettings';
+import DeactivationSettings from '@/components/deactivation-settings';
 
 export interface BrandSite {
 	id?: string;
@@ -183,6 +184,8 @@ const SettingsPage = () => {
 					setShowModal={ setShowModal }
 				/>
 			) }
+
+			<DeactivationSettings setNotice={ setNotice } />
 
 			{ showModal && (
 				<SiteModal

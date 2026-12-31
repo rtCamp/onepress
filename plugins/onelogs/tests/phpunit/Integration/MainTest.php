@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace OneLogs\Tests\Integration;
 
 use OneLogs\Main;
+use OneLogs\Modules\Core\Uninstaller;
 use OneLogs\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -48,12 +49,16 @@ final class MainTest extends TestCase {
 	}
 
 	/**
-	 * Ensures instance returns the same object.
+	 * Ensures setup registers the deactivation routines.
 	 */
-	public function test_instance_returns_singleton(): void {
+	public function test_setup_registers_the_deactivation_routines(): void {
+		$deactivation_hook = 'deactivate_' . ONELOGS_PLUGIN_BASENAME;
 		update_option( 'permalink_structure', '/%postname%/' );
+		remove_all_actions( $deactivation_hook );
 
 		$this->assertSame( Main::instance(), Main::instance() );
+
+		$this->assertSame( 10, has_action( $deactivation_hook, [ Uninstaller::class, 'deactivate' ] ) );
 	}
 
 	/**

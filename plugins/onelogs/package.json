@@ -37,6 +37,7 @@
 		"test:js:watch": "wp-scripts test-unit-js --watch",
 		"test:js:coverage": "wp-scripts test-unit-js --coverage",
 		"test:php": "pnpm run wp-env:test run cli --env-cwd=wp-content/plugins/$(basename \"$(pwd)\")/ vendor/bin/phpunit -c phpunit.xml.dist",
+		"test:php:multisite": "pnpm run wp-env:test run cli --env-cwd=wp-content/plugins/$(basename \"$(pwd)\")/ env WP_MULTISITE=1 vendor/bin/phpunit -c phpunit.xml.dist",
 		"wp-env": "pnpm -w run wp-env",
 		"wp-env:cli": "pnpm -w run wp-env run cli --env-cwd=wp-content/plugins/$(basename \"$(pwd)\")/",
 		"wp-env:child": "pnpm -w run wp-env:child",
