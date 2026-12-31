@@ -211,8 +211,8 @@ final class SettingsTest extends TestCase {
 		);
 	}
 
-	/** Ensures get_shared_site_by_url returns the matching site. */
-	public function test_get_shared_site_by_url(): void {
+	/** Ensures get_shared_site_by_id returns the matching site. */
+	public function test_get_shared_site_by_id(): void {
 		Settings::set_shared_sites(
 			[
 				[
@@ -226,12 +226,12 @@ final class SettingsTest extends TestCase {
 			]
 		);
 
-		$this->assertSame( 'Brand One', Settings::get_shared_site_by_url( 'https://brand-one.example' )['name'] );
+		$this->assertSame( 'Brand One', Settings::get_shared_site_by_id( 'brand-1' )['name'] );
 	}
 
-	/** Ensures get_shared_site_by_url returns null for unknown URLs. */
-	public function test_get_shared_site_by_url_returns_null_for_unknown(): void {
-		$this->assertNull( Settings::get_shared_site_by_url( 'https://unknown.example' ) );
+	/** Ensures get_shared_site_by_id returns null for unknown IDs. */
+	public function test_get_shared_site_by_id_returns_null_for_unknown(): void {
+		$this->assertNull( Settings::get_shared_site_by_id( 'unknown' ) );
 	}
 
 	/** Ensures remove_shared_site removes only the matching site, regardless of trailing slash. */

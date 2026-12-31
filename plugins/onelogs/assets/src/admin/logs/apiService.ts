@@ -3,7 +3,7 @@ import apiFetch from '@wordpress/api-fetch';
 
 type FetchOptions = {
 	filters?: {
-		site_url?: string | undefined;
+		site?: string | undefined;
 	};
 	queryParams?: URLSearchParams;
 	returnKey?: string;
@@ -18,36 +18,6 @@ export const fetchLogs = async ( filters: FilterOptions ) => {
 		date_to: filters.date_to ? `${ filters.date_to } 23:59:59` : undefined,
 	};
 
-	if ( filters.site_url === 'governing-site' ) {
-		formattedFilters.current_site_logs = true;
-		formattedFilters.site_url = undefined;
-		formattedFilters.include_shared_sites = false;
-	} else {
-		formattedFilters.current_site_logs = false;
-		formattedFilters.include_shared_sites = true;
-	}
-
-	if ( ! formattedFilters.current_site_logs ) {
-		const queryParams = new URLSearchParams();
-		formattedFilters.include_shared_sites = true;
-
-		Object.entries( formattedFilters ).forEach( ( [ key, value ] ) => {
-			if ( value !== undefined && value !== null && key !== 'site_id' ) {
-				queryParams.append( key, String( value ) );
-			}
-		} );
-
-		const apiResponse = await oneLogsFetch< APIResponse >( 'logs', {
-			queryParams,
-		} );
-
-		return {
-			logs: apiResponse?.data || [],
-			total: apiResponse?.meta.total || 0,
-			pages: apiResponse?.meta.total_pages || 1,
-			errors: apiResponse?.meta.errors,
-		};
-	}
 	const queryParams = new URLSearchParams();
 	Object.entries( formattedFilters ).forEach( ( [ key, value ] ) => {
 		if ( value !== undefined && value !== null ) {
@@ -63,7 +33,6 @@ export const fetchLogs = async ( filters: FilterOptions ) => {
 		logs: apiResponse.data,
 		total: apiResponse.meta.total,
 		pages: apiResponse.meta.total_pages,
-		errors: null,
 	};
 };
 
@@ -83,10 +52,6 @@ export const fetchActions = async (
 		returnKey: 'data',
 	} );
 
-export const fetchConnectors = async (
-	filters: FilterOptions
-): Promise< string[] > => oneLogsFetch( 'logs/connectors', { filters } );
-
 export const fetchUsers = async (
 	filters: FilterOptions
 ): Promise< APIResponse > => oneLogsFetch( 'logs/users', { filters } );
@@ -101,8 +66,8 @@ const oneLogsFetch = async < T extends fetchReturn >(
 
 	if ( queryParams ) {
 		query = `?${ queryParams.toString() }`;
-	} else if ( filters?.site_url && filters.site_url !== 'governing-site' ) {
-		query = `?site_url=${ filters.site_url }`;
+	} else if ( filters?.site ) {
+		query = `?site=${ encodeURIComponent( filters.site ) }`;
 	}
 
 	const apiResponse = await apiFetch( {

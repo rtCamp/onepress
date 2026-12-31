@@ -110,4 +110,35 @@ abstract class TestCase extends WP_UnitTestCase {
 		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
 		update_option( Settings::OPTION_CONSUMER_PARENT_SITE_URL, $governing_url );
 	}
+
+	/**
+	 * Inserts a record into Stream's log.
+	 *
+	 * @param array<string,mixed> $fields Columns of Stream's table that differ from the defaults.
+	 *
+	 * @return int The record ID.
+	 */
+	protected function insert_stream_record( array $fields ): int {
+		$record_id = wp_stream_get_instance()->db->insert(
+			array_merge(
+				[
+					'site_id'   => get_current_network_id(),
+					'blog_id'   => get_current_blog_id(),
+					'user_id'   => 0,
+					'user_role' => '',
+					'created'   => current_time( 'mysql', true ),
+					'summary'   => 'Test record',
+					'ip'        => '127.0.0.1',
+					'connector' => 'posts',
+					'context'   => 'post',
+					'action'    => 'updated',
+				],
+				$fields
+			)
+		);
+
+		$this->assertIsInt( $record_id, 'Stream did not insert the record.' );
+
+		return $record_id;
+	}
 }

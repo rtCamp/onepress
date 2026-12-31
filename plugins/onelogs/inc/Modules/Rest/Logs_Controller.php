@@ -4,9 +4,9 @@
  *
  * This file contains the Logs_Controller class which provides REST API endpoints
  * to access and filter WordPress Stream plugin logs. It supports pagination, filtering,
- * searching, and individual log retrieval with metadata.
+ * and searching.
  *
- * @package OneLogs\Modules\Admin
+ * @package OneLogs\Modules\Rest
  * @since   1.0.0
  */
 
@@ -14,7 +14,6 @@ declare( strict_types = 1 );
 
 namespace OneLogs\Modules\Rest;
 
-use OneLogs\Modules\Settings\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -45,16 +44,16 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	}
 
 	/**
-	 * Register WordPress hooks.
-	 */
-	public function register_hooks(): void {
-		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
-	}
-
-	/**
 	 * Register REST API routes.
 	 */
 	public function register_routes(): void {
+		$site_arg = [
+			'description'       => __( 'The ID of a brand site, to read its data instead of this site\'s.', 'onelogs' ),
+			'type'              => 'string',
+			'minLength'         => 1,
+			'validate_callback' => 'rest_validate_request_arg',
+		];
+
 		register_rest_route(
 			self::NAMESPACE,
 			'/' . $this->rest_base,
@@ -63,26 +62,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_logs' ],
 					'permission_callback' => [ $this, 'can_read_logs' ],
-					'args'                => $this->get_logs_args_schema(),
-				],
-			]
-		);
-
-		register_rest_route(
-			self::NAMESPACE,
-			'/' . $this->rest_base . '/(?P<id>\d+)',
-			[
-				[
-					'methods'             => WP_REST_Server::READABLE,
-					'callback'            => [ $this, 'get_log' ],
-					'permission_callback' => [ $this, 'can_read_logs' ],
-					'args'                => [
-						'id' => [
-							'type'     => 'integer',
-							'required' => true,
-							'minimum'  => 1,
-						],
-					],
+					'args'                => $this->get_logs_args_schema() + [ 'site' => $site_arg ],
 				],
 			]
 		);
@@ -96,19 +76,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_contexts' ],
 					'permission_callback' => [ $this, 'can_read_logs' ],
-				],
-			]
-		);
-
-		// Endpoint for available connectors.
-		register_rest_route(
-			self::NAMESPACE,
-			'/' . $this->rest_base . '/connectors',
-			[
-				[
-					'methods'             => WP_REST_Server::READABLE,
-					'callback'            => [ $this, 'get_connectors' ],
-					'permission_callback' => [ $this, 'can_read_logs' ],
+					'args'                => [ 'site' => $site_arg ],
 				],
 			]
 		);
@@ -122,13 +90,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_users' ],
 					'permission_callback' => [ $this, 'can_read_logs' ],
-					'args'                => [
-						'search' => [
-							'type'              => 'string',
-							'sanitize_callback' => 'sanitize_text_field',
-							'validate_callback' => [ $this, 'validate_search_term' ],
-						],
-					],
+					'args'                => [ 'site' => $site_arg ],
 				],
 			]
 		);
@@ -142,18 +104,91 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_actions' ],
 					'permission_callback' => [ $this, 'can_read_logs' ],
+					'args'                => [ 'site' => $site_arg ],
 				],
 			]
 		);
 	}
 
 	/**
-	 * Whether the request may read this site's logs: it's from an admin of this site, or from the governing site this brand site is connected to.
+	 * Whether the request may read the logs.
 	 *
 	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
 	 */
 	public function can_read_logs( $request ): bool {
 		return current_user_can( 'manage_options' ) || $this->is_governing_request( $request );
+	}
+
+	/**
+	 * Sends a request on to the same route of a brand site, with the arguments that the route has.
+	 *
+	 * @param array{api_key: string, url: string} $brand_site The brand site.
+	 * @param string                              $path       The path after the base of the logs routes, like `/contexts`.
+	 * @param \WP_REST_Request                    $request    The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
+	 *
+	 * @return array<int|string,mixed>|\WP_Error The brand site's answer.
+	 */
+	private function forward_to_brand_site( array $brand_site, string $path, WP_REST_Request $request ): array|\WP_Error {
+		$args = array_intersect_key( $request->get_query_params(), $request->get_attributes()['args'] ?? [] );
+		unset( $args['site'] );
+
+		return Remote_Client::request_brand_site( $brand_site, add_query_arg( urlencode_deep( $args ), $this->rest_base . $path ) );
+	}
+
+	/**
+	 * Gets a list from a brand site, which answers with it under `data`.
+	 *
+	 * @param array{api_key: string, url: string} $brand_site The brand site.
+	 * @param string                              $path       The path after the base of the logs routes, like `/contexts`.
+	 * @param \WP_REST_Request                    $request    The request object.
+	 * @param callable                            $is_item    Whether a value is an item of the list. Anything else the brand site sends is left out.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
+	 * @phpstan-param callable( mixed ): bool $is_item
+	 *
+	 * @return array{status: string, data: list<mixed>, meta: array<int|string,mixed>, message: string}|\WP_Error
+	 */
+	private function get_list_from_brand_site( array $brand_site, string $path, WP_REST_Request $request, callable $is_item ): array|\WP_Error {
+		$body = $this->forward_to_brand_site( $brand_site, $path, $request );
+
+		if ( is_wp_error( $body ) ) {
+			return $body;
+		}
+
+		if ( ! is_array( $body['data'] ?? null ) ) {
+			return new \WP_Error( 'onelogs_rest_invalid_response', __( 'The brand site returned an invalid response.', 'onelogs' ), [ 'status' => 500 ] );
+		}
+
+		return [
+			'status'  => 'success',
+			'data'    => array_values( array_filter( $body['data'], $is_item ) ),
+			'meta'    => is_array( $body['meta'] ?? null ) ? $body['meta'] : [],
+			'message' => __( 'Remote data fetched successfully.', 'onelogs' ),
+		];
+	}
+
+	/**
+	 * Prepares a log that a brand site sent: adds the site, removes HTML from the summary, and keeps only web addresses as links.
+	 *
+	 * The other fields stay as the brand site sent them, and can hold any type and any text.
+	 *
+	 * @param array<int|string,mixed>          $log        The log.
+	 * @param array{name: string, url: string} $brand_site The brand site.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private function prepare_brand_site_log( array $log, array $brand_site ): array {
+		$log['summary'] = is_string( $log['summary'] ?? null ) ? htmlspecialchars( wp_strip_all_tags( $log['summary'] ), ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8', false ) : '';
+
+		if ( isset( $log['object_data']['edit_link'] ) ) {
+			$log['object_data']['edit_link'] = is_string( $log['object_data']['edit_link'] ) ? esc_url_raw( $log['object_data']['edit_link'], [ 'http', 'https' ] ) : null;
+		}
+
+		$log['site_name'] = $brand_site['name'];
+		$log['site_url']  = $brand_site['url'];
+		$log['is_remote'] = true;
+
+		return $log;
 	}
 
 	/**
@@ -163,14 +198,14 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	 */
 	private function get_logs_args_schema(): array {
 		return [
-			'page'                 => [
+			'page'      => [
 				'type'              => 'integer',
 				'default'           => 1,
 				'minimum'           => 1,
 				'sanitize_callback' => 'absint',
 				'validate_callback' => [ $this, 'validate_positive_integer' ],
 			],
-			'per_page'             => [
+			'per_page'  => [
 				'type'              => 'integer',
 				'default'           => self::DEFAULT_PER_PAGE,
 				'minimum'           => 1,
@@ -178,7 +213,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				'sanitize_callback' => 'absint',
 				'validate_callback' => [ $this, 'validate_positive_integer' ],
 			],
-			'orderby'              => [
+			'orderby'   => [
 				'type'              => 'string',
 				'default'           => 'created',
 				'enum'              => [
@@ -196,70 +231,54 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				],
 				'sanitize_callback' => 'sanitize_text_field',
 			],
-			'order'                => [
+			'order'     => [
 				'type'              => 'string',
 				'default'           => 'desc',
 				'enum'              => [ 'asc', 'desc' ],
 				'sanitize_callback' => 'sanitize_text_field',
 			],
-			'site_id'              => [
+			'site_id'   => [
 				'type'              => 'integer',
 				'minimum'           => 1,
 				'sanitize_callback' => 'absint',
 				'validate_callback' => [ $this, 'validate_positive_integer' ],
 			],
-			'blog_id'              => [
+			'blog_id'   => [
 				'type'              => 'integer',
 				'minimum'           => 1,
 				'sanitize_callback' => 'absint',
 				'validate_callback' => [ $this, 'validate_positive_integer' ],
 			],
-			'user_id'              => [
+			'user_id'   => [
 				'type'              => 'integer',
 				'minimum'           => 1,
 				'sanitize_callback' => 'absint',
 				'validate_callback' => [ $this, 'validate_positive_integer' ],
 			],
-			'connector'            => [
-				'type'              => 'string',
-				'sanitize_callback' => 'sanitize_text_field',
-				'validate_callback' => [ $this, 'validate_connector' ],
-			],
-			'context'              => [
+			'connector' => [
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
 			],
-			'site_url'             => [
-				'type'              => 'string',
-				'sanitize_callback' => 'esc_url_raw',
-				'validate_callback' => [ $this, 'validate_url' ],
-			],
-			'action'               => [
+			'context'   => [
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
 			],
-			'search'               => [
+			'action'    => [
+				'type'              => 'string',
+				'sanitize_callback' => 'sanitize_text_field',
+			],
+			'search'    => [
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
 				'validate_callback' => [ $this, 'validate_search_term' ],
 			],
-			'include_shared_sites' => [
-				'type'              => 'boolean',
-				'default'           => false,
-				'sanitize_callback' => 'rest_sanitize_boolean',
-			],
-			'exclude_current_site' => [
-				'type'              => 'boolean',
-				'default'           => false,
-				'sanitize_callback' => 'rest_sanitize_boolean',
-			],
-			'date_from'            => [
+			'date_from' => [
 				'type'              => 'string',
 				'format'            => 'date-time',
 				'sanitize_callback' => [ $this, 'sanitize_datetime' ],
 				'validate_callback' => [ $this, 'validate_datetime' ],
 			],
-			'date_to'              => [
+			'date_to'   => [
 				'type'              => 'string',
 				'format'            => 'date-time',
 				'sanitize_callback' => [ $this, 'sanitize_datetime' ],
@@ -277,104 +296,6 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	 */
 	public function validate_positive_integer( $value ): bool {
 		return is_numeric( $value ) && (int) $value > 0;
-	}
-
-	/**
-	 * Validate connector value.
-	 *
-	 * @param mixed $value The value to validate.
-	 *
-	 * @return bool True if valid, false otherwise.
-	 */
-	public function validate_connector( $value ): bool {
-		if ( ! is_string( $value ) ) {
-			return false;
-		}
-
-		$result = [];
-
-		global $wpdb;
-		$stream_table = $wpdb->prefix . 'stream';
-
-		$sql = $wpdb->prepare(
-			'SELECT DISTINCT connector FROM %i WHERE connector = %s LIMIT 1',
-			$stream_table,
-			$value
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$result = $wpdb->get_var( $sql );
-
-		return $result === $value;
-	}
-
-	/**
-	 * Validate context value.
-	 *
-	 * @param mixed $value The value to validate.
-	 *
-	 * @return bool True if valid, false otherwise.
-	 */
-	public function validate_context( $value ): bool {
-		if ( ! is_string( $value ) ) {
-			return false;
-		}
-
-		$result = [];
-
-		global $wpdb;
-		$stream_table = $wpdb->prefix . 'stream';
-
-		$sql = $wpdb->prepare(
-			'SELECT DISTINCT context FROM %i WHERE context = %s LIMIT 1',
-			$stream_table,
-			$value
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$result = $wpdb->get_var( $sql );
-
-		return $result === $value;
-	}
-
-	/**
-	 * Validate action value.
-	 *
-	 * @param mixed $value The value to validate.
-	 *
-	 * @return bool True if valid, false otherwise.
-	 */
-	public function validate_action( $value ): bool {
-		if ( ! is_string( $value ) ) {
-			return false;
-		}
-
-		$result = [];
-
-		global $wpdb;
-		$stream_table = $wpdb->prefix . 'stream';
-
-		$sql = $wpdb->prepare(
-			'SELECT DISTINCT action FROM %i WHERE action = %s LIMIT 1',
-			$stream_table,
-			$value
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$result = $wpdb->get_var( $sql );
-
-		return $result === $value;
-	}
-
-	/**
-	 * Validate URL value.
-	 *
-	 * @param mixed $value The value to validate.
-	 *
-	 * @return bool True if valid, false otherwise.
-	 */
-	public function validate_url( $value ): bool {
-		return is_string( $value ) && ! empty( $value ) && filter_var( $value, FILTER_VALIDATE_URL );
 	}
 
 	/**
@@ -484,12 +405,13 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	/**
 	 * Format log data for API response.
 	 *
+	 * The summary is HTML-escaped. Names and titles come as WordPress stores them: mostly escaped, but a post title can hold real markup. Decode them and print them as text, never as HTML.
+	 *
 	 * @param object{ID: int, site_id: int, blog_id: int, user_id: int, user_role: string, object_id: int|null, connector: string, context: string, action: string, summary: string, created: string, ip: string} $result Database result object.
-	 * @param array<string, mixed>                                                                                                                                                                                $meta   Optional metadata array.
 	 *
 	 * @return array<string, mixed> Formatted log data.
 	 */
-	private function format_log_data( $result, array $meta = [] ): array {
+	private function format_log_data( $result ): array {
 
 		$user_data = null;
 
@@ -510,28 +432,28 @@ final class Logs_Controller extends Abstract_REST_Controller {
 		$trashable_contexts          = [ 'post', 'page', 'attachment' ];
 		$should_populate_object_data = ! ( in_array( $result->context, $trashable_contexts, true ) && 'trashed' === $result->action );
 
-		$object_type  = $should_populate_object_data ? $this->get_custom_object_type( $result->connector, $result->context ) : '';
-		$object_data  = $should_populate_object_data ? $this->get_object_data( $object_type, $result->object_id, $result->connector, $result->context ) : null;
-		$action_title = $should_populate_object_data ? $this->get_action_title( $result->action, $object_type, $result->context ) : '';
+		// The database returns it as a string.
+		$object_id = $result->object_id ? (int) $result->object_id : null;
+
+		$object_type = $should_populate_object_data ? $this->get_custom_object_type( $result->connector, $result->context ) : '';
+		$object_data = $should_populate_object_data ? $this->get_object_data( $object_type, $object_id, $result->connector, $result->context ) : null;
 
 		return [
-			'ID'           => (int) $result->ID,
-			'site_id'      => (int) $result->site_id,
-			'blog_id'      => (int) $result->blog_id,
-			'user_id'      => (int) $result->user_id,
-			'user_role'    => $result->user_role,
-			'object_id'    => $result->object_id ? (int) $result->object_id : null,
-			'connector'    => $result->connector,
-			'context'      => $result->context,
-			'action'       => $result->action,
-			'summary'      => wp_kses_post( html_entity_decode( $result->summary, ENT_QUOTES, 'UTF-8' ) ),
-			'created'      => $result->created,
-			'ip'           => $result->ip,
-			'meta'         => $meta,
-			'user'         => $user_data,
-			'object_type'  => $object_type,
-			'object_data'  => $object_data,
-			'action_title' => $action_title,
+			'ID'          => (int) $result->ID,
+			'site_id'     => (int) $result->site_id,
+			'blog_id'     => (int) $result->blog_id,
+			'user_id'     => (int) $result->user_id,
+			'user_role'   => $result->user_role,
+			'object_id'   => $object_id,
+			'connector'   => $result->connector,
+			'context'     => $result->context,
+			'action'      => $result->action,
+			'summary'     => htmlspecialchars( html_entity_decode( $result->summary, ENT_QUOTES, 'UTF-8' ), ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8' ),
+			'created'     => $result->created,
+			'ip'          => $result->ip,
+			'user'        => $user_data,
+			'object_type' => $object_type,
+			'object_data' => $object_data,
 		];
 	}
 
@@ -561,7 +483,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	}
 
 	/**
-	 * Get object data including edit and view links
+	 * Get object data including the edit link
 	 *
 	 * @param string   $object_type The type of the object.
 	 * @param int|null $object_id   The ID of the object.
@@ -578,9 +500,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 		$data = [
 			'id'             => $object_id,
 			'edit_link'      => null,
-			'view_link'      => null,
 			'edit_link_text' => null,
-			'view_link_text' => null,
 			'title'          => null,
 			'status'         => null,
 		];
@@ -592,9 +512,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					$data['title']          = $post->post_title;
 					$data['status']         = $post->post_status;
 					$data['edit_link']      = get_edit_post_link( $object_id, 'raw' );
-					$data['view_link']      = get_permalink( $object_id );
 					$data['edit_link_text'] = 'Edit Post';
-					$data['view_link_text'] = 'View Post';
 
 					// Fallback for edit link.
 					if ( empty( $data['edit_link'] ) ) {
@@ -609,9 +527,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					$data['title']          = $post->post_title;
 					$data['status']         = $post->post_status;
 					$data['edit_link']      = get_edit_post_link( $object_id, 'raw' );
-					$data['view_link']      = get_permalink( $object_id );
 					$data['edit_link_text'] = 'Edit Page';
-					$data['view_link_text'] = 'View Page';
 
 					// Fallback for edit link.
 					if ( empty( $data['edit_link'] ) ) {
@@ -625,9 +541,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				if ( $post && 'attachment' === $post->post_type ) {
 					$data['title']          = $post->post_title;
 					$data['edit_link']      = get_edit_post_link( $object_id, 'raw' );
-					$data['view_link']      = wp_get_attachment_url( $object_id );
 					$data['edit_link_text'] = 'Edit Media';
-					$data['view_link_text'] = 'View Media';
 
 					// Fallback for edit link.
 					if ( empty( $data['edit_link'] ) ) {
@@ -642,9 +556,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 					$data['title']          = wp_trim_words( $comment->comment_content, 10 );
 					$data['status']         = $comment->comment_approved;
 					$data['edit_link']      = get_edit_comment_link( $object_id );
-					$data['view_link']      = get_comment_link( $object_id );
 					$data['edit_link_text'] = 'Edit Comment';
-					$data['view_link_text'] = 'View Comment';
 
 					// Fallback for edit link.
 					if ( empty( $data['edit_link'] ) ) {
@@ -658,9 +570,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				if ( $user ) {
 					$data['title']          = $user->display_name;
 					$data['edit_link']      = get_edit_user_link( $object_id );
-					$data['view_link']      = get_author_posts_url( $object_id );
 					$data['edit_link_text'] = 'Edit User';
-					$data['view_link_text'] = 'View User';
 
 					// Fallback for edit link.
 					if ( empty( $data['edit_link'] ) ) {
@@ -674,18 +584,11 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				if ( $term && ! is_wp_error( $term ) ) {
 					$data['title']          = $term->name;
 					$data['edit_link']      = get_edit_term_link( $object_id, $term->taxonomy );
-					$data['view_link']      = get_term_link( $object_id );
 					$data['edit_link_text'] = 'Edit Term';
-					$data['view_link_text'] = 'View Term';
 
 					// Fallback for edit link.
 					if ( empty( $data['edit_link'] ) || is_wp_error( $data['edit_link'] ) ) {
 						$data['edit_link'] = admin_url( 'term.php?taxonomy=' . $term->taxonomy . '&tag_ID=' . $object_id );
-					}
-
-					// Fallback for view link.
-					if ( empty( $data['view_link'] ) || is_wp_error( $data['view_link'] ) ) {
-						$data['view_link'] = null;
 					}
 				}
 				break;
@@ -727,169 +630,32 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	}
 
 	/**
-	 * Get human-readable action title
-	 *
-	 * @param string $action      The action performed.
-	 * @param string $object_type The type of the object.
-	 * @param string $context     The context of the action.
-	 */
-	private function get_action_title( string $action, string $object_type, string $context ): string { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
-		// Action verb mapping.
-		$action_verbs = [
-			'created'      => 'Created',
-			'updated'      => 'Updated',
-			'deleted'      => 'Deleted',
-			'trashed'      => 'Trashed',
-			'restored'     => 'Restored',
-			'published'    => 'Published',
-			'drafted'      => 'Drafted',
-			'approved'     => 'Approved',
-			'unapproved'   => 'Unapproved',
-			'spammed'      => 'Marked as Spam',
-			'unspammed'    => 'Unmarked as Spam',
-			'activated'    => 'Activated',
-			'deactivated'  => 'Deactivated',
-			'installed'    => 'Installed',
-			'uninstalled'  => 'Uninstalled',
-			'logged_in'    => 'Logged In',
-			'logged_out'   => 'Logged Out',
-			'failed_login' => 'Failed Login',
-		];
-
-		// Object type labels.
-		$object_labels = [
-			'post'    => 'Post',
-			'page'    => 'Page',
-			'media'   => 'Media',
-			'comment' => 'Comment',
-			'user'    => 'User',
-			'term'    => 'Term',
-			'widget'  => 'Widget',
-			'menu'    => 'Menu',
-			'plugin'  => 'Plugin',
-			'theme'   => 'Theme',
-			'setting' => 'Setting',
-		];
-
-		$action_verb  = $action_verbs[ $action ] ?? ucfirst( str_replace( '_', ' ', $action ) );
-		$object_label = $object_labels[ $object_type ] ?? ucfirst( $object_type );
-
-		// Special cases where we don't need object type.
-		$standalone_actions = [ 'logged_in', 'logged_out', 'failed_login' ];
-		if ( in_array( $action, $standalone_actions, true ) ) {
-			return $action_verb;
-		}
-
-		return sprintf( '%s %s', $action_verb, $object_label );
-	}
-
-	/**
-	 * Get logs from database with filtering and pagination.
+	 * Get the logs of this site or of a brand site, with filtering and pagination.
 	 *
 	 * @param \WP_REST_Request $request The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
 	 *
-	 * @return \WP_REST_Response Response object or error.
+	 * @return \WP_REST_Response|\WP_Error Response object or error.
 	 */
-	public function get_logs( WP_REST_Request $request ) {
-		$params = $request->get_params();
-
-		$page                 = filter_var(
-			$params['page'] ?? 1,
-			FILTER_VALIDATE_INT,
-			[
-				'options' => [
-					'default'   => 1,
-					'min_range' => 1,
-				],
-			]
-		);
-		$per_page             = filter_var(
-			$params['per_page'] ?? self::DEFAULT_PER_PAGE,
-			FILTER_VALIDATE_INT,
-			[
-				'options' => [
-					'default'   => self::DEFAULT_PER_PAGE,
-					'min_range' => 1,
-					'max_range' => 100,
-				],
-			]
-		);
-		$include_shared_sites = filter_var( $params['include_shared_sites'] ?? false, FILTER_VALIDATE_BOOLEAN );
-		$include_current_site = filter_var( $params['current_site_logs'] ?? false, FILTER_VALIDATE_BOOLEAN );
-		$brand_site           = filter_var( $params['site_url'] ?? '', FILTER_VALIDATE_URL ) ?: '';
-
-		$all_logs    = [];
-		$errors      = [];
-		$total_count = 0;
-
-		if ( $include_current_site ) {
-			$local_logs_result = $this->get_local_logs( $request, false );
-
-			if ( is_wp_error( $local_logs_result ) ) {
-				$errors[] = [
-					'site'  => __( 'Current Site', 'onelogs' ),
-					'error' => $local_logs_result->get_error_message(),
-				];
-			} else {
-				$all_logs     = array_merge( $all_logs, $local_logs_result['logs'] );
-				$total_count += (int) $local_logs_result['total'];
+	public function get_logs( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
+		if ( null !== $request['site'] ) {
+			$brand_site = self::get_site( (string) $request['site'] );
+			if ( is_wp_error( $brand_site ) ) {
+				return $brand_site;
 			}
+
+			$list = $this->get_list_from_brand_site( $brand_site, '', $request, 'is_array' );
+
+			if ( is_wp_error( $list ) ) {
+				return $list;
+			}
+
+			$list['data'] = array_map( fn ( array $log ): array => $this->prepare_brand_site_log( $log, $brand_site ), $list['data'] );
+
+			return rest_ensure_response( $list );
 		}
 
-		if ( $include_shared_sites ) {
-			$request_params                         = $params;
-			$request_params['include_shared_sites'] = false;
-			$request_params['current_site_logs']    = true;
-			$response                               = $this->onelogs_remote_request( $brand_site, 'onelogs/v1/logs', $request_params );
-
-			foreach ( $response['data'] as &$log ) {
-				$site_info        = Settings::get_shared_site_by_url( $brand_site );
-				$log['site_name'] = $site_info['name'] ?? $brand_site;
-				$log['site_url']  = $site_info['name'] ?? $brand_site;
-				$log['is_remote'] = true;
-			}
-
-			return new WP_REST_Response( $response, 200 );
-		}
-
-		usort(
-			$all_logs,
-			static function ( $a, $b ) {
-				return strtotime( $b['created'] ?? '' ) <=> strtotime( $a['created'] ?? '' );
-			}
-		);
-
-		$total_pages = max( 1, ceil( $total_count / $per_page ) );
-
-		$response = [
-			'status'  => 'success',
-			'data'    => $all_logs,
-			'meta'    => [
-				'total'       => (int) $total_count,
-				'page'        => $page,
-				'per_page'    => $per_page,
-				'total_pages' => $total_pages,
-				'errors'      => $errors,
-			],
-			'message' => __( 'Logs fetched successfully.', 'onelogs' ),
-		];
-
-		return new WP_REST_Response( $response, 200 );
-	}
-
-	/**
-	 * Get local logs from current site.
-	 *
-	 * @param \WP_REST_Request $request      The request object.
-	 * @param bool             $return_count Whether to return count or just logs.
-	 *
-	 * @return array<string, mixed>|\WP_Error Response array or error.
-	 */
-	private function get_local_logs( WP_REST_Request $request, bool $return_count = true ): array|\WP_Error {
-		global $wpdb;
-
-		$params = $request->get_params();
-
+		$params   = $request->get_params();
 		$page     = filter_var(
 			$params['page'] ?? 1,
 			FILTER_VALIDATE_INT,
@@ -907,22 +673,46 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				'options' => [
 					'default'   => self::DEFAULT_PER_PAGE,
 					'min_range' => 1,
-					'max_range' => 100,
+					'max_range' => self::MAX_PER_PAGE,
 				],
 			]
 		);
-		$orderby  = sanitize_text_field( $params['orderby'] ?? 'created' );
-		$order    = strtoupper( sanitize_text_field( $params['order'] ?? 'DESC' ) );
 
-		$stream_table = $wpdb->prefix . 'stream';
-		$sql          = "SELECT * FROM {$stream_table} WHERE 1=1";
-		$sql_args     = [];
+		$result = $this->get_local_logs( $params, $page, $per_page );
 
-		$where_clauses = $this->build_where_clauses( $params, $sql_args );
-
-		if ( ! empty( $where_clauses ) ) {
-			$sql .= ' AND ' . implode( ' AND ', $where_clauses );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
+
+		return rest_ensure_response(
+			[
+				'status'  => 'success',
+				'data'    => $result['logs'],
+				'meta'    => [
+					'total'       => $result['total'],
+					'page'        => $page,
+					'per_page'    => $per_page,
+					'total_pages' => max( 1, (int) ceil( $result['total'] / $per_page ) ),
+				],
+				'message' => __( 'Logs fetched successfully.', 'onelogs' ),
+			]
+		);
+	}
+
+	/**
+	 * Get local logs from current site.
+	 *
+	 * @param array<string,mixed> $params   The filters and the order.
+	 * @param int                 $page     The page.
+	 * @param int                 $per_page The number of logs on a page.
+	 *
+	 * @return array{logs: array<string,mixed>[], total: int}|\WP_Error The page's logs and the number of logs on all pages, or an error.
+	 */
+	private function get_local_logs( array $params, int $page, int $per_page ): array|\WP_Error {
+		global $wpdb;
+
+		$orderby = sanitize_text_field( $params['orderby'] ?? 'created' );
+		$order   = strtoupper( sanitize_text_field( $params['order'] ?? 'DESC' ) );
 
 		$allowed_fields  = [
 			'ID',
@@ -940,22 +730,19 @@ final class Logs_Controller extends Abstract_REST_Controller {
 		$orderby_field   = in_array( $orderby, $allowed_fields, true ) ? $orderby : 'created';
 		$order_direction = 'ASC' === $order ? 'ASC' : 'DESC';
 
-		$sql .= " ORDER BY {$orderby_field} {$order_direction}";
-
-		$count_sql = "SELECT COUNT(*) FROM {$stream_table} WHERE 1=1";
-		if ( ! empty( $where_clauses ) ) {
-			$count_sql .= ' AND ' . implode( ' AND ', $where_clauses );
-		}
+		$sql_args      = [ $wpdb->prefix . 'stream' ];
+		$where_clauses = $this->build_where_clauses( $params, $sql_args );
+		$from          = 'FROM %i WHERE ' . implode( ' AND ', [ '1=1', ...$where_clauses ] );
+		$count_sql     = "SELECT COUNT(*) {$from}";
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$total = (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $sql_args ) );
 
-		if ( ! $return_count ) {
-			$offset     = ( $page - 1 ) * $per_page;
-			$sql       .= ' LIMIT %d OFFSET %d';
-			$sql_args[] = $per_page;
-			$sql_args[] = $offset;
-		}
+		// Logs with the same value are ordered by ID, so that each one is on one page only.
+		$sql = "SELECT * {$from} ORDER BY {$orderby_field} {$order_direction}, ID {$order_direction} LIMIT %d OFFSET %d";
+
+		$sql_args[] = $per_page;
+		$sql_args[] = ( $page - 1 ) * $per_page;
 
 		/**
 		 * We require to perform the direct query here to get distinct logs. Stream does not have a dedicated method for this.
@@ -964,7 +751,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$results = $wpdb->get_results( $wpdb->prepare( $sql, $sql_args ) );
 
-		if ( false === $results ) {
+		if ( ! is_array( $results ) || '' !== $wpdb->last_error ) {
 			return new \WP_Error(
 				'database_error',
 				__( 'Failed to retrieve logs from database.', 'onelogs' ),
@@ -972,220 +759,92 @@ final class Logs_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$logs = array_map( [ $this, 'format_log_data' ], $results );
-
 		return [
-			'logs'  => $logs,
+			'logs'  => array_map( [ $this, 'format_log_data' ], $results ),
 			'total' => $total,
 		];
 	}
 
 	/**
-	 * Get a single log by ID.
+	 * Gets the values that a column of the current site's logs has.
 	 *
-	 * @param \WP_REST_Request $request The request object.
+	 * @param string $column The column.
+	 * @phpstan-param 'action'|'context' $column
 	 *
-	 * @return \WP_REST_Response|\WP_Error Response object or error.
+	 * @return string[]
 	 */
-	public function get_log( WP_REST_Request $request ) {
+	private function get_column_values( string $column ): array {
 		global $wpdb;
 
-		$log_id = filter_var( $request->get_param( 'id' ), FILTER_VALIDATE_INT );
-
-		if ( ! $this->validate_positive_integer( $log_id ) ) {
-			return new \WP_Error(
-				'invalid_log_id',
-				__( 'Invalid log ID provided.', 'onelogs' ),
-				[ 'status' => 400 ]
-			);
-		}
-
-		$stream_table      = $wpdb->prefix . 'stream';
-		$stream_meta_table = $wpdb->prefix . 'stream_meta';
-
-		$sql = $wpdb->prepare(
-			'SELECT * FROM %i WHERE ID = %d',
-			$stream_table,
-			$log_id
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$result = $wpdb->get_row( $sql );
-
-		if ( ! $result ) {
-			return new \WP_Error(
-				'log_not_found',
-				__( 'Log not found.', 'onelogs' ),
-				[ 'status' => 404 ]
-			);
-		}
-
-		// Get metadata.
-		$meta_sql = $wpdb->prepare(
-			'SELECT meta_key, meta_value FROM %i WHERE record_id = %d',
-			$stream_meta_table,
-			$log_id
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$meta_results = $wpdb->get_results( $meta_sql );
-		$meta         = [];
-
-		if ( $meta_results ) {
-			foreach ( $meta_results as $meta_row ) {
-				$meta[ $meta_row->meta_key ] = maybe_unserialize( $meta_row->meta_value );
-			}
-		}
-
-		$log_data = $this->format_log_data( $result, $meta );
-
-		return new WP_REST_Response( $log_data, 200 );
+		/**
+		 * We require to perform the direct query here. Stream does not have a dedicated method for this.
+		 * We have not added caching here as the values can change frequently with user activity.
+		 */
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT %i FROM %i WHERE %i != '' ORDER BY %i ASC", $column, $wpdb->prefix . 'stream', $column, $column ) );
 	}
 
 	/**
 	 * Get all available contexts from the database.
 	 *
 	 * @param \WP_REST_Request $request The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
 	 */
-	public function get_contexts( WP_REST_Request $request ): WP_REST_Response {
-		$params     = $request->get_params();
-		$contexts   = [];
-		$brand_site = filter_var( $params['site_url'] ?? '', FILTER_VALIDATE_URL ) ?: '';
-
-		if ( $brand_site ) {
-			$response = $this->onelogs_remote_request( $brand_site, 'onelogs/v1/logs/contexts' );
-
-			return new WP_REST_Response( $response, 200 );
-		}
-
-		global $wpdb;
-		$stream_table = $wpdb->prefix . 'stream';
-
-		/**
-		 * We require to perform the direct query to fetch contexts. Stream does not have a dedicated method for this.
-		 * We have not added caching here as user context can change frequently with user activity.
-		 */
-		$sql = $wpdb->prepare(
-			"SELECT DISTINCT context FROM %i WHERE context IS NOT NULL AND context != '' ORDER BY context ASC",
-			$stream_table
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$contexts = $wpdb->get_col( $sql );
-
-		if ( false === $contexts ) {
-			$contexts = [];
-		}
-
-		$response = [
-			'status'  => 'success',
-			'data'    => $contexts,
-			'meta'    => [],
-			'message' => 'Local data fetched successfully',
-		];
-
-		return new WP_REST_Response( $response, 200 );
-	}
-
-	/**
-	 * Get all available connectors from the database.
-	 *
-	 * @param \WP_REST_Request $request The request object.
-	 */
-	public function get_connectors( WP_REST_Request $request ): WP_REST_Response { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
-		$connectors = [];
-
-		global $wpdb;
-		$stream_table = $wpdb->prefix . 'stream';
-
-		/**
-		 * We require to perform the direct query to fetch contexts. Stream does not have a dedicated method for this.
-		 * We have not added caching here as connectors can change frequently with user activity.
-		 */
-		$sql = $wpdb->prepare(
-			"SELECT DISTINCT connector FROM %i WHERE connector IS NOT NULL AND connector != '' ORDER BY connector ASC",
-			$stream_table
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$connectors = $wpdb->get_col( $sql );
-
-		if ( false === $connectors ) {
-			$connectors = [];
-		}
-
-		return new WP_REST_Response( $connectors, 200 );
+	public function get_contexts( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
+		return $this->get_values_response( $request, 'context' );
 	}
 
 	/**
 	 * Get all available actions from the database.
 	 *
 	 * @param \WP_REST_Request $request The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
 	 */
-	public function get_actions( WP_REST_Request $request ): WP_REST_Response {
-		$params  = $request->get_params();
-		$actions = [];
-
-		$brand_site = filter_var( $params['site_url'] ?? '', FILTER_VALIDATE_URL ) ?: '';
-
-		if ( $brand_site ) {
-			$response = $this->onelogs_remote_request( $brand_site, 'onelogs/v1/logs/actions' );
-
-			return new WP_REST_Response( $response, 200 );
-		}
-
-		global $wpdb;
-		$stream_table = $wpdb->prefix . 'stream';
-
-		/**
-		 * We require to perform the direct query to fetch actions. Stream does not have a dedicated method for this.
-		 * We have not added caching here as actions can change frequently with user activity.
-		 */
-		$sql = $wpdb->prepare(
-			"SELECT DISTINCT action FROM %i WHERE action IS NOT NULL AND action != '' ORDER BY action ASC",
-			$stream_table
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$actions = $wpdb->get_col( $sql );
-
-		if ( false === $actions ) {
-			$actions = [];
-		}
-
-		$response = [
-			'status'  => 'success',
-			'data'    => $actions,
-			'meta'    => [],
-			'message' => 'Local data fetched successfully',
-		];
-
-		return new WP_REST_Response( $response, 200 );
+	public function get_actions( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
+		return $this->get_values_response( $request, 'action' );
 	}
 
 	/**
-	 * Get all users who have logs, with optional search.
+	 * Gets the response with the values that a column of the logs has, on this site or on a brand site.
 	 *
 	 * @param \WP_REST_Request $request The request object.
+	 * @param string           $column  The column. Its route has the same name, in the plural.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
+	 * @phpstan-param 'action'|'context' $column
+	 */
+	private function get_values_response( WP_REST_Request $request, string $column ): WP_REST_Response|\WP_Error {
+		if ( null !== $request['site'] ) {
+			$brand_site = self::get_site( (string) $request['site'] );
+
+			return is_wp_error( $brand_site ) ? $brand_site : rest_ensure_response( $this->get_list_from_brand_site( $brand_site, "/{$column}s", $request, 'is_string' ) );
+		}
+
+		return rest_ensure_response(
+			[
+				'status'  => 'success',
+				'data'    => $this->get_column_values( $column ),
+				'meta'    => [],
+				'message' => __( 'Local data fetched successfully.', 'onelogs' ),
+			]
+		);
+	}
+
+	/**
+	 * Get all users who have logs.
+	 *
+	 * @param \WP_REST_Request $request The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
 	 *
 	 * @return \WP_REST_Response|\WP_Error Response object with users list or error.
 	 */
-	public function get_users( WP_REST_Request $request ) {
+	public function get_users( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
 		global $wpdb;
 
-		$params     = $request->get_params();
-		$search     = trim( wp_strip_all_tags( $params['search'] ?? '' ) );
-		$brand_site = filter_var( $params['site_url'] ?? '', FILTER_VALIDATE_URL ) ?: '';
+		if ( null !== $request['site'] ) {
+			$brand_site = self::get_site( (string) $request['site'] );
 
-		// If brand site is provided, fetch remote users.
-		if ( $brand_site ) {
-			$response = $this->onelogs_remote_request( $brand_site, 'onelogs/v1/logs/users' );
-
-			return rest_ensure_response( $response );
+			return is_wp_error( $brand_site ) ? $brand_site : rest_ensure_response( $this->get_list_from_brand_site( $brand_site, '/users', $request, 'is_array' ) );
 		}
-
-		$stream_table = $wpdb->prefix . 'stream';
-		$table_name   = esc_sql( $stream_table );
 
 		// Fetch distinct user IDs from the stream table.
 
@@ -1193,10 +852,10 @@ final class Logs_Controller extends Abstract_REST_Controller {
 		 * We require to perform the direct query here to get distinct user IDs. Stream does not have a dedicated method for this.
 		 * We have not added caching here as user IDs can change frequently with user deletions/additions.
 		 */
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$results = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT s.user_id FROM {$table_name} AS s WHERE s.user_id > %d", 0 ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$results = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', $wpdb->prefix . 'stream' ) );
 
-		if ( false === $results ) {
+		if ( '' !== $wpdb->last_error ) {
 			return new \WP_Error(
 				'database_error',
 				__( 'Failed to retrieve users from the database.', 'onelogs' ),
@@ -1223,11 +882,6 @@ final class Logs_Controller extends Abstract_REST_Controller {
 			'fields'  => [ 'ID', 'display_name', 'user_login', 'user_email' ],
 		];
 
-		if ( ! empty( $search ) ) {
-			$args['search']         = '*' . esc_attr( $search ) . '*';
-			$args['search_columns'] = [ 'user_login', 'user_email', 'display_name' ];
-		}
-
 		$users_query = get_users( $args );
 
 		$users = [];
@@ -1249,69 +903,5 @@ final class Logs_Controller extends Abstract_REST_Controller {
 		];
 
 		return rest_ensure_response( $response );
-	}
-
-	/**
-	 * This function is wrapper for wp_remote_request to make authenticated requests to remote OnePress sites.
-	 * Wrapped to ensure consistent return format, and simplify usage.
-	 *
-	 * @param string               $site_url The base URL of the remote site.
-	 * @param string               $path     The REST API endpoint path.
-	 * @param array<string, mixed> $args    Request arguments (query parameters or body data).
-	 * @param string               $method   HTTP method (GET, POST, etc.). Default is 'GET'.
-	 *
-	 * @return array<string, mixed> Response data.
-	 */
-	private function onelogs_remote_request( string $site_url, string $path, array $args = [], string $method = 'GET' ): array {
-		$api_key  = Settings::get_shared_site_by_url( $site_url )['api_key'] ?? '';
-		$endpoint = trailingslashit( $site_url ) . 'wp-json/' . ltrim( $path, '/' );
-
-		$request_args = [
-			'method'  => $method,
-			'headers' => [
-				'X-OneLogs-Token' => $api_key,
-			],
-		];
-
-		// Add query/body depending on method.
-		if ( 'GET' === strtoupper( $method ) && ! empty( $args ) ) {
-			$endpoint = add_query_arg( $args, $endpoint );
-		} elseif ( in_array( strtoupper( $method ), [ 'POST', 'PUT', 'PATCH' ], true ) ) {
-			$body = wp_json_encode( $args );
-
-			if ( false !== $body ) {
-				$request_args['body'] = $body;
-			}
-			$request_args['headers']['Content-Type'] = 'application/json';
-		}
-
-		$response = wp_remote_request( $endpoint, $request_args );
-
-		if ( is_wp_error( $response ) ) {
-			return [
-				'status'  => 'error',
-				'data'    => null,
-				'message' => $response->get_error_message(),
-			];
-		}
-
-		$code = wp_remote_retrieve_response_code( $response );
-		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-
-		// Ensure consistent unified return format.
-		if ( 200 !== $code || empty( $body ) ) {
-			return [
-				'status'  => 'error',
-				'data'    => null,
-				'message' => $body['message'] ?? 'Remote request failed.',
-			];
-		}
-
-		return [
-			'status'  => $body['status'] ?? 'success',
-			'data'    => $body['data'] ?? [],
-			'meta'    => $body['meta'] ?? [],
-			'message' => 'Remote data fetched successfully.',
-		];
 	}
 }
