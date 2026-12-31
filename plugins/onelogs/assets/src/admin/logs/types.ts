@@ -19,7 +19,6 @@ export interface LogEntry {
 	summary: string;
 	created: string;
 	ip: string;
-	meta: Record< string, [] >;
 	user_display_name?: string;
 	site_name?: string;
 	site_url?: string;
@@ -49,10 +48,7 @@ export interface FilterOptions extends Record< string, unknown > {
 	search?: string;
 	date_from?: string;
 	date_to?: string;
-	site_url?: string | undefined;
-	exclude_current_site?: boolean;
-	current_site_logs?: boolean;
-	include_shared_sites?: boolean;
+	site?: string | undefined;
 }
 
 export type SortableField =
@@ -77,7 +73,6 @@ export type APIResponse = {
 	meta: {
 		total: number;
 		total_pages: number;
-		errors?: string | [];
 	};
 };
 

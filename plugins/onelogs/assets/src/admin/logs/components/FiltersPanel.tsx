@@ -14,7 +14,6 @@ interface FiltersPanelProps {
 		key: keyof FilterOptions,
 		value: string | number
 	) => void;
-	connectors: string[];
 	contexts: string[];
 	actions: string[];
 	users: UserOption[];
@@ -61,18 +60,18 @@ export const FiltersPanel: React.FC< FiltersPanelProps > = ( {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						label={ __( 'Site', 'onelogs' ) }
-						value={ filters.site_url || '' }
+						value={ filters.site || '' }
 						onChange={ ( value ) =>
-							handleFilterChange( 'site_url', value )
+							handleFilterChange( 'site', value )
 						}
 						options={ [
 							{
 								label: __( 'Governing Site', 'onelogs' ),
-								value: 'governing-site',
+								value: '',
 							},
 							...sharedSites.map( ( site ) => ( {
 								label: site.name || site.url,
-								value: site.url,
+								value: site.id,
 							} ) ),
 						] }
 					/>

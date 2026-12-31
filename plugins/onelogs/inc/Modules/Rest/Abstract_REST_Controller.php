@@ -41,6 +41,17 @@ abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controll
 	protected string $site_url_header = 'X-OneLogs-Site-URL';
 
 	/**
+	 * Gets one of this site's brand sites.
+	 *
+	 * @param string $site_id The brand site's ID.
+	 *
+	 * @return array{api_key: string, id: string, logo: string, logo_id: int, name: string, url: string}|\WP_Error The brand site, or an error if it isn't one of this site's.
+	 */
+	protected static function get_site( string $site_id ): array|\WP_Error {
+		return Settings::get_shared_site_by_id( $site_id ) ?? new \WP_Error( 'onelogs_site_not_found', __( 'The brand site was not found.', 'onelogs' ), [ 'status' => 404 ] );
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	protected function is_governing_site(): bool {

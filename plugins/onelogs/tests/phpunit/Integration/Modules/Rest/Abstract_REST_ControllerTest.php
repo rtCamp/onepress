@@ -51,11 +51,11 @@ class Abstract_REST_ControllerTest extends TestCase {
 	}
 
 	/**
-	 * On VIP, the 502 of an unreachable brand site carries x-vip-reached-origin.
+	 * On VIP, the 502 of an unreachable brand site and the 503 a brand site answers with carry x-vip-reached-origin.
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_marks_502_errors_as_reached_origin_on_vip(): void {
+	public function test_marks_502_and_503_errors_as_reached_origin_on_vip(): void {
 		define( 'VIP_GO_APP_ENVIRONMENT', 'production' );
 
 		add_filter( 'pre_http_request', static fn (): \WP_Error => new \WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host' ) );
@@ -64,6 +64,25 @@ class Abstract_REST_ControllerTest extends TestCase {
 		$this->assertSame( 502, $server->status );
 		$this->assertSame( 'true', $server->sent_headers['x-vip-reached-origin'] ?? null );
 		$this->assertSame( 'onelogs_health_check_failed', json_decode( $server->sent_body, true )['code'] ?? null );
+
+		remove_all_filters( 'pre_http_request' );
+		add_filter(
+			'pre_http_request',
+			static fn (): array => [
+				'response' => [
+					'code'    => 503,
+					'message' => '',
+				],
+				'body'     => (string) wp_json_encode( [ 'message' => 'Down for maintenance.' ] ),
+				'headers'  => [],
+				'cookies'  => [],
+			]
+		);
+		$server = $this->serve( 'GET', '/logs', [ 'site' => 'brand-1' ] );
+
+		$this->assertSame( 503, $server->status );
+		$this->assertSame( 'true', $server->sent_headers['x-vip-reached-origin'] ?? null );
+		$this->assertSame( 'Down for maintenance.', json_decode( $server->sent_body, true )['message'] ?? null );
 	}
 
 	/**

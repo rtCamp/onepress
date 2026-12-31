@@ -1,10 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { Card, CardBody, CardHeader, Spinner } from '@wordpress/components';
 import {
 	fetchActions,
-	fetchConnectors as apiFetchConnectors,
 	fetchContexts as apiFetchContexts,
 	fetchLogs as apiFetchLogs,
 	fetchUsers as apiFetchUsers,
@@ -18,13 +17,10 @@ const LogsDashboard: React.FC = () => {
 	const [ logs, setLogs ] = useState< LogEntry[] >( [] );
 	const [ contexts, setContexts ] = useState< string[] >( [] );
 	const [ actions, setActions ] = useState< string[] >( [] );
-	const [ connectors, setConnectors ] = useState< string[] >( [] );
 	const [ users, setUsers ] = useState< UserOption[] >( [] );
 	const [ filters, setFilters ] = useState< FilterOptions >( {
 		page: 1,
 		per_page: 20,
-		current_site_logs: true,
-		site_url: 'governing-site',
 	} );
 	const [ localSearch, setLocalSearch ] = useState< string >( '' );
 	const [ loading, setLoading ] = useState< boolean >( false );
@@ -48,16 +44,6 @@ const LogsDashboard: React.FC = () => {
 			setLogs( result.logs as LogEntry[] );
 			setTotalLogs( result.total );
 			setTotalPages( result.pages );
-
-			if ( result.errors && result.errors.length > 0 ) {
-				setError(
-					sprintf(
-						/* translators: %s: site url */
-						__( 'Site %s returned errors:', 'onelogs' ),
-						filters.site_url ?? ''
-					)
-				);
-			}
 		} catch ( err ) {
 			setError(
 				err instanceof Error
@@ -160,15 +146,6 @@ const LogsDashboard: React.FC = () => {
 		}
 	}, [ filters ] );
 
-	const loadConnectors = useCallback( async () => {
-		try {
-			const data = await apiFetchConnectors( filters );
-			setConnectors( data );
-		} catch {
-			setError( __( 'Error fetching connectors:', 'onelogs' ) );
-		}
-	}, [ filters ] );
-
 	const loadUsers = useCallback( async () => {
 		try {
 			const response = await apiFetchUsers( filters );
@@ -189,7 +166,6 @@ const LogsDashboard: React.FC = () => {
 
 	useEffect( () => {
 		loadContexts();
-		loadConnectors();
 		loadUsers();
 		loadActions();
 		fetchLogsData();
@@ -226,8 +202,6 @@ const LogsDashboard: React.FC = () => {
 		setFilters( {
 			page: 1,
 			per_page: 20,
-			current_site_logs: true,
-			site_url: 'governing-site',
 		} );
 	};
 
@@ -274,7 +248,6 @@ const LogsDashboard: React.FC = () => {
 					setLocalSearch={ setLocalSearch }
 					filters={ filters }
 					handleFilterChange={ handleFilterChange }
-					connectors={ connectors }
 					contexts={ contexts }
 					actions={ actions }
 					users={ users }

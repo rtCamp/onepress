@@ -267,9 +267,9 @@ final class Settings implements Registrable {
 	}
 
 	/**
-	 * Get a single brand site by URL
+	 * Gets a brand site by its ID.
 	 *
-	 * @param string $site_url The site URL.
+	 * @param string $site_id The site ID.
 	 *
 	 * @return ?array{
 	 *   api_key: string,
@@ -280,8 +280,14 @@ final class Settings implements Registrable {
 	 *   url: string,
 	 * }
 	 */
-	public static function get_shared_site_by_url( string $site_url ): ?array {
-		return self::get_shared_sites()[ Utils::normalize_url( $site_url ) ] ?? null;
+	public static function get_shared_site_by_id( string $site_id ): ?array {
+		foreach ( self::get_shared_sites() as $site ) {
+			if ( $site['id'] === $site_id ) {
+				return $site;
+			}
+		}
+
+		return null;
 	}
 
 	/**
