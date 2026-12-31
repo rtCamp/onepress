@@ -6,6 +6,7 @@ import { useNoticeState, type NoticeType } from '@onepress/admin';
 import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
+import SiteTypeSettings from '@/components/SiteTypeSettings';
 
 export interface BrandSite {
 	id?: string;
@@ -168,6 +169,8 @@ const SettingsPage = () => {
 					{ disconnectNotice.message }
 				</Notice>
 			) ) }
+
+			{ ! SITE_TYPE && <SiteTypeSettings /> }
 
 			{ SITE_TYPE === 'brand-site' && <SiteSettings /> }
 

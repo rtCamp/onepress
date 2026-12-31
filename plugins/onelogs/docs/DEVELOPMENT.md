@@ -23,7 +23,7 @@ This guide only holds what is specific to OneLogs.
 ├── assets/  # Sources that webpack compiles into build/.
 │   └── src/
 │       ├── admin/
-│       │   ├── logs/       # Logs dashboard.
+│       │   ├── logs/     # Logs dashboard.
 │       │   │   ├── components/
 │       │   │   │   ├── FiltersPanel.tsx
 │       │   │   │   ├── LogsDashboard.tsx
@@ -32,18 +32,15 @@ This guide only holds what is specific to OneLogs.
 │       │   │   ├── apiService.ts # Requests to the logs REST routes.
 │       │   │   ├── index.ts
 │       │   │   └── types.ts
-│       │   ├── onboarding/ # Dialog that asks for the site type.
-│       │   │   ├── index.tsx
-│       │   │   └── page.tsx
-│       │   └── settings/   # Plugin settings.
+│       │   └── settings/ # Plugin settings.
 │       ├── components/
 │       │   ├── SiteModal.tsx
 │       │   ├── SiteSettings.tsx
-│       │   └── SiteTable.tsx
+│       │   ├── SiteTable.tsx
+│       │   └── SiteTypeSettings.tsx
 │       ├── css/
 │       │   ├── admin.scss
 │       │   ├── logs-dashboard.scss
-│       │   ├── onboarding.scss
 │       │   └── onepress-admin.scss
 │       ├── images/
 │       │   └── logo.svg # The admin menu icon

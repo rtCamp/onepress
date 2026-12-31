@@ -157,6 +157,17 @@ describe( 'SettingsPage', () => {
 		expect( screen.queryByTestId( 'site-table' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'asks for the site type on the settings screen, not in a pop-up', async () => {
+		await renderForSiteType( '' );
+
+		expect( screen.getByLabelText( 'Site Type' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId( 'site-settings' )
+		).not.toBeInTheDocument();
+		expect( screen.queryByTestId( 'site-table' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'saves site changes and shows success feedback', async () => {
 		mockedApiFetch.mockResolvedValueOnce( {
 			shared_sites: [
