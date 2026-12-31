@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace OneAccess\Tests\Integration\Modules\Rest;
 
 use OneAccess\Modules\Rest\Remote_Client;
+use OneAccess\Modules\Settings\Settings;
 use OneAccess\Tests\TestCase;
 use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -98,7 +99,7 @@ final class Remote_ClientTest extends TestCase {
 	 */
 	#[DataProvider( 'missing_site_data_provider' )]
 	public function test_request_without_url_or_key_is_not_sent( string $site_url, string $api_key ): void {
-		$response = Remote_Client::request( $site_url, 'health-check', $api_key );
+		$response = Remote_Client::request( $site_url, 'delete-user', $api_key );
 
 		$this->assertWPError( $response );
 		$this->assertSame( 'oneaccess_missing_site_data', $response->get_error_code() );
@@ -212,6 +213,82 @@ final class Remote_ClientTest extends TestCase {
 			'server error'                => [ 500 ],
 			'unreachable'                 => [ 0 ],
 		];
+	}
+
+	/**
+	 * A brand site asks its governing site to remove it, signed with its own key.
+	 */
+	public function test_deregister_from_governing_site_sends_authenticated_delete(): void {
+		$api_key = $this->set_up_brand_site();
+
+		$this->assertTrue( Remote_Client::deregister_from_governing_site() );
+
+		$this->assertCount( 1, $this->sent );
+		[ $url, $args ] = $this->sent[0];
+		$this->assertSame( 'https://governing.example.org/wp-json/oneaccess/v1/brand-site', $url );
+		$this->assertSame( 'DELETE', $args['method'] );
+		$this->assertSame( $api_key, $args['headers']['X-OneAccess-Token'] );
+		$this->assertSame( Utils::get_current_site_url(), $args['headers']['X-OneAccess-Site-URL'] );
+	}
+
+	/**
+	 * Any other answer means the governing site may still list the brand site.
+	 *
+	 * @param int    $code       The governing site's status code, or 0 if it can't be reached.
+	 * @param string $error_code The error.
+	 */
+	#[DataProvider( 'deregister_error_provider' )]
+	public function test_deregister_from_governing_site_reports_why_it_failed( int $code, string $error_code ): void {
+		$this->set_up_brand_site();
+		$this->answer = 0 === $code ? new \WP_Error( 'http_request_failed', 'cURL error 7' ) : self::answer( $code );
+
+		$result = Remote_Client::deregister_from_governing_site();
+
+		$this->assertWPError( $result );
+		$this->assertSame( $error_code, $result->get_error_code() );
+	}
+
+	/**
+	 * Provides the governing site's failed answers and the errors they become.
+	 *
+	 * @return array<string,array{int,string}>
+	 */
+	public static function deregister_error_provider(): array {
+		return [
+			'wrong key'    => [ 401, 'oneaccess_unrecognized_site' ],
+			'forbidden'    => [ 403, 'oneaccess_unrecognized_site' ],
+			'server error' => [ 500, 'oneaccess_rest_failed_to_connect' ],
+			'unreachable'  => [ 0, 'http_request_failed' ],
+		];
+	}
+
+	/**
+	 * Only a connected brand site has a governing site to ask.
+	 */
+	public function test_deregister_from_governing_site_needs_a_connected_brand_site(): void {
+		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
+		$not_a_brand_site = Remote_Client::deregister_from_governing_site();
+		$this->assertWPError( $not_a_brand_site );
+		$this->assertSame( 'oneaccess_unauthorized_site', $not_a_brand_site->get_error_code() );
+
+		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
+		$not_connected = Remote_Client::deregister_from_governing_site();
+		$this->assertWPError( $not_connected );
+		$this->assertSame( 'oneaccess_no_parent', $not_connected->get_error_code() );
+
+		$this->assertSame( [], $this->sent );
+	}
+
+	/**
+	 * Makes this a brand site connected to a governing site.
+	 *
+	 * @return string The brand site's API key.
+	 */
+	private function set_up_brand_site(): string {
+		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
+		update_option( Settings::OPTION_CONSUMER_PARENT_SITE_URL, 'https://governing.example.org' );
+
+		return Settings::get_api_key();
 	}
 
 	/**

@@ -1,5 +1,11 @@
 import SettingsPage from '@/admin/settings/page';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import {
 	afterEach,
@@ -113,9 +119,12 @@ const removeSite = () => {
 
 describe( 'SettingsPage brand sites', () => {
 	let consoleWarnSpy: MockInstance;
+	const reload = vi.fn();
 
 	beforeEach( () => {
 		mockedApiFetch.mockReset();
+		reload.mockReset();
+		vi.stubGlobal( 'location', { ...window.location, reload } );
 		window.OneAccessSettings.sharedSites = [ listedSite, otherListedSite ];
 		// Suppress WordPress component deprecation warnings (outside our control)
 		consoleWarnSpy = vi
@@ -125,6 +134,7 @@ describe( 'SettingsPage brand sites', () => {
 
 	afterEach( () => {
 		consoleWarnSpy.mockRestore();
+		vi.unstubAllGlobals();
 	} );
 
 	it( 'lists the brand sites without their keys, and fetches nothing', () => {
@@ -161,6 +171,19 @@ describe( 'SettingsPage brand sites', () => {
 					sites_data: [ listedSite, otherListedSite, newSite ],
 				},
 			} );
+			expect( reload ).not.toHaveBeenCalled();
+		} );
+
+		it( 'reloads for the first one, so the menu shows Manage Users', async () => {
+			window.OneAccessSettings.sharedSites = [];
+			answer( { shared_sites: [ listedSite ] } );
+
+			addSite();
+
+			expect(
+				await screen.findByText( listedSite.url )
+			).toBeInTheDocument();
+			expect( reload ).toHaveBeenCalledOnce();
 		} );
 
 		it( "keeps the modal open with the server's reason when it isn't saved", async () => {
@@ -269,6 +292,19 @@ describe( 'SettingsPage brand sites', () => {
 				path: '/oneaccess/v1/shared-sites/brand-a-id',
 				method: 'DELETE',
 			} );
+			expect( reload ).not.toHaveBeenCalled();
+		} );
+
+		it( 'reloads for the last one, so the menu drops Manage Users', async () => {
+			window.OneAccessSettings.sharedSites = [ listedSite ];
+			answer( {
+				governing_site_notified: true,
+				message: 'Brand site removed successfully.',
+			} );
+
+			removeSite();
+
+			await waitFor( () => expect( reload ).toHaveBeenCalledOnce() );
 		} );
 
 		it( "keeps a site that couldn't be removed", async () => {
@@ -282,7 +318,8 @@ describe( 'SettingsPage brand sites', () => {
 			expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();
 		} );
 
-		it( "warns until dismissed when the brand site couldn't be notified", async () => {
+		it( "warns until dismissed when the brand site couldn't be notified, even for the last one", async () => {
+			window.OneAccessSettings.sharedSites = [ listedSite ];
 			const message =
 				'Brand A was removed, but it could not be notified.';
 			answer( { governing_site_notified: false, message } );
@@ -298,6 +335,9 @@ describe( 'SettingsPage brand sites', () => {
 			expect(
 				screen.queryByTestId( 'snackbar' )
 			).not.toBeInTheDocument();
+
+			// Reloading would drop the warning.
+			expect( reload ).not.toHaveBeenCalled();
 
 			fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 			expect( warning ).not.toBeInTheDocument();

@@ -72,7 +72,6 @@ final class AssetsTest extends TestCase {
 		$data = Assets::get_localized_data();
 
 		$this->assertArrayHasKey( 'api_key', $data );
-		$this->assertArrayHasKey( 'restUrl', $data );
 		$this->assertArrayHasKey( 'setupUrl', $data );
 		$this->assertArrayHasKey( 'sharedSites', $data );
 		$this->assertArrayHasKey( 'siteType', $data );

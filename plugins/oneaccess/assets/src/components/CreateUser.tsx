@@ -22,6 +22,7 @@ import {
 	Icon,
 } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import { getErrorMessage, useNoticeState } from '@onepress/admin';
 
 /**
  * Internal dependencies
@@ -32,7 +33,7 @@ import {
 	strengthWidths,
 	getStrengthColor,
 	type StrengthLevel,
-} from '../js/utils';
+} from '@/js/utils';
 
 const API_NAMESPACE = '/oneaccess/v1';
 const AVAILABLE_ROLES = window.OneAccess.availableRoles || {};
@@ -71,10 +72,7 @@ const CreateUser = ( {
 	const [ userFormData, setUserFormData ] =
 		useState< UserFormData >( initialFormState );
 
-	const [ notice, setNotice ] = useState< {
-		type: 'success' | 'error';
-		message: string;
-	} | null >( null );
+	const [ notice, setNotice ] = useNoticeState();
 	const [ showPassword, setShowPassword ] = useState< boolean >( false );
 	const [ passwordStrength, setPasswordStrength ] = useState<
 		StrengthLevel | 'default'
@@ -92,9 +90,7 @@ const CreateUser = ( {
 		setUserCreationNotices( [] );
 		try {
 			const data = await apiFetch< { password?: string } >( {
-				path: `${ API_NAMESPACE }/generate-strong-password?${ new Date()
-					.getTime()
-					.toString() }`,
+				path: `${ API_NAMESPACE }/generate-strong-password`,
 			} );
 			if ( ! data.password ) {
 				setNotice( {
@@ -111,17 +107,20 @@ const CreateUser = ( {
 				message: __( 'Password generated successfully.', 'oneaccess' ),
 			} );
 			return data.password;
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to generate a password. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to generate a password. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 			return '';
 		}
-	}, [] );
+	}, [ setNotice ] );
 
 	// Site selection modal states
 	const [ showSiteSelectionModal, setShowSiteSelectionModal ] =
@@ -197,12 +196,15 @@ const CreateUser = ( {
 			if ( ! hasError ) {
 				setUserFormData( initialFormState );
 			}
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to create user. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to create user. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
@@ -210,7 +212,7 @@ const CreateUser = ( {
 			setShowSiteSelectionModal( false );
 			setSelectedSites( [] );
 		}
-	}, [ userFormData, selectedSites ] );
+	}, [ userFormData, selectedSites, setNotice ] );
 
 	return (
 		<>
@@ -455,6 +457,7 @@ const CreateUser = ( {
 
 					{ notice && notice.message && (
 						<Snackbar
+							key={ notice.id }
 							className={
 								notice.type === 'error'
 									? 'oneaccess-error-notice'

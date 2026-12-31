@@ -191,16 +191,16 @@ final class Site_To_Site_RequestsTest extends TestCase {
 				'reject-profile',
 			],
 			'list profile requests'   => [ 'GET', 'get-profile-requests', [], 'get-brand-site-profile-requests' ],
-			'list all profiles'       => [ 'GET', 'all-profile-requests', [], 'get-brand-site-profile-requests' ],
 			'rebuild the users index' => [ 'POST', 'rebuild-deduplicated-users-index', [], 'rebuild-brand-sites-index' ],
 		];
 	}
 
 	/**
-	 * A brand site signs the users it sends with its own key and URL.
+	 * A brand site signs the users it sends with its own key and URL, and lists them under that URL, even with WordPress in a subdirectory.
 	 */
 	public function test_brand_site_signs_its_requests_to_the_governing_site(): void {
 		$api_key = $this->set_up_brand_site();
+		add_filter( 'option_siteurl', static fn (): string => home_url( '/wp' ) );
 
 		( new Actions_Controller() )->send_users_for_deduplication();
 		( new Actions_Controller() )->send_single_user_for_deduplication( self::factory()->user->create() );
@@ -211,6 +211,10 @@ final class Site_To_Site_RequestsTest extends TestCase {
 			$this->assertSame( $api_key, $args['headers']['X-OneAccess-Token'] );
 			$this->assertSame( Utils::get_current_site_url(), $args['headers']['X-OneAccess-Site-URL'] );
 			$this->assertSame( 'application/json', $args['headers']['Content-Type'] );
+			$this->assertSame(
+				[ Utils::get_current_site_url() ],
+				array_unique( array_column( json_decode( $args['body'], true )['users'], 'site_url' ) )
+			);
 		}
 	}
 
@@ -289,6 +293,55 @@ final class Site_To_Site_RequestsTest extends TestCase {
 			'wrong key'            => [ 'wrong-key', self::GOVERNING_URL, false ],
 			'other governing site' => [ null, 'https://other.example.org', false ],
 			'no site URL'          => [ null, null, false ],
+		];
+	}
+
+	/**
+	 * The routes a governing site calls on its brand sites aren't open to the governing site's own admins.
+	 *
+	 * @param string              $method The route's method.
+	 * @param string              $route  The brand site route.
+	 * @param array<string,mixed> $params The route's required parameters.
+	 */
+	#[DataProvider( 'brand_only_route_provider' )]
+	public function test_governing_site_admin_cannot_use_the_brand_only_routes( string $method, string $route, array $params = [] ): void {
+		$this->set_up_governing_site();
+
+		$request = new \WP_REST_Request( $method, '/oneaccess/v1/' . $route );
+		foreach ( $params as $name => $value ) {
+			$request->set_param( $name, $value );
+		}
+
+		$this->assertSame( 403, rest_do_request( $request )->get_status() );
+	}
+
+	/**
+	 * Provides the routes a governing site calls on its brand sites.
+	 *
+	 * @return array<string,array{0:string,1:string,2?:array<string,mixed>}>
+	 */
+	public static function brand_only_route_provider(): array {
+		$user = [
+			'email'    => 'user@example.org',
+			'username' => 'user',
+		];
+
+		return [
+			'create a user'         => [ 'POST', 'new-users', $user + [ 'password' => 'secret' ] ],
+			'update a user'         => [ 'POST', 'update-user', $user + [ 'role' => 'editor' ] ],
+			'delete a user'         => [ 'DELETE', 'delete-user', $user ],
+			'approve a profile'     => [ 'POST', 'approve-profile', [ 'user_id' => '2' ] ],
+			'reject a profile'      => [
+				'POST',
+				'reject-profile',
+				[
+					'user_email'        => 'user@example.org',
+					'rejection_comment' => 'No.',
+				],
+			],
+			'list profile requests' => [ 'GET', 'get-brand-site-profile-requests' ],
+			'send the users'        => [ 'POST', 'send-users-for-deduplication' ],
+			'rebuild the index'     => [ 'POST', 'rebuild-brand-sites-index' ],
 		];
 	}
 

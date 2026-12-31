@@ -26,7 +26,11 @@ import {
 } from '@wordpress/components';
 import { moreVertical, people, plus, globe, trash } from '@wordpress/icons';
 import apiFetch from '@wordpress/api-fetch';
-import { getErrorMessage } from '@onepress/admin';
+import {
+	getErrorMessage,
+	useNoticeState,
+	type NoticeType,
+} from '@onepress/admin';
 import { decodeEntities } from '@wordpress/html-entities';
 import type { MutableRefObject } from 'react';
 
@@ -38,7 +42,7 @@ import {
 	strengthWidths,
 	getStrengthColor,
 	type StrengthLevel,
-} from '../js/utils';
+} from '@/js/utils';
 
 const API_NAMESPACE = '/oneaccess/v1';
 const AVAILABLE_ROLES = window.OneAccess.availableRoles || {};
@@ -48,11 +52,6 @@ interface AvailableSite {
 	id?: string;
 	name: string;
 	url: string;
-}
-
-interface NoticeState {
-	type: 'success' | 'error';
-	message: string;
 }
 
 interface SharedUser {
@@ -105,7 +104,7 @@ const SharedUsers = ( {
 	availableSites: AvailableSite[];
 } ) => {
 	const [ isLoading, setIsLoading ] = useState< boolean >( false );
-	const [ notice, setNotice ] = useState< NoticeState | null >( null );
+	const [ notice, setNotice ] = useNoticeState();
 	const [ users, setUsers ] = useState< SharedUser[] >( [] );
 	const [ searchTerm, setSearchTerm ] = useState< string >( '' );
 	const [ debounceSearchTerm, setDebounceSearchTerm ] =
@@ -128,8 +127,9 @@ const SharedUsers = ( {
 	const [ passwordStrength, setPasswordStrength ] = useState<
 		StrengthLevel | 'default'
 	>( 'default' );
-	const [ passwordNotice, setPasswordNotice ] =
-		useState< NoticeState | null >( null );
+	const [ passwordNotice, setPasswordNotice ] = useState< NoticeType | null >(
+		null
+	);
 	const passwordRef: MutableRefObject< string > = useRef( password );
 
 	// Modal states
@@ -215,7 +215,16 @@ const SharedUsers = ( {
 			} );
 
 			if ( ! data.success ) {
-				throw new Error( data.message || 'Failed to fetch users' );
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__(
+							'Failed to fetch users. Please try again later.',
+							'oneaccess'
+						),
+				} );
+				return;
 			}
 
 			// Transform the API response to match component's expected format
@@ -273,18 +282,27 @@ const SharedUsers = ( {
 
 			setUsers( transformedUsers );
 			setTotalPages( data.pagination.total_pages );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to fetch users. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to fetch users. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsLoading( false );
 		}
-	}, [ page, debounceSearchTerm, selectedUserRole, selectedSiteFilter ] );
+	}, [
+		page,
+		debounceSearchTerm,
+		selectedUserRole,
+		selectedSiteFilter,
+		setNotice,
+	] );
 
 	useEffect( () => {
 		fetchUsers();
@@ -364,9 +382,13 @@ const SharedUsers = ( {
 				},
 			} );
 			if ( ! data.success ) {
-				throw new Error(
-					data.message || 'Failed to delete user from sites'
-				);
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__( 'Failed to delete user.', 'oneaccess' ),
+				} );
+				return;
 			}
 
 			setNotice( {
@@ -376,10 +398,13 @@ const SharedUsers = ( {
 
 			// Refresh users list
 			await fetchUsers();
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __( 'Failed to delete user.', 'oneaccess' ),
+				message: getErrorMessage(
+					error,
+					__( 'Failed to delete user.', 'oneaccess' )
+				),
 			} );
 		} finally {
 			setIsDeletingUser( false );
@@ -387,7 +412,7 @@ const SharedUsers = ( {
 			setSelectedUser( null );
 			setSelectedSitesToDeleteUser( [] );
 		}
-	}, [ selectedSitesToDeleteUser, fetchUsers, selectedUser ] );
+	}, [ selectedSitesToDeleteUser, fetchUsers, selectedUser, setNotice ] );
 
 	// Handle updating user roles
 	const handleUpdateRoles = useCallback( async () => {
@@ -406,7 +431,16 @@ const SharedUsers = ( {
 				},
 			} );
 			if ( ! data.success ) {
-				throw new Error( data.message || 'Failed to update roles' );
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__(
+							'Failed to update user roles. Please try again.',
+							'oneaccess'
+						),
+				} );
+				return;
 			}
 
 			setNotice( {
@@ -416,19 +450,22 @@ const SharedUsers = ( {
 
 			// Refresh users list
 			await fetchUsers();
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to update user roles. Please try again.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to update user roles. Please try again.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsUpdatingRoles( false );
 			setShowManageRolesModal( false );
 		}
-	}, [ userRoles, fetchUsers, selectedUser ] );
+	}, [ userRoles, fetchUsers, selectedUser, setNotice ] );
 
 	// Handle adding user to sites
 	const handleAddUserToSites = useCallback( async () => {
@@ -449,9 +486,16 @@ const SharedUsers = ( {
 				},
 			} );
 			if ( ! data.success ) {
-				throw new Error(
-					data.message || 'Failed to add user to sites'
-				);
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__(
+							'Failed to add user to sites. Please try again.',
+							'oneaccess'
+						),
+				} );
+				return;
 			}
 
 			const siteNames = selectedSitesToAdd
@@ -467,19 +511,22 @@ const SharedUsers = ( {
 			// Refresh users list
 			await fetchUsers();
 			setPassword( '' );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to add user to sites. Please try again.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to add user to sites. Please try again.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsAddingToSites( false );
 			setShowAddToSitesModal( false );
 		}
-	}, [ selectedSitesToAdd, fetchUsers, selectedUser, password ] );
+	}, [ selectedSitesToAdd, fetchUsers, selectedUser, password, setNotice ] );
 
 	// Handle page change
 	const handlePageChange = ( newPage: number ) => {
@@ -538,7 +585,7 @@ const SharedUsers = ( {
 		} finally {
 			setIsDoingUsersCleanup( false );
 		}
-	}, [ fetchUsers ] );
+	}, [ fetchUsers, setNotice ] );
 
 	const handleRebuildDeduplicatedIndex = useCallback( async () => {
 		setIsRebuildingDeduplicatedIndex( true );
@@ -583,14 +630,12 @@ const SharedUsers = ( {
 			setIsRebuildingDeduplicatedIndex( false );
 			setShowRebuildIndexModal( false );
 		}
-	}, [] );
+	}, [ setNotice ] );
 
 	const fetchStrongPassword = useCallback( async () => {
 		try {
 			const data = await apiFetch< { password?: string } >( {
-				path: `${ API_NAMESPACE }/generate-strong-password?${ new Date()
-					.getTime()
-					.toString() }`,
+				path: `${ API_NAMESPACE }/generate-strong-password`,
 			} );
 			if ( ! data.password ) {
 				setPasswordNotice( {
@@ -607,12 +652,15 @@ const SharedUsers = ( {
 				message: __( 'Password generated successfully.', 'oneaccess' ),
 			} );
 			setPassword( data.password );
-		} catch {
+		} catch ( error ) {
 			setPasswordNotice( {
 				type: 'error',
-				message: __(
-					'Failed to generate a password. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to generate a password. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		}
@@ -1699,6 +1747,7 @@ const SharedUsers = ( {
 			{ /* Notice Snackbar */ }
 			{ notice && notice.message && (
 				<Snackbar
+					key={ notice.id }
 					className={
 						notice.type === 'error'
 							? 'oneaccess-error-notice'

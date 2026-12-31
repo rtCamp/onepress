@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for connecting a brand site to its governing site, and disconnecting it.
+ * Tests for Governing_Site_Controller on a brand (consumer) site.
  *
  * @package OneAccess\Tests\Integration\Modules\Rest
  */
@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace OneAccess\Tests\Integration\Modules\Rest;
 
-use OneAccess\Modules\Rest\Basic_Options_Controller;
+use OneAccess\Modules\Rest\Governing_Site_Controller;
 use OneAccess\Modules\Settings\Settings;
 use OneAccess\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,8 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * A governing site connects a brand site through the brand's /governing-site route, signed with the brand's key and its own URL.
  */
-#[CoversClass( Basic_Options_Controller::class )]
-final class Basic_Options_ControllerTest extends TestCase {
+#[CoversClass( Governing_Site_Controller::class )]
+final class Governing_Site_Controller_ConsumerSiteTest extends TestCase {
 	/**
 	 * The governing site's URL.
 	 */
@@ -31,7 +31,7 @@ final class Basic_Options_ControllerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		( new Basic_Options_Controller() )->register_hooks();
+		( new Governing_Site_Controller() )->register_hooks();
 
 		global $wp_rest_server;
 		$wp_rest_server = null;
@@ -53,7 +53,7 @@ final class Basic_Options_ControllerTest extends TestCase {
 	public function test_connects_an_unconnected_brand_site(): void {
 		$api_key = $this->set_up_brand_site();
 
-		$response = $this->serve( 'POST', '/governing-site', $api_key, self::GOVERNING_URL );
+		$response = $this->serve( 'POST', $api_key, self::GOVERNING_URL );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( self::GOVERNING_URL, Settings::get_parent_site_url() );
@@ -65,7 +65,7 @@ final class Basic_Options_ControllerTest extends TestCase {
 	public function test_its_governing_site_can_connect_again(): void {
 		$api_key = $this->set_up_brand_site( self::GOVERNING_URL );
 
-		$response = $this->serve( 'POST', '/governing-site', $api_key, self::GOVERNING_URL . '/' );
+		$response = $this->serve( 'POST', $api_key, self::GOVERNING_URL . '/' );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( self::GOVERNING_URL, Settings::get_parent_site_url() );
@@ -77,7 +77,7 @@ final class Basic_Options_ControllerTest extends TestCase {
 	public function test_does_not_repoint_a_connected_brand_site(): void {
 		$api_key = $this->set_up_brand_site( self::GOVERNING_URL );
 
-		$response = $this->serve( 'POST', '/governing-site', $api_key, 'https://other.example.org' );
+		$response = $this->serve( 'POST', $api_key, 'https://other.example.org' );
 
 		$this->assertSame( 409, $response->get_status() );
 		$this->assertSame( 'oneaccess_already_connected', $response->get_data()['code'] );
@@ -94,7 +94,7 @@ final class Basic_Options_ControllerTest extends TestCase {
 	public function test_rejects_a_connection_without_the_key_and_site_url( ?string $token, ?string $site_url ): void {
 		$api_key = $this->set_up_brand_site();
 
-		$response = $this->serve( 'POST', '/governing-site', $token ?? $api_key, $site_url );
+		$response = $this->serve( 'POST', $token ?? $api_key, $site_url );
 
 		$this->assertSame( 401, $response->get_status() );
 		$this->assertNull( Settings::get_parent_site_url() );
@@ -120,50 +120,24 @@ final class Basic_Options_ControllerTest extends TestCase {
 	public function test_a_governing_site_cannot_be_connected(): void {
 		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
 
-		$response = $this->serve( 'POST', '/governing-site', Settings::get_api_key(), self::GOVERNING_URL );
+		$response = $this->serve( 'POST', Settings::get_api_key(), self::GOVERNING_URL );
 
-		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 404, $response->get_status() );
 		$this->assertNull( Settings::get_parent_site_url() );
 	}
 
 	/**
-	 * A health check never connects the brand site, even with its key.
-	 */
-	public function test_health_check_does_not_connect_a_brand_site(): void {
-		$api_key = $this->set_up_brand_site();
-
-		$response = $this->serve( 'GET', '/health-check', $api_key, self::GOVERNING_URL );
-
-		$this->assertSame( 401, $response->get_status() );
-		$this->assertNull( Settings::get_parent_site_url() );
-	}
-
-	/**
-	 * The health check answers the connected governing site, and nothing else.
-	 */
-	public function test_health_check_answers_only_the_governing_site(): void {
-		$api_key = $this->set_up_brand_site( self::GOVERNING_URL );
-
-		$this->assertSame( 200, $this->serve( 'GET', '/health-check', $api_key, self::GOVERNING_URL )->get_status() );
-		$this->assertSame( 401, $this->serve( 'GET', '/health-check', $api_key, 'https://other.example.org' )->get_status() );
-
-		// The Origin header no longer identifies the governing site.
-		$request = new \WP_REST_Request( 'GET', '/oneaccess/v1/health-check' );
-		$request->set_header( 'X-OneAccess-Token', $api_key );
-		$request->set_header( 'Origin', self::GOVERNING_URL );
-		$this->assertSame( 401, rest_do_request( $request )->get_status() );
-	}
-
-	/**
-	 * Its governing site can disconnect the brand site.
+	 * Its governing site can disconnect the brand site, and isn't told about it in turn.
 	 */
 	public function test_its_governing_site_can_disconnect_it(): void {
 		$api_key = $this->set_up_brand_site( self::GOVERNING_URL );
+		$sent    = $this->answer_requests( 200 );
 
-		$response = $this->serve( 'DELETE', '/governing-site', $api_key, self::GOVERNING_URL . '/' );
+		$response = $this->serve( 'DELETE', $api_key, self::GOVERNING_URL . '/' );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertNull( Settings::get_parent_site_url() );
+		$this->assertSame( [], $sent->requests );
 	}
 
 	/**
@@ -171,10 +145,10 @@ final class Basic_Options_ControllerTest extends TestCase {
 	 */
 	public function test_its_governing_site_can_disconnect_it_when_already_disconnected(): void {
 		$api_key  = $this->set_up_brand_site();
-		$rejected = $this->serve( 'DELETE', '/governing-site', 'wrong-key', self::GOVERNING_URL );
+		$rejected = $this->serve( 'DELETE', 'wrong-key', self::GOVERNING_URL );
 		$this->assertSame( 401, $rejected->get_status() );
 
-		$response = $this->serve( 'DELETE', '/governing-site', $api_key, self::GOVERNING_URL );
+		$response = $this->serve( 'DELETE', $api_key, self::GOVERNING_URL );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertNull( Settings::get_parent_site_url() );
@@ -190,7 +164,7 @@ final class Basic_Options_ControllerTest extends TestCase {
 	public function test_rejects_a_disconnection_from_another_site( string $token, ?string $site_url ): void {
 		$api_key = $this->set_up_brand_site( self::GOVERNING_URL );
 
-		$response = $this->serve( 'DELETE', '/governing-site', '' === $token ? $api_key : $token, $site_url );
+		$response = $this->serve( 'DELETE', '' === $token ? $api_key : $token, $site_url );
 
 		$this->assertSame( 401, $response->get_status() );
 		$this->assertSame( self::GOVERNING_URL, Settings::get_parent_site_url() );
@@ -210,10 +184,16 @@ final class Basic_Options_ControllerTest extends TestCase {
 	}
 
 	/**
-	 * The brand site's OneAccess admins can still disconnect it themselves.
+	 * When the brand site's admin disconnects it, the governing site is told. If that fails, it's still disconnected here and the admin learns what's left to do.
+	 *
+	 * @param int    $code             The governing site's status code, or 0 if it can't be reached.
+	 * @param bool   $notified         Whether the governing site was notified.
+	 * @param string $expected_message Part of the message shown to the admin.
 	 */
-	public function test_brand_site_admin_can_disconnect_it(): void {
+	#[DataProvider( 'governing_site_answer_provider' )]
+	public function test_brand_site_admin_disconnects_it_and_the_governing_site_is_told( int $code, bool $notified, string $expected_message ): void {
 		$this->set_up_brand_site( self::GOVERNING_URL );
+		$sent  = $this->answer_requests( $code );
 		$admin = self::factory()->user->create_and_get( [ 'role' => 'administrator' ] );
 		$this->assertInstanceOf( \WP_User::class, $admin );
 		$admin->add_cap( 'oneaccess_manage_settings' );
@@ -222,7 +202,27 @@ final class Basic_Options_ControllerTest extends TestCase {
 		$response = rest_do_request( new \WP_REST_Request( 'DELETE', '/oneaccess/v1/governing-site' ) );
 
 		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $notified, $response->get_data()['governing_site_notified'] );
+		$this->assertStringContainsString( $expected_message, $response->get_data()['message'] );
 		$this->assertNull( Settings::get_parent_site_url() );
+		$this->assertCount( 1, $sent->requests );
+		[ $url, $args ] = $sent->requests[0];
+		$this->assertSame( self::GOVERNING_URL . '/wp-json/oneaccess/v1/brand-site', $url );
+		$this->assertSame( 'DELETE', $args['method'] );
+	}
+
+	/**
+	 * Provides the governing site's answers to a brand site that disconnects.
+	 *
+	 * @return array<string,array{int,bool,string}>
+	 */
+	public static function governing_site_answer_provider(): array {
+		return [
+			'removed it'            => [ 200, true, 'removed successfully' ],
+			'does not recognize it' => [ 401, false, 'did not recognize it' ],
+			'server error'          => [ 500, false, 'could not be notified' ],
+			'unreachable'           => [ 0, false, 'could not be notified' ],
+		];
 	}
 
 	/**
@@ -243,15 +243,57 @@ final class Basic_Options_ControllerTest extends TestCase {
 	}
 
 	/**
-	 * Sends a request signed with OneAccess's headers.
+	 * Answers every outgoing request, and records them.
+	 *
+	 * @param int $code The status code, or 0 if the other site can't be reached.
+	 *
+	 * @return object{requests: array<array{string,array<string,mixed>}>} The recorded requests.
+	 */
+	private function answer_requests( int $code ): object {
+		$sent = new class() {
+			/**
+			 * The requests, as [ URL, arguments ] pairs.
+			 *
+			 * @var array<array{string,array<string,mixed>}>
+			 */
+			public array $requests = [];
+		};
+
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, array $args, string $url ) use ( $sent, $code ): array|\WP_Error {
+				$sent->requests[] = [ $url, $args ];
+
+				if ( 0 === $code ) {
+					return new \WP_Error( 'http_request_failed', 'cURL error 7' );
+				}
+
+				return [
+					'response' => [
+						'code'    => $code,
+						'message' => '',
+					],
+					'body'     => '{}',
+					'headers'  => [],
+					'cookies'  => [],
+				];
+			},
+			10,
+			3
+		);
+
+		return $sent;
+	}
+
+	/**
+	 * Sends a `/governing-site` request signed with OneAccess's headers.
 	 *
 	 * @param string  $method   The method.
-	 * @param string  $route    The route, relative to the OneAccess namespace.
 	 * @param string  $token    The token header.
 	 * @param ?string $site_url The site URL header, if any.
 	 */
-	private function serve( string $method, string $route, string $token, ?string $site_url ): \WP_REST_Response {
-		$request = new \WP_REST_Request( $method, '/oneaccess/v1' . $route );
+	private function serve( string $method, string $token, ?string $site_url ): \WP_REST_Response {
+		$request = new \WP_REST_Request( $method, '/oneaccess/v1/governing-site' );
 		$request->set_header( 'X-OneAccess-Token', $token );
 
 		if ( null !== $site_url ) {

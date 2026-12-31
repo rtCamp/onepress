@@ -11,6 +11,7 @@ namespace OneAccess\Modules\Rest;
 
 use OneAccess\Modules\Core\DB;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -66,7 +67,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'send_users_for_deduplication' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 			]
 		);
 
@@ -109,7 +110,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_profile_requests' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 				'args'                => $profile_request_args,
 			]
 		);
@@ -123,7 +124,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_brand_site_profile_requests' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 				'args'                => $profile_request_args,
 			]
 		);
@@ -137,7 +138,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'cleanup_deduplicated_users' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 			],
 		);
 
@@ -150,7 +151,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rebuild_deduplicated_users_index' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 			],
 		);
 
@@ -163,7 +164,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rebuild_brand_sites_index' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 			],
 		);
 	}
@@ -332,7 +333,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 		$paged       = 1;
 		$users_batch = [];
 		$site_name   = get_option( 'blogname' );
-		$site_url    = get_site_url();
+		$site_url    = Utils::get_current_site_url();
 
 		$governing_site_url = Settings::get_parent_site_url();
 
@@ -797,7 +798,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 		}
 
 		$site_name = get_option( 'blogname' );
-		$site_url  = get_site_url();
+		$site_url  = Utils::get_current_site_url();
 		$user_data = $this->prepare_user_data( $user, $site_name, $site_url );
 
 		$governing_site_url = Settings::get_parent_site_url();

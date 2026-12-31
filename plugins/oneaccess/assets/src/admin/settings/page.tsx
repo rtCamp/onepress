@@ -74,8 +74,8 @@ const SettingsPage = () => {
 			setShowModal( false );
 			setEditingIndex( null );
 
-			if ( data.shared_sites.length === 0 ) {
-				// Reloading causes the menus etc to reflect the missing sites.
+			if ( sites.length === 0 ) {
+				// Reloading shows the Manage Users menu, which needs a brand site.
 				window.location.reload();
 			}
 
@@ -136,6 +136,11 @@ const SettingsPage = () => {
 
 		if ( response?.governing_site_notified && response.message ) {
 			setNotice( { type: 'success', message: response.message } );
+
+			if ( sites.length === 1 ) {
+				// Reloading hides the Manage Users menu, which needs a brand site.
+				window.location.reload();
+			}
 		}
 	};
 
