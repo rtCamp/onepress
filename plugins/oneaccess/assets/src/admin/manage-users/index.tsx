@@ -12,54 +12,45 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { Spinner, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import { getErrorMessage, useNoticeState } from '@onepress/admin';
 import type { ReactElement, ReactNode } from 'react';
 
 /**
  * Internal dependencies
  */
-import CreateUser from '../../components/CreateUser';
-import SharedUsers from '../../components/SharedUsers';
-import ProfileRequests from '../../components/ProfileRequests';
+import CreateUser from '@/components/CreateUser';
+import SharedUsers from '@/components/SharedUsers';
+import ProfileRequests from '@/components/ProfileRequests';
 
 const API_NAMESPACE = '/oneaccess/v1';
 const availableSites = window.OneAccess.availableSites || [];
-
-interface NoticeState {
-	type: 'success' | 'error';
-	message: string;
-}
 
 const TabPanel = () => {
 	const [ activeTab, setActiveTab ] = useState< string >( 'users' );
 	const [ isLoading, setIsLoading ] = useState< boolean >( false );
 	const [ profileRequestsCount, setProfileRequestsCount ] =
 		useState< number >( 0 );
-	const [ notice, setNotice ] = useState< NoticeState | null >( null );
+	const [ notice, setNotice ] = useNoticeState();
 
 	const fetchProfileRequestsCount = useCallback( async () => {
 		setIsLoading( true );
 		try {
 			const data = await apiFetch< { total_pending_count?: number } >( {
-				path: `${ API_NAMESPACE }/get-profile-requests?${ new Date()
-					.getTime()
-					.toString() }`,
-				headers: {
-					'Cache-Control': 'no-cache',
-				},
+				path: `${ API_NAMESPACE }/get-profile-requests`,
 			} );
 			setProfileRequestsCount( data?.total_pending_count || 0 );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to fetch profile requests count.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__( 'Failed to fetch profile requests count.', 'oneaccess' )
 				),
 			} );
 		} finally {
 			setIsLoading( false );
 		}
-	}, [] );
+	}, [ setNotice ] );
 
 	useEffect( () => {
 		fetchProfileRequestsCount();
@@ -188,6 +179,7 @@ const TabPanel = () => {
 			</div>
 			{ notice?.message && (
 				<Snackbar
+					key={ notice.id }
 					className={
 						notice.type === 'error'
 							? 'oneaccess-error-notice'

@@ -93,10 +93,7 @@ describe( 'ProfileRequests', () => {
 		expect( await screen.findByText( 'Jane Doe' ) ).toBeInTheDocument();
 		expect( setProfileRequestsCount ).toHaveBeenCalledWith( 1 );
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: expect.stringMatching(
-				/^\/oneaccess\/v1\/get-profile-requests\?.*t=\d+$/
-			),
-			headers: { 'Cache-Control': 'no-cache' },
+			path: '/oneaccess/v1/get-profile-requests?',
 		} );
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -112,13 +109,13 @@ describe( 'ProfileRequests', () => {
 		);
 
 		expect(
-			await screen.findAllByText( 'Failed to fetch profile requests.' )
+			await screen.findAllByText( FORBIDDEN.message )
 		).not.toHaveLength( 0 );
 	} );
 
 	it.each( [
 		[ 'succeeds', 'resolve', 'Profile request approved successfully.' ],
-		[ 'fails', 'reject', 'Failed to approve profile request.' ],
+		[ 'fails', 'reject', FORBIDDEN.message ],
 	] as const )(
 		'says so when accepting a request %s',
 		async ( _result, outcome, message ) => {
@@ -151,7 +148,7 @@ describe( 'ProfileRequests', () => {
 
 	it.each( [
 		[ 'succeeds', 'resolve', 'Profile request rejected successfully.' ],
-		[ 'fails', 'reject', 'Failed to reject profile request.' ],
+		[ 'fails', 'reject', FORBIDDEN.message ],
 	] as const )(
 		'says so when rejecting a request %s',
 		async ( _result, outcome, message ) => {

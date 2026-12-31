@@ -2,7 +2,11 @@ import { useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Notice, Snackbar } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
-import { useNoticeState, type SiteType } from '@onepress/admin';
+import {
+	getErrorMessage,
+	useNoticeState,
+	type SiteType,
+} from '@onepress/admin';
 import SiteTable from '@/components/SiteTable';
 import SiteModal from '@/components/SiteModal';
 import SiteSettings from '@/components/SiteSettings';
@@ -41,10 +45,13 @@ const SettingsPage = () => {
 					setSites( settings.oneaccess_shared_sites );
 				}
 			} )
-			.catch( () => {
+			.catch( ( error: unknown ) => {
 				setNotice( {
 					type: 'error',
-					message: __( 'Error fetching settings data.', 'oneaccess' ),
+					message: getErrorMessage(
+						error,
+						__( 'Error fetching settings data.', 'oneaccess' )
+					),
 				} );
 			} );
 	}, [] );
@@ -55,54 +62,50 @@ const SettingsPage = () => {
 		}
 	}, [ sites ] );
 
-	const handleFormSubmit = async (): Promise< void > => {
+	const handleFormSubmit = async (): Promise< boolean | string > => {
 		const updated: BrandSite[] =
 			editingIndex !== null
 				? sites.map( ( item, i ) =>
 						i === editingIndex ? formData : item
 					)
 				: [ ...sites, formData ];
+
 		try {
-			await apiFetch< { oneaccess_shared_sites?: BrandSite[] } >( {
+			const settings = await apiFetch< {
+				oneaccess_shared_sites?: BrandSite[];
+			} >( {
 				path: '/wp/v2/settings',
 				method: 'POST',
 				data: { oneaccess_shared_sites: updated },
-			} )
-				.then( ( settings ) => {
-					if ( ! settings?.oneaccess_shared_sites ) {
-						throw new Error( 'No shared sites in response' );
-					}
-					const previousLength = sites.length;
-					setSites( settings.oneaccess_shared_sites );
-					if (
-						( settings.oneaccess_shared_sites.length === 1 &&
-							previousLength === 0 ) ||
-						( previousLength === 1 &&
-							settings.oneaccess_shared_sites.length === 0 )
-					) {
-						window.location.reload();
-					}
-				} )
-				.catch( () => {
-					throw new Error( 'Failed to update shared sites' );
-				} );
+			} );
+
+			if ( ! settings?.oneaccess_shared_sites ) {
+				return false;
+			}
+
+			const previousLength = sites.length;
+			setSites( settings.oneaccess_shared_sites );
+			setFormData( defaultBrandSite );
+			setShowModal( false );
+			setEditingIndex( null );
+
+			if (
+				( settings.oneaccess_shared_sites.length === 1 &&
+					previousLength === 0 ) ||
+				( previousLength === 1 &&
+					settings.oneaccess_shared_sites.length === 0 )
+			) {
+				window.location.reload();
+			}
 
 			setNotice( {
 				type: 'success',
 				message: __( 'Brand Site saved successfully.', 'oneaccess' ),
 			} );
-		} catch {
-			setNotice( {
-				type: 'error',
-				message: __(
-					'Error saving Brand site. Please try again later.',
-					'oneaccess'
-				),
-			} );
-		} finally {
-			setFormData( defaultBrandSite );
-			setShowModal( false );
-			setEditingIndex( null );
+			return true;
+		} catch ( error ) {
+			// The modal stays open with the server's message, so the admin can fix the input and retry.
+			return ( error as { message?: string } )?.message || false;
 		}
 	};
 
@@ -110,39 +113,48 @@ const SettingsPage = () => {
 		const updated: BrandSite[] = sites.filter( ( _, i ) => i !== index );
 
 		try {
-			await apiFetch< { oneaccess_shared_sites?: BrandSite[] } >( {
+			const settings = await apiFetch< {
+				oneaccess_shared_sites?: BrandSite[];
+			} >( {
 				path: '/wp/v2/settings',
 				method: 'POST',
 				data: { oneaccess_shared_sites: updated },
-			} )
-				.then( ( settings ) => {
-					if ( ! settings?.oneaccess_shared_sites ) {
-						throw new Error( 'No shared sites in response' );
-					}
-					const previousLength = sites.length;
-					setSites( settings.oneaccess_shared_sites );
-					if (
-						( settings.oneaccess_shared_sites.length === 1 &&
-							previousLength === 0 ) ||
-						( previousLength === 1 &&
-							settings.oneaccess_shared_sites.length === 0 )
-					) {
-						window.location.reload();
-					} else {
-						document.body.classList.remove(
-							'oneaccess-missing-brand-sites'
-						);
-					}
-				} )
-				.catch( () => {
-					throw new Error( 'Failed to update shared sites' );
+			} );
+
+			if ( ! settings?.oneaccess_shared_sites ) {
+				setNotice( {
+					type: 'error',
+					message: __(
+						'Error deleting Brand site. Please try again later.',
+						'oneaccess'
+					),
 				} );
-		} catch {
+				return;
+			}
+
+			const previousLength = sites.length;
+			setSites( settings.oneaccess_shared_sites );
+			if (
+				( settings.oneaccess_shared_sites.length === 1 &&
+					previousLength === 0 ) ||
+				( previousLength === 1 &&
+					settings.oneaccess_shared_sites.length === 0 )
+			) {
+				window.location.reload();
+			} else {
+				document.body.classList.remove(
+					'oneaccess-missing-brand-sites'
+				);
+			}
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Error deleting Brand site. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Error deleting Brand site. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		}

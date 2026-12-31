@@ -64,10 +64,7 @@ describe( 'Manage Users screen', () => {
 			await screen.findByLabelText( '2 new profile requests' )
 		).toHaveTextContent( '2' );
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: expect.stringMatching(
-				/^\/oneaccess\/v1\/get-profile-requests\?\d+$/
-			),
-			headers: { 'Cache-Control': 'no-cache' },
+			path: '/oneaccess/v1/get-profile-requests',
 		} );
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -84,7 +81,7 @@ describe( 'Manage Users screen', () => {
 
 		expect(
 			await screen.findAllByText(
-				'Failed to fetch profile requests count.'
+				'Sorry, you are not allowed to do that.'
 			)
 		).not.toHaveLength( 0 );
 		expect(
