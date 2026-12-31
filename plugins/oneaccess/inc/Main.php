@@ -26,7 +26,6 @@ final class Main {
 	private const REGISTRABLE_CLASSES = [
 		Modules\Core\Assets::class,
 		Modules\Core\DB::class,
-		Modules\Core\Rest::class,
 		Modules\Core\Hooks::class,
 		Modules\Core\Site_Type_Setup::class,
 		Modules\Core\User_Roles::class,
@@ -38,6 +37,7 @@ final class Main {
 		Modules\Rest\Basic_Options_Controller::class,
 		Modules\Rest\Brand_Site_Controller::class,
 		Modules\Rest\Governing_Site_Controller::class,
+		Modules\Rest\Secret_Key_Controller::class,
 
 		Modules\User\Admin::class,
 		Modules\User\Notice::class,

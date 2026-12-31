@@ -41,28 +41,6 @@ abstract class Abstract_REST_Controller extends Framework_Abstract_REST_Controll
 	protected string $site_url_header = 'X-OneAccess-Site-URL';
 
 	/**
-	 * Permission callback to check if the user can manage OneAccess settings.
-	 */
-	public static function permission_callback(): bool {
-		return current_user_can( 'oneaccess_manage_settings' );
-	}
-
-	/**
-	 * Permission callback for the routes a governing site calls on its brand sites.
-	 *
-	 * On the governing site itself, the same routes are for its OneAccess admins.
-	 *
-	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
-	 */
-	public function check_api_permissions( $request ): bool {
-		if ( Settings::is_governing_site() ) {
-			return self::permission_callback();
-		}
-
-		return $this->is_governing_request( $request );
-	}
-
-	/**
 	 * {@inheritDoc}
 	 */
 	protected function is_governing_site(): bool {
