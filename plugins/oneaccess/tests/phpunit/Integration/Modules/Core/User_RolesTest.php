@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace OneAccess\Tests\Integration\Modules\Core;
 
-use OneAccess\Modules\Core\Site_Type_Setup;
 use OneAccess\Modules\Core\User_Roles;
 use OneAccess\Modules\Settings\Settings;
 use OneAccess\Tests\TestCase;
@@ -19,9 +18,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * The admin who chooses the site type through /wp/v2/settings gets the OneAccess role for it.
  */
-#[CoversClass( Site_Type_Setup::class )]
+#[CoversClass( User_Roles::class )]
 #[CoversClass( Settings::class )]
-final class Site_Type_SetupTest extends TestCase {
+final class User_RolesTest extends TestCase {
 	/**
 	 * {@inheritDoc}
 	 */
@@ -35,9 +34,9 @@ final class Site_Type_SetupTest extends TestCase {
 		}
 		wp_set_current_user( $admin_id );
 
-		// The settings and the setup, as the plugin registers them.
+		// The settings and the roles, as the plugin registers them.
 		( new Settings() )->register_hooks();
-		( new Site_Type_Setup() )->register_hooks();
+		( new User_Roles() )->register_hooks();
 
 		global $wp_rest_server;
 		$wp_rest_server = null;
