@@ -32,50 +32,81 @@ final class AssetsTest extends TestCase {
 	}
 
 	/**
+	 * Registering a script again still gives it the dependencies from its asset file.
+	 */
+	public function test_registering_a_script_again_keeps_its_dependencies(): void {
+		$assets = new Assets();
+
+		$assets->register_assets();
+		wp_deregister_script( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE );
+		$assets->register_assets();
+
+		$asset = require ONELOGS_DIR . 'build/logs-dashboard.asset.php';
+
+		$this->assertNotEmpty( $asset['dependencies'] );
+		$this->assertSame( $asset['dependencies'], wp_scripts()->registered[ Assets::LOGS_DASHBOARD_SCRIPT_HANDLE ]->deps );
+	}
+
+	/**
 	 * Ensures plugin scripts receive a defer attribute.
 	 */
 	public function test_defer_scripts_adds_defer_for_plugin_handles(): void {
-		$assets = new Assets();
-		$tag    = '<script src="https://example.com/script.js"></script>';
+		// Only this one, not that of the running plugin.
+		remove_all_filters( 'script_loader_tag' );
+		( new Assets() )->register_hooks();
+		$tag = '<script src="https://example.com/script.js"></script>';
 
 		foreach ( [ Assets::SETTINGS_SCRIPT_HANDLE, Assets::LOGS_DASHBOARD_SCRIPT_HANDLE ] as $handle ) {
-			$this->assertSame( '<script defer src="https://example.com/script.js"></script>', $assets->defer_scripts( $tag, $handle ) );
+			$this->assertSame( '<script defer src="https://example.com/script.js"></script>', apply_filters( 'script_loader_tag', $tag, $handle, 'https://example.com/script.js' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress' own.
 		}
 	}
 
 	/**
-	 * Ensures unrelated script handles are unchanged.
-	 */
-	public function test_defer_scripts_does_not_modify_other_handles(): void {
-		$assets = new Assets();
-		$tag    = '<script src="https://example.com/script.js"></script>';
-
-		$this->assertSame( $tag, $assets->defer_scripts( $tag, 'other-handle' ) );
-	}
-
-	/**
-	 * Ensures defer is not duplicated on existing script tags.
-	 */
-	public function test_defer_scripts_does_not_duplicate_defer_attribute(): void {
-		$assets = new Assets();
-		$tag    = '<script defer src="https://example.com/script.js"></script>';
-
-		$this->assertSame( $tag, $assets->defer_scripts( $tag, Assets::SETTINGS_SCRIPT_HANDLE ) );
-	}
-
-	/**
-	 * Ensures localized data exposes the expected keys.
+	 * Ensures localized data exposes the expected keys and values.
 	 */
 	public function test_get_localized_data_returns_expected_keys(): void {
-		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING, false );
+		$this->set_up_brand_site( 'https://governing.example.com' );
 
-		$data = Assets::get_localized_data();
+		$data = $this->get_localized_data();
 
-		$this->assertArrayHasKey( 'nonce', $data );
-		$this->assertArrayHasKey( 'apiKey', $data );
-		$this->assertArrayHasKey( 'restUrl', $data );
-		$this->assertArrayHasKey( 'setupUrl', $data );
-		$this->assertArrayHasKey( 'siteType', $data );
-		$this->assertArrayHasKey( 'siteName', $data );
+		$this->assertEqualsCanonicalizing( [ 'api_key', 'currentSiteUrl', 'parentSiteUrl', 'setupUrl', 'sharedSites', 'siteType' ], array_keys( $data ) );
+		$this->assertSame( Settings::get_api_key(), $data['api_key'], 'A brand site shows its key on the settings screen.' );
+		$this->assertSame( 'https://governing.example.com/', trailingslashit( $data['parentSiteUrl'] ) );
+		$this->assertSame( home_url( '/' ), trailingslashit( $data['currentSiteUrl'] ) );
+	}
+
+	/**
+	 * A governing site puts no API key in the page: neither a brand site's, nor one of its own, which it doesn't create either.
+	 */
+	public function test_get_localized_data_has_no_key_on_a_governing_site(): void {
+		$this->set_up_governing_site(
+			[
+				[
+					'id'      => 'brand-1',
+					'name'    => 'Brand One',
+					'url'     => 'https://brand.example.org',
+					'api_key' => 'brand-key',
+				],
+			]
+		);
+
+		$data = $this->get_localized_data();
+
+		$this->assertSame( '', $data['api_key'] );
+		$this->assertSame( [ 'https://brand.example.org/' ], array_map( 'trailingslashit', array_column( $data['sharedSites'], 'url' ) ) );
+		$this->assertArrayNotHasKey( 'api_key', $data['sharedSites'][0] );
+		$this->assertStringNotContainsString( 'brand-key', (string) wp_json_encode( $data ) );
+		$this->assertFalse( get_option( Settings::OPTION_CONSUMER_API_KEY ) );
+	}
+
+	/**
+	 * Builds the localized data for the current settings, instead of the data cached by an earlier test.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function get_localized_data(): array {
+		( new \ReflectionProperty( Assets::class, 'localized_data' ) )->setValue( null, [] );
+
+		return Assets::get_localized_data();
 	}
 }

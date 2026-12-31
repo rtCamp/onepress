@@ -69,7 +69,7 @@ final class Admin implements Registrable {
 			return;
 		}
 
-		wp_localize_script( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE, 'OneLogsData', Assets::get_localized_data() );
+		wp_localize_script( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE, 'OneLogsSettings', Assets::get_localized_data() );
 		wp_enqueue_script( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE );
 		wp_enqueue_style( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE );
 	}
@@ -80,7 +80,7 @@ final class Admin implements Registrable {
 	public function screen_callback(): void {
 		?>
 		<div class="wrap">
-			<div id="onelogs-logs-dashboard" class="onelogs-logs-dashboard"></div>
+			<div id="onelogs-logs-dashboard" class="onepress-admin onelogs-logs-dashboard"></div>
 		</div>
 		<?php
 	}

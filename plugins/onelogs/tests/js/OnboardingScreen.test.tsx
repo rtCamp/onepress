@@ -21,7 +21,6 @@ describe( 'OnboardingScreen', () => {
 		mockedApiFetch.mockReset();
 		window.OneLogsSettings = {
 			...window.OneLogsSettings,
-			nonce: 'onboarding-nonce',
 			siteType: '',
 		};
 

@@ -26,10 +26,7 @@ Stream records who did what on a single site. When a team runs many brand, regio
 
 OneLogs requires the [Stream](https://wordpress.org/plugins/stream/) plugin, installed and active on every site that runs OneLogs, including the governing site.
 
-1. Install and activate Stream and OneLogs on all sites. On a multisite network, network-activate them.
-2. Choose which site is the governing site, and make the others brand sites.
-3. Copy the API key of each brand site from its `OneLogs > Settings` page.
-4. On the governing site, add each brand site under `OneLogs > Settings` with its name, URL and API key.
+See the [Setup Guide](docs/guides/setup.md) for detailed installation and configuration instructions.
 
 ## Frequently Asked Questions
 
@@ -57,7 +54,8 @@ Nothing. The logs belong to Stream and stay where they are. Deleting OneLogs rem
 
 1. **A brand site's logs do not load on the governing site**
    - Ensure both Stream and OneLogs are active on the brand site
-   - Check that the API key saved on the governing site matches the key on the brand site's `OneLogs > Settings` page
+   - Check that the brand site is reachable from the governing site's server
+   - Check that the governing site has the brand site's current API key
 2. **CSV export is missing data**
    - Try exporting without filters to confirm the data is correctly fetched
    - Verify configured filters aren't too restrictive

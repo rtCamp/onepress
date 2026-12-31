@@ -1,131 +1,106 @@
-/**
- * External dependencies
- */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type MockedFunction } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-
+import apiFetch from '@wordpress/api-fetch';
 import SiteSettings from '@/components/SiteSettings';
 
-// The component loads the key and the governing site again when the key it loads differs from the localized one, and
-// the second load replaces the elements the first one rendered. Localize the key the server returns, as PHP does.
-vi.hoisted( () => {
-	Object.assign( window.OneLogsSettings, { apiKey: 'brand-secret' } );
-} );
+const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 
-const okJson = ( data: unknown ) =>
-	( {
-		ok: true,
-		json: vi.fn().mockResolvedValue( data ),
-	} ) as unknown as Response;
-
-const siteSettingsFetch = ( handlers: {
-	secretKey?: string;
+// Each fail option is what apiFetch rejects with.
+const mockSiteSettingsApi = ( handlers: {
 	governingSiteUrl?: string;
 	regeneratedKey?: string;
-	deleteOk?: boolean;
-	failSecretKey?: boolean;
-	failGoverningSite?: boolean;
-	failRegenerate?: boolean;
-	failDisconnect?: boolean;
-} ) =>
-	vi.fn( async ( input: RequestInfo | URL, init?: RequestInit ) => {
-		const url = String( input );
-		const method = init?.method ?? 'GET';
+	disconnectResponse?: Record< string, unknown >;
+	failRegenerate?: unknown;
+	failDisconnect?: unknown;
+} ) => {
+	window.OneLogsSettings.parentSiteUrl = handlers.governingSiteUrl ?? '';
 
-		if ( url.includes( '/secret-key' ) && method === 'GET' ) {
-			if ( handlers.failSecretKey ) {
-				return { ok: false } as Response;
-			}
-
-			return okJson( { secret_key: handlers.secretKey ?? '' } );
-		}
-
-		if ( url.includes( '/secret-key' ) && method === 'POST' ) {
+	mockedApiFetch.mockImplementation( async ( { path, method = 'GET' } ) => {
+		if ( path === '/onelogs/v1/secret-key' && method === 'POST' ) {
 			if ( handlers.failRegenerate ) {
-				return { ok: false } as Response;
+				throw handlers.failRegenerate;
 			}
 
-			return okJson( { secret_key: handlers.regeneratedKey ?? '' } );
+			return { secret_key: handlers.regeneratedKey ?? '' };
 		}
 
-		if ( url.includes( '/governing-site?' ) && method === 'GET' ) {
-			if ( handlers.failGoverningSite ) {
-				return { ok: false } as Response;
-			}
-
-			return okJson( {
-				governing_site_url: handlers.governingSiteUrl ?? '',
-			} );
-		}
-
-		if ( url.endsWith( '/governing-site' ) && method === 'DELETE' ) {
+		if ( path === '/onelogs/v1/governing-site' && method === 'DELETE' ) {
 			if ( handlers.failDisconnect ) {
-				return { ok: false } as Response;
+				throw handlers.failDisconnect;
 			}
 
-			return {
-				ok: handlers.deleteOk ?? true,
-				json: vi.fn().mockResolvedValue( {} ),
-			} as unknown as Response;
+			return (
+				handlers.disconnectResponse ?? {
+					governing_site_notified: true,
+				}
+			);
 		}
 
-		return { ok: false } as Response;
+		throw new Error( `Unexpected request: ${ method } ${ path }` );
 	} );
+};
 
 describe( 'SiteSettings', () => {
 	it( 'loads the api key and governing site details', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'server-secret',
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
-		} );
-
-		render( <SiteSettings /> );
-
-		// The server's key differs from the localized one here, so the card is rendered twice: query again until it settles.
-		await waitFor( () => {
-			expect(
-				screen.getByDisplayValue( 'server-secret' )
-			).toBeInTheDocument();
-			expect(
-				screen.getByDisplayValue( 'https://governing.example.com/' )
-			).toBeInTheDocument();
-		} );
-	} );
-
-	it( 'shows an error when loading the api key fails', async () => {
-		global.fetch = siteSettingsFetch( {
-			failSecretKey: true,
-			governingSiteUrl: '',
 		} );
 
 		render( <SiteSettings /> );
 
 		expect(
-			await screen.findByText(
-				'Failed to fetch API key. Please try again later.',
-				{
-					selector: '.components-notice__content',
-				}
-			)
+			await screen.findByDisplayValue( 'api-key' )
+		).toBeInTheDocument();
+		expect(
+			screen.getByDisplayValue( 'https://governing.example.com/' )
 		).toBeInTheDocument();
 	} );
 
-	it( 'copies the api key to the clipboard and shows success feedback', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+	it( 'shows the api key and governing site connection cards', async () => {
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
 		} );
 
 		render( <SiteSettings /> );
 
-		await screen.findByDisplayValue( 'brand-secret' );
+		expect(
+			await screen.findByRole( 'heading', { name: 'API Key' } )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'button', { name: 'Copy API Key' } )
+		).toBeEnabled();
+		expect(
+			screen.getByRole( 'button', { name: 'Regenerate API Key' } )
+		).toBeEnabled();
+
+		expect(
+			screen.getByRole( 'heading', { name: 'Governing Site Connection' } )
+		).toBeInTheDocument();
+		const governingSiteUrl = screen.getByLabelText( 'Governing Site URL' );
+		expect( governingSiteUrl ).toHaveValue(
+			'https://governing.example.com/'
+		);
+		expect( governingSiteUrl ).toBeDisabled();
+		expect(
+			screen.getByRole( 'button', { name: 'Disconnect Governing Site' } )
+		).toBeEnabled();
+	} );
+
+	it( 'copies the api key to the clipboard and shows success feedback', async () => {
+		mockSiteSettingsApi( {
+			governingSiteUrl: 'https://governing.example.com/',
+		} );
+
+		render( <SiteSettings /> );
+
+		await screen.findByDisplayValue( 'api-key' );
 		fireEvent.click(
 			screen.getByRole( 'button', { name: 'Copy API Key' } )
 		);
 
 		await waitFor( () => {
 			expect( navigator.clipboard.writeText ).toHaveBeenCalledWith(
-				'brand-secret'
+				'api-key'
 			);
 		} );
 
@@ -136,34 +111,46 @@ describe( 'SiteSettings', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( "can't disconnect before a governing site connects", async () => {
+		mockSiteSettingsApi( {} );
+
+		render( <SiteSettings /> );
+
+		expect(
+			await screen.findByRole( 'button', {
+				name: 'Disconnect Governing Site',
+			} )
+		).toBeDisabled();
+		expect( screen.getByLabelText( 'Governing Site URL' ) ).toHaveValue(
+			''
+		);
+	} );
+
 	it( 'regenerates the api key and reports success', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
 			regeneratedKey: 'new-secret',
 		} );
 
 		render( <SiteSettings /> );
 
-		await screen.findByDisplayValue( 'brand-secret' );
+		await screen.findByDisplayValue( 'api-key' );
 		fireEvent.click(
 			screen.getByRole( 'button', { name: 'Regenerate API Key' } )
 		);
 
-		// Wait for the API call to complete - that's the important behavior
-		await waitFor( () => {
-			expect( global.fetch ).toHaveBeenCalledWith(
-				expect.stringContaining( '/secret-key' ),
-				expect.objectContaining( { method: 'POST' } )
-			);
-		} );
+		expect( await screen.findByDisplayValue( 'new-secret' ) ).toBeVisible();
+		expect(
+			screen.getByText(
+				'API key regenerated successfully. Please update your old key with this newly generated key to make sure plugin works properly.',
+				{ selector: '.components-notice__content' }
+			)
+		).toBeInTheDocument();
 	} );
 
 	it( 'disconnects from the governing site after confirmation', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
-			deleteOk: true,
 		} );
 
 		render( <SiteSettings /> );
@@ -185,35 +172,13 @@ describe( 'SiteSettings', () => {
 		expect( screen.getByDisplayValue( '' ) ).toBeInTheDocument();
 	} );
 
-	it( 'shows an error notice when copying the api key fails', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+	it( 'warns when the governing site could not be notified of the disconnection', async () => {
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
-		} );
-		navigator.clipboard.writeText = vi
-			.fn()
-			.mockRejectedValueOnce( new Error( 'clipboard failed' ) );
-
-		render( <SiteSettings /> );
-
-		await screen.findByDisplayValue( 'brand-secret' );
-		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Copy API Key' } )
-		);
-
-		expect(
-			await screen.findByText(
-				'Failed to copy api key. Please try again. Error: clipboard failed',
-				{ selector: '.components-notice__content' }
-			)
-		).toBeInTheDocument();
-	} );
-
-	it( 'shows an error notice when disconnecting the governing site fails', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
-			governingSiteUrl: 'https://governing.example.com/',
-			failDisconnect: true,
+			disconnectResponse: {
+				governing_site_notified: false,
+				message: 'The governing site could not be notified.',
+			},
 		} );
 
 		render( <SiteSettings /> );
@@ -226,38 +191,85 @@ describe( 'SiteSettings', () => {
 
 		expect(
 			await screen.findByText(
-				'Failed to disconnect governing site. Please try again later.',
-				{ selector: '.components-notice__content' }
+				'The governing site could not be notified.',
+				{
+					selector: '.components-notice__content',
+				}
 			)
 		).toBeInTheDocument();
+		expect(
+			screen.queryByText( 'Governing site disconnected successfully.' )
+		).not.toBeInTheDocument();
+		expect( screen.getByDisplayValue( '' ) ).toBeInTheDocument();
 	} );
 
-	it( 'shows an error notice when loading the governing site fails', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
-			failGoverningSite: true,
+	it( 'shows an error notice when the clipboard api is unavailable', async () => {
+		mockSiteSettingsApi( {
+			governingSiteUrl: 'https://governing.example.com/',
+		} );
+		const clipboard = navigator.clipboard;
+		Object.defineProperty( navigator, 'clipboard', {
+			value: undefined,
+			configurable: true,
+		} );
+
+		try {
+			render( <SiteSettings /> );
+
+			await screen.findByDisplayValue( 'api-key' );
+			fireEvent.click(
+				screen.getByRole( 'button', { name: 'Copy API Key' } )
+			);
+
+			const notice = await screen.findByText(
+				'Failed to copy api key. Please try again.',
+				{ selector: '.components-notice__content' }
+			);
+			expect( notice.textContent ).toBe(
+				'Failed to copy api key. Please try again.'
+			);
+		} finally {
+			Object.defineProperty( navigator, 'clipboard', {
+				value: clipboard,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( "shows the server's message when disconnecting the governing site fails", async () => {
+		mockSiteSettingsApi( {
+			governingSiteUrl: 'https://governing.example.com/',
+			failDisconnect: {
+				code: 'rest_forbidden',
+				message: 'Sorry, you are not allowed to do that.',
+				data: { status: 403 },
+			},
 		} );
 
 		render( <SiteSettings /> );
 
+		await screen.findByDisplayValue( 'https://governing.example.com/' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Disconnect Governing Site' } )
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Disconnect' } ) );
+
 		expect(
-			await screen.findByText(
-				'Failed to fetch governing site. Please try again later.',
-				{ selector: '.components-notice__content' }
-			)
+			await screen.findByText( 'Sorry, you are not allowed to do that.', {
+				selector: '.components-notice__content',
+			} )
 		).toBeInTheDocument();
 	} );
 
 	it( 'shows an error notice when regeneration returns no secret key', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
 			regeneratedKey: '',
 		} );
 
 		render( <SiteSettings /> );
 
-		await screen.findByDisplayValue( 'brand-secret' );
+		await screen.findByDisplayValue( 'api-key' );
 		fireEvent.click(
 			screen.getByRole( 'button', { name: 'Regenerate API Key' } )
 		);
@@ -271,15 +283,14 @@ describe( 'SiteSettings', () => {
 	} );
 
 	it( 'shows an error notice when regenerating the api key fails', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
-			failRegenerate: true,
+			failRegenerate: {},
 		} );
 
 		render( <SiteSettings /> );
 
-		await screen.findByDisplayValue( 'brand-secret' );
+		await screen.findByDisplayValue( 'api-key' );
 		fireEvent.click(
 			screen.getByRole( 'button', { name: 'Regenerate API Key' } )
 		);
@@ -293,8 +304,7 @@ describe( 'SiteSettings', () => {
 	} );
 
 	it( 'closes the disconnect modal when cancel is clicked', async () => {
-		global.fetch = siteSettingsFetch( {
-			secretKey: 'brand-secret',
+		mockSiteSettingsApi( {
 			governingSiteUrl: 'https://governing.example.com/',
 		} );
 
@@ -320,5 +330,37 @@ describe( 'SiteSettings', () => {
 				)
 			).not.toBeInTheDocument();
 		} );
+	} );
+
+	it( 'makes no request on mount, and only the regeneration request after regenerating', async () => {
+		mockSiteSettingsApi( {
+			governingSiteUrl: 'https://governing.example.com/',
+			regeneratedKey: 'new-secret',
+		} );
+
+		render( <SiteSettings /> );
+
+		await screen.findByDisplayValue( 'api-key' );
+		expect( mockedApiFetch ).not.toHaveBeenCalled();
+
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Regenerate API Key' } )
+		);
+
+		expect( await screen.findByDisplayValue( 'new-secret' ) ).toBeVisible();
+		expect( mockedApiFetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps the key field selectable for a manual copy', async () => {
+		mockSiteSettingsApi( {
+			governingSiteUrl: 'https://governing.example.com/',
+		} );
+
+		render( <SiteSettings /> );
+
+		const field = await screen.findByDisplayValue( 'api-key' );
+		expect( field ).toBe( screen.getByLabelText( 'API Key' ) );
+		expect( field ).not.toBeDisabled();
+		expect( field ).toHaveAttribute( 'readonly' );
 	} );
 } );

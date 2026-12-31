@@ -99,7 +99,7 @@ final class Admin implements Registrable {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Settings', 'onelogs' ); ?></h1>
-			<div id="onelogs-settings-page"></div>
+			<div id="onelogs-settings-page" class="onepress-admin"></div>
 		</div>
 		<?php
 	}
@@ -192,9 +192,7 @@ final class Admin implements Registrable {
 		wp_localize_script(
 			Assets::SETTINGS_SCRIPT_HANDLE,
 			'OneLogsSettings',
-			array_merge(
-				Assets::get_localized_data()
-			)
+			Assets::get_localized_data()
 		);
 
 		wp_enqueue_script( Assets::SETTINGS_SCRIPT_HANDLE );

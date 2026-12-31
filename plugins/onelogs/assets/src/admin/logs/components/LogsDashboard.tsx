@@ -7,19 +7,12 @@ import {
 	fetchConnectors as apiFetchConnectors,
 	fetchContexts as apiFetchContexts,
 	fetchLogs as apiFetchLogs,
-	fetchSharedSites as apiFetchSharedSites,
 	fetchUsers as apiFetchUsers,
 } from '../apiService';
 import { FiltersPanel } from './FiltersPanel';
 import { LogsTable } from './LogsTable';
 import { Pagination } from './Pagination';
-import type {
-	FilterOptions,
-	LogEntry,
-	SharedSite,
-	SortState,
-	UserOption,
-} from '../types';
+import type { FilterOptions, LogEntry, SortState, UserOption } from '../types';
 
 const LogsDashboard: React.FC = () => {
 	const [ logs, setLogs ] = useState< LogEntry[] >( [] );
@@ -27,9 +20,6 @@ const LogsDashboard: React.FC = () => {
 	const [ actions, setActions ] = useState< string[] >( [] );
 	const [ connectors, setConnectors ] = useState< string[] >( [] );
 	const [ users, setUsers ] = useState< UserOption[] >( [] );
-	const [ sharedSites, setSharedSites ] = useState< SharedSite[] >( [] );
-	const [ showSharedSitesLogs, setShowSharedSitesLogs ] =
-		useState< boolean >( false );
 	const [ filters, setFilters ] = useState< FilterOptions >( {
 		page: 1,
 		per_page: 20,
@@ -188,15 +178,6 @@ const LogsDashboard: React.FC = () => {
 		}
 	}, [ filters ] );
 
-	const loadSharedSites = useCallback( async () => {
-		try {
-			const response = await apiFetchSharedSites();
-			setSharedSites( response as SharedSite[] );
-		} catch {
-			setError( __( 'Error fetching shared sites:', 'onelogs' ) );
-		}
-	}, [] );
-
 	const loadActions = useCallback( async () => {
 		try {
 			const data = await fetchActions( filters );
@@ -210,7 +191,6 @@ const LogsDashboard: React.FC = () => {
 		loadContexts();
 		loadConnectors();
 		loadUsers();
-		loadSharedSites();
 		loadActions();
 		fetchLogsData();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -221,14 +201,7 @@ const LogsDashboard: React.FC = () => {
 		loadUsers();
 		loadContexts();
 		loadActions();
-	}, [
-		filters,
-		showSharedSitesLogs,
-		fetchLogsData,
-		loadActions,
-		loadContexts,
-		loadUsers,
-	] );
+	}, [ filters, fetchLogsData, loadActions, loadContexts, loadUsers ] );
 
 	useEffect( () => {
 		setLocalSearch( filters.search || '' );
@@ -305,9 +278,6 @@ const LogsDashboard: React.FC = () => {
 					contexts={ contexts }
 					actions={ actions }
 					users={ users }
-					sharedSites={ sharedSites }
-					showSharedSitesLogs={ showSharedSitesLogs }
-					setShowSharedSitesLogs={ setShowSharedSitesLogs }
 					showAdvancedFilters={ showAdvancedFilters }
 					setShowAdvancedFilters={ setShowAdvancedFilters }
 					resetFilters={ resetFilters }
