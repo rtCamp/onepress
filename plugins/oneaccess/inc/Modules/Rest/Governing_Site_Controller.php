@@ -355,11 +355,8 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		// Get the user by email or login.
-		$user = get_user_by( 'login', $username );
-		if ( ! $user ) {
-			$user = get_user_by( 'email', $email );
-		}
+		// Match on email only: the username we get is the email's prefix, which can be another user's login.
+		$user = get_user_by( 'email', $email );
 		if ( ! $user ) {
 			return new \WP_REST_Response(
 				[

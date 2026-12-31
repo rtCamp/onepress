@@ -25,6 +25,12 @@ import {
 	Icon,
 } from '@wordpress/components';
 import { moreVertical, people, plus, globe, trash } from '@wordpress/icons';
+import apiFetch from '@wordpress/api-fetch';
+import {
+	getErrorMessage,
+	useNoticeState,
+	type NoticeType,
+} from '@onepress/admin';
 import { decodeEntities } from '@wordpress/html-entities';
 import type { MutableRefObject } from 'react';
 
@@ -36,10 +42,9 @@ import {
 	strengthWidths,
 	getStrengthColor,
 	type StrengthLevel,
-} from '../js/utils';
+} from '@/js/utils';
 
-const NONCE = window.OneAccess.nonce;
-const API_NAMESPACE = window.OneAccess.restUrl + '/oneaccess/v1';
+const API_NAMESPACE = '/oneaccess/v1';
 const AVAILABLE_ROLES = window.OneAccess.availableRoles || {};
 const PER_PAGE = 20;
 
@@ -48,11 +53,6 @@ interface AvailableSite {
 	name: string;
 	url: string;
 	api_key: string;
-}
-
-interface NoticeState {
-	type: 'success' | 'error';
-	message: string;
 }
 
 interface SharedUser {
@@ -106,7 +106,7 @@ const SharedUsers = ( {
 	availableSites: AvailableSite[];
 } ) => {
 	const [ isLoading, setIsLoading ] = useState< boolean >( false );
-	const [ notice, setNotice ] = useState< NoticeState | null >( null );
+	const [ notice, setNotice ] = useNoticeState();
 	const [ users, setUsers ] = useState< SharedUser[] >( [] );
 	const [ searchTerm, setSearchTerm ] = useState< string >( '' );
 	const [ debounceSearchTerm, setDebounceSearchTerm ] =
@@ -129,8 +129,9 @@ const SharedUsers = ( {
 	const [ passwordStrength, setPasswordStrength ] = useState<
 		StrengthLevel | 'default'
 	>( 'default' );
-	const [ passwordNotice, setPasswordNotice ] =
-		useState< NoticeState | null >( null );
+	const [ passwordNotice, setPasswordNotice ] = useState< NoticeType | null >(
+		null
+	);
 	const passwordRef: MutableRefObject< string > = useRef( password );
 
 	// Modal states
@@ -188,22 +189,7 @@ const SharedUsers = ( {
 				params.append( 'site', selectedSiteFilter );
 			}
 
-			const response = await fetch(
-				`${ API_NAMESPACE }/new-users?${ params.toString() }`,
-				{
-					method: 'GET',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-				}
-			);
-
-			if ( ! response.ok ) {
-				throw new Error( 'Failed to fetch users' );
-			}
-
-			const data = ( await response.json() ) as {
+			const data = await apiFetch< {
 				success: boolean;
 				message?: string;
 				users: Array< {
@@ -226,10 +212,21 @@ const SharedUsers = ( {
 				pagination: {
 					total_pages: number;
 				};
-			};
+			} >( {
+				path: `${ API_NAMESPACE }/new-users?${ params.toString() }`,
+			} );
 
 			if ( ! data.success ) {
-				throw new Error( data.message || 'Failed to fetch users' );
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__(
+							'Failed to fetch users. Please try again later.',
+							'oneaccess'
+						),
+				} );
+				return;
 			}
 
 			// Transform the API response to match component's expected format
@@ -287,18 +284,27 @@ const SharedUsers = ( {
 
 			setUsers( transformedUsers );
 			setTotalPages( data.pagination.total_pages );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to fetch users. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to fetch users. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsLoading( false );
 		}
-	}, [ page, debounceSearchTerm, selectedUserRole, selectedSiteFilter ] );
+	}, [
+		page,
+		debounceSearchTerm,
+		selectedUserRole,
+		selectedSiteFilter,
+		setNotice,
+	] );
 
 	useEffect( () => {
 		fetchUsers();
@@ -368,31 +374,23 @@ const SharedUsers = ( {
 			const currentUser = selectedUser;
 			const sitesToDelete = selectedSitesToDeleteUser;
 
-			const response = await fetch(
-				`${ API_NAMESPACE }/delete-user-from-sites`,
-				{
-					method: 'DELETE',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-					body: JSON.stringify( {
-						username: currentUser.username,
-						email: currentUser.email,
-						sites: sitesToDelete,
-					} ),
-				}
-			);
-
-			if ( ! response.ok ) {
-				throw new Error( 'Failed to delete user from sites' );
-			}
-
-			const data = ( await response.json() ) as GenericApiResponse;
+			const data = await apiFetch< GenericApiResponse >( {
+				path: `${ API_NAMESPACE }/delete-user-from-sites`,
+				method: 'DELETE',
+				data: {
+					username: currentUser.username,
+					email: currentUser.email,
+					sites: sitesToDelete,
+				},
+			} );
 			if ( ! data.success ) {
-				throw new Error(
-					data.message || 'Failed to delete user from sites'
-				);
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__( 'Failed to delete user.', 'oneaccess' ),
+				} );
+				return;
 			}
 
 			setNotice( {
@@ -402,10 +400,13 @@ const SharedUsers = ( {
 
 			// Refresh users list
 			await fetchUsers();
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __( 'Failed to delete user.', 'oneaccess' ),
+				message: getErrorMessage(
+					error,
+					__( 'Failed to delete user.', 'oneaccess' )
+				),
 			} );
 		} finally {
 			setIsDeletingUser( false );
@@ -413,7 +414,7 @@ const SharedUsers = ( {
 			setSelectedUser( null );
 			setSelectedSitesToDeleteUser( [] );
 		}
-	}, [ selectedSitesToDeleteUser, fetchUsers, selectedUser ] );
+	}, [ selectedSitesToDeleteUser, fetchUsers, selectedUser, setNotice ] );
 
 	// Handle updating user roles
 	const handleUpdateRoles = useCallback( async () => {
@@ -422,29 +423,26 @@ const SharedUsers = ( {
 		}
 		setIsUpdatingRoles( true );
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/update-user-roles`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-					body: JSON.stringify( {
-						username: selectedUser.username,
-						email: selectedUser.email,
-						roles: userRoles,
-					} ),
-				}
-			);
-
-			if ( ! response.ok ) {
-				throw new Error( 'Failed to update roles' );
-			}
-
-			const data = ( await response.json() ) as GenericApiResponse;
+			const data = await apiFetch< GenericApiResponse >( {
+				path: `${ API_NAMESPACE }/update-user-roles`,
+				method: 'POST',
+				data: {
+					username: selectedUser.username,
+					email: selectedUser.email,
+					roles: userRoles,
+				},
+			} );
 			if ( ! data.success ) {
-				throw new Error( data.message || 'Failed to update roles' );
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__(
+							'Failed to update user roles. Please try again.',
+							'oneaccess'
+						),
+				} );
+				return;
 			}
 
 			setNotice( {
@@ -454,19 +452,22 @@ const SharedUsers = ( {
 
 			// Refresh users list
 			await fetchUsers();
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to update user roles. Please try again.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to update user roles. Please try again.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsUpdatingRoles( false );
 			setShowManageRolesModal( false );
 		}
-	}, [ userRoles, fetchUsers, selectedUser ] );
+	}, [ userRoles, fetchUsers, selectedUser, setNotice ] );
 
 	// Handle adding user to sites
 	const handleAddUserToSites = useCallback( async () => {
@@ -475,33 +476,28 @@ const SharedUsers = ( {
 		}
 		setIsAddingToSites( true );
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/add-user-to-sites`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-					body: JSON.stringify( {
-						username: selectedUser.username,
-						fullName: selectedUser.full_name,
-						email: selectedUser.email,
-						sites: selectedSitesToAdd,
-						password,
-					} ),
-				}
-			);
-
-			if ( ! response.ok ) {
-				throw new Error( 'Failed to add user to sites' );
-			}
-
-			const data = ( await response.json() ) as GenericApiResponse;
+			const data = await apiFetch< GenericApiResponse >( {
+				path: `${ API_NAMESPACE }/add-user-to-sites`,
+				method: 'POST',
+				data: {
+					username: selectedUser.username,
+					fullName: selectedUser.full_name,
+					email: selectedUser.email,
+					sites: selectedSitesToAdd,
+					password,
+				},
+			} );
 			if ( ! data.success ) {
-				throw new Error(
-					data.message || 'Failed to add user to sites'
-				);
+				setNotice( {
+					type: 'error',
+					message:
+						data.message ||
+						__(
+							'Failed to add user to sites. Please try again.',
+							'oneaccess'
+						),
+				} );
+				return;
 			}
 
 			const siteNames = selectedSitesToAdd
@@ -517,19 +513,22 @@ const SharedUsers = ( {
 			// Refresh users list
 			await fetchUsers();
 			setPassword( '' );
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to add user to sites. Please try again.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to add user to sites. Please try again.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsAddingToSites( false );
 			setShowAddToSitesModal( false );
 		}
-	}, [ selectedSitesToAdd, fetchUsers, selectedUser, password ] );
+	}, [ selectedSitesToAdd, fetchUsers, selectedUser, password, setNotice ] );
 
 	// Handle page change
 	const handlePageChange = ( newPage: number ) => {
@@ -547,28 +546,10 @@ const SharedUsers = ( {
 	const handleUsersCleanup = useCallback( async () => {
 		setIsDoingUsersCleanup( true );
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/cleanup-deduplicated-users`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-				}
-			);
-
-			if ( ! response.ok ) {
-				setNotice( {
-					type: 'error',
-					message: __(
-						'Failed to cleanup disconnected sites users.',
-						'oneaccess'
-					),
-				} );
-			}
-
-			const data = ( await response.json() ) as GenericApiResponse;
+			const data = await apiFetch< GenericApiResponse >( {
+				path: `${ API_NAMESPACE }/cleanup-deduplicated-users`,
+				method: 'POST',
+			} );
 
 			if ( ! data.success ) {
 				setNotice( {
@@ -591,44 +572,30 @@ const SharedUsers = ( {
 				// Refresh users list
 				await fetchUsers();
 			}
-		} catch {
+		} catch ( error ) {
+			// A failed request rejects with the REST error, whose message says why.
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to cleanup disconnected sites users.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to cleanup disconnected sites users.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsDoingUsersCleanup( false );
 		}
-	}, [ fetchUsers ] );
+	}, [ fetchUsers, setNotice ] );
 
 	const handleRebuildDeduplicatedIndex = useCallback( async () => {
 		setIsRebuildingDeduplicatedIndex( true );
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/rebuild-deduplicated-users-index`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-				}
-			);
-
-			if ( ! response.ok ) {
-				setNotice( {
-					type: 'error',
-					message: __(
-						'Failed to rebuild deduplicated users index.',
-						'oneaccess'
-					),
-				} );
-			}
-
-			const data = ( await response.json() ) as GenericApiResponse;
+			const data = await apiFetch< GenericApiResponse >( {
+				path: `${ API_NAMESPACE }/rebuild-deduplicated-users-index`,
+				method: 'POST',
+			} );
 
 			if ( ! data.success ) {
 				setNotice( {
@@ -649,48 +616,29 @@ const SharedUsers = ( {
 					),
 				} );
 			}
-		} catch {
+		} catch ( error ) {
+			// A failed request rejects with the REST error, whose message says why.
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to rebuild deduplicated users index.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to rebuild deduplicated users index.',
+						'oneaccess'
+					)
 				),
 			} );
 		} finally {
 			setIsRebuildingDeduplicatedIndex( false );
 			setShowRebuildIndexModal( false );
 		}
-	}, [] );
+	}, [ setNotice ] );
 
 	const fetchStrongPassword = useCallback( async () => {
 		try {
-			const response = await fetch(
-				`${ API_NAMESPACE }/generate-strong-password?${ new Date()
-					.getTime()
-					.toString() }`,
-				{
-					method: 'GET',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': NONCE,
-					},
-				}
-			);
-
-			if ( ! response.ok ) {
-				setPasswordNotice( {
-					type: 'error',
-					message: __(
-						'Failed to generate password. Please try again later.',
-						'oneaccess'
-					),
-				} );
-				throw new Error( 'Failed to generate password' );
-			}
-			const data = ( await response.json() ) as {
-				password?: string;
-			};
+			const data = await apiFetch< { password?: string } >( {
+				path: `${ API_NAMESPACE }/generate-strong-password`,
+			} );
 			if ( ! data.password ) {
 				setPasswordNotice( {
 					type: 'error',
@@ -706,12 +654,15 @@ const SharedUsers = ( {
 				message: __( 'Password generated successfully.', 'oneaccess' ),
 			} );
 			setPassword( data.password );
-		} catch {
+		} catch ( error ) {
 			setPasswordNotice( {
 				type: 'error',
-				message: __(
-					'Failed to generate a password. Please try again later.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__(
+						'Failed to generate a password. Please try again later.',
+						'oneaccess'
+					)
 				),
 			} );
 		}
@@ -1804,6 +1755,7 @@ const SharedUsers = ( {
 			{ /* Notice Snackbar */ }
 			{ notice && notice.message && (
 				<Snackbar
+					key={ notice.id }
 					className={
 						notice.type === 'error'
 							? 'oneaccess-error-notice'

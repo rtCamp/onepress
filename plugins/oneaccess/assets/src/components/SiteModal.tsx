@@ -34,7 +34,8 @@ const SiteModal = ( {
 }: {
 	formData: typeof defaultBrandSite;
 	setFormData: ( data: typeof defaultBrandSite ) => void;
-	onSubmit: () => Promise< Response | void >;
+	// Resolves true on success, or false or the server's error message on failure.
+	onSubmit: () => Promise< boolean | string >;
 	onClose: () => void;
 	editing: boolean;
 	sites: ( typeof defaultBrandSite )[];
@@ -162,16 +163,16 @@ const SiteModal = ( {
 			setShowNotice( false );
 			const submitResponse = await onSubmit();
 
-			if ( ! submitResponse?.ok ) {
-				const errorData = await submitResponse?.json();
+			if ( submitResponse !== true ) {
 				setErrors( {
 					...newErrors,
 					message:
-						errorData.message ||
-						__(
-							'An error occurred while saving the site. Please try again.',
-							'oneaccess'
-						),
+						typeof submitResponse === 'string' && submitResponse
+							? submitResponse
+							: __(
+									'An error occurred while saving the site. Please try again.',
+									'oneaccess'
+								),
 				} );
 				setShowNotice( true );
 			}
