@@ -11,6 +11,12 @@ interface OneAccessSettings {
 	parentSiteUrl?: string;
 	setupUrl: string;
 	siteType: SiteType;
+	// The brand sites, without their keys.
+	sharedSites?: {
+		id: string;
+		name: string;
+		url: string;
+	}[];
 }
 
 interface OneAccessProfileRequest {
@@ -36,11 +42,11 @@ interface OneAccess {
 	setupUrl: string;
 	siteType: SiteType;
 	availableRoles: Record< string, string >;
+	// The brand sites, without their keys.
 	availableSites: {
-		id?: string;
+		id: string;
 		name: string;
 		url: string;
-		api_key: string;
 	}[];
 }
 

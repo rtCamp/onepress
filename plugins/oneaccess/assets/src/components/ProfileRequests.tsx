@@ -62,7 +62,6 @@ const ProfileRequests = ( {
 		id?: string;
 		name: string;
 		url: string;
-		api_key: string;
 	}[];
 } ) => {
 	const [ isLoading, setIsLoading ] = useState< boolean >( false );

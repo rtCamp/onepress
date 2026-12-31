@@ -27,8 +27,7 @@ final class Brand_Site_Controller_GoverningSiteTest extends TestCase {
 		parent::setUp();
 
 		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
-		update_option(
-			Settings::OPTION_GOVERNING_SHARED_SITES,
+		Settings::set_shared_sites(
 			[
 				[
 					'id'      => 'brand-1',

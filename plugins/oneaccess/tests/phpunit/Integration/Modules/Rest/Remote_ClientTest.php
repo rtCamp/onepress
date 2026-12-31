@@ -22,6 +22,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 #[CoversClass( Remote_Client::class )]
 final class Remote_ClientTest extends TestCase {
 	/**
+	 * A brand site, with its stored key.
+	 */
+	private const BRAND_SITE = [
+		'url'     => 'https://brand.example.org',
+		'api_key' => 'brand-key',
+	];
+
+	/**
 	 * The requests sent, as [ URL, arguments ] pairs.
 	 *
 	 * @var array<array{string,array<string,mixed>}>
@@ -111,10 +119,10 @@ final class Remote_ClientTest extends TestCase {
 	}
 
 	/**
-	 * Connecting a brand site posts to its governing-site route.
+	 * Checking a brand site, which also connects it, posts to its governing-site route.
 	 */
-	public function test_connect_brand_site_posts_to_the_brand_site(): void {
-		$this->assertTrue( Remote_Client::connect_brand_site( 'https://brand.example.org', 'brand-key' ) );
+	public function test_check_brand_site_posts_to_the_brand_site(): void {
+		$this->assertTrue( Remote_Client::check_brand_site( 'https://brand.example.org', 'brand-key' ) );
 
 		[ $url, $args ] = $this->sent[0];
 		$this->assertSame( 'https://brand.example.org/wp-json/oneaccess/v1/governing-site', $url );
@@ -130,8 +138,8 @@ final class Remote_ClientTest extends TestCase {
 	 * @param int    $status           The error's status.
 	 * @param string $expected_message Part of the message shown to the admin.
 	 */
-	#[DataProvider( 'connect_error_provider' )]
-	public function test_connect_brand_site_reports_why_it_failed(
+	#[DataProvider( 'check_error_provider' )]
+	public function test_check_brand_site_reports_why_it_failed(
 		int $code,
 		string $error_code,
 		int $status,
@@ -139,7 +147,7 @@ final class Remote_ClientTest extends TestCase {
 	): void {
 		$this->answer = 0 === $code ? new \WP_Error( 'http_request_failed', 'cURL error 6' ) : self::answer( $code );
 
-		$result = Remote_Client::connect_brand_site( 'https://brand.example.org', 'brand-key' );
+		$result = Remote_Client::check_brand_site( 'https://brand.example.org', 'brand-key' );
 
 		$this->assertWPError( $result );
 		$this->assertSame( $error_code, $result->get_error_code() );
@@ -153,7 +161,7 @@ final class Remote_ClientTest extends TestCase {
 	 *
 	 * @return array<string,array{int,string,int,string}>
 	 */
-	public static function connect_error_provider(): array {
+	public static function check_error_provider(): array {
 		return [
 			'wrong key'            => [ 401, 'oneaccess_bad_key', 400, 'rejected this API key' ],
 			'forbidden'            => [ 403, 'oneaccess_bad_key', 400, 'rejected this API key' ],
@@ -163,9 +171,9 @@ final class Remote_ClientTest extends TestCase {
 				409,
 				'already connected to a different governing site',
 			],
-			'server error'         => [ 500, 'oneaccess_remote_server_error', 502, 'HTTP 500 error' ],
-			'unexpected response'  => [ 404, 'oneaccess_unexpected_response', 502, 'unexpected HTTP 404 response' ],
-			'unreachable'          => [ 0, 'oneaccess_brand_site_unreachable', 502, 'Could not reach the brand site' ],
+			'server error'         => [ 500, 'oneaccess_health_check_failed', 502, 'Could not reach the brand site' ],
+			'not installed'        => [ 404, 'oneaccess_health_check_failed', 502, 'Could not reach the brand site' ],
+			'unreachable'          => [ 0, 'oneaccess_health_check_failed', 502, 'Could not reach the brand site' ],
 		];
 	}
 
@@ -173,7 +181,7 @@ final class Remote_ClientTest extends TestCase {
 	 * Disconnecting a brand site deletes its governing site, signed like any other request.
 	 */
 	public function test_disconnect_brand_site_deletes_its_governing_site(): void {
-		$this->assertTrue( Remote_Client::disconnect_brand_site( 'https://brand.example.org', 'brand-key' ) );
+		$this->assertTrue( Remote_Client::disconnect_brand_site( self::BRAND_SITE ) );
 
 		[ $url, $args ] = $this->sent[0];
 		$this->assertSame( 'https://brand.example.org/wp-json/oneaccess/v1/governing-site', $url );
@@ -191,11 +199,7 @@ final class Remote_ClientTest extends TestCase {
 	public function test_disconnect_brand_site_reports_a_failure( int $code ): void {
 		$this->answer = 0 === $code ? new \WP_Error( 'http_request_failed', 'cURL error 6' ) : self::answer( $code );
 
-		$result = Remote_Client::disconnect_brand_site( 'https://brand.example.org', 'brand-key' );
-
-		$this->assertWPError( $result );
-		$this->assertSame( 'oneaccess_disconnect_failed', $result->get_error_code() );
-		$this->assertSame( 502, $result->get_error_data()['status'] ?? null );
+		$this->assertFalse( Remote_Client::disconnect_brand_site( self::BRAND_SITE ) );
 	}
 
 	/**

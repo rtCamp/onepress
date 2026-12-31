@@ -17,7 +17,6 @@ const SITES = window.OneAccess.availableSites;
 const BRAND_B = {
 	name: 'Brand B',
 	url: 'https://brand-b.test/',
-	api_key: 'brand-b-key',
 };
 const PASSWORD = 'Str0ng!Passw0rd#1';
 

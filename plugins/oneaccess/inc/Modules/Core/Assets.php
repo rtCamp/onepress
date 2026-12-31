@@ -53,6 +53,7 @@ final class Assets implements Registrable {
 				'api_key'       => Settings::get_api_key(),
 				'parentSiteUrl' => Settings::get_parent_site_url() ?? '',
 				'setupUrl'      => esc_url( admin_url( 'admin.php?page=oneaccess-settings' ) ),
+				'sharedSites'   => Settings::get_shared_sites_without_keys(),
 				'siteType'      => Settings::get_site_type(),
 			];
 		}

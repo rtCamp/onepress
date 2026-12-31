@@ -94,11 +94,8 @@ final class Settings implements Registrable {
 				'label'             => __( 'Consumer API Key', 'oneaccess' ),
 				'description'       => __( 'API key used by governing site to authenticate requests from this consumer site.', 'oneaccess' ),
 				'sanitize_callback' => 'sanitize_text_field',
-				'show_in_rest'      => [
-					'schema' => [
-						'type' => 'string',
-					],
-				],
+				// Core would return the encrypted key and save a new one unencrypted, so it's only regenerated through the OneAccess route.
+				'show_in_rest'      => false,
 			],
 			self::OPTION_CONSUMER_PARENT_SITE_URL => [
 				'type'              => 'string',
@@ -122,29 +119,8 @@ final class Settings implements Registrable {
 				'label'             => __( 'Brand Sites', 'oneaccess' ),
 				'description'       => __( 'An array of brand sites connected to this governing site.', 'oneaccess' ),
 				'sanitize_callback' => [ self::class, 'sanitize_shared_sites' ],
-				'show_in_rest'      => [
-					'schema' => [
-						'type'  => 'array',
-						'items' => [
-							'type'       => 'object',
-							'properties' => [
-								'id'      => [
-									'type' => 'string',
-								],
-								'name'    => [
-									'type' => 'string',
-								],
-								'url'     => [
-									'type'   => 'string',
-									'format' => 'uri',
-								],
-								'api_key' => [
-									'type' => 'string',
-								],
-							],
-						],
-					],
-				],
+				// The stored sites hold the brand keys, which never leave the server. They're managed through the OneAccess routes.
+				'show_in_rest'      => false,
 			],
 		];
 
@@ -229,7 +205,7 @@ final class Settings implements Registrable {
 	 */
 
 	/**
-	 * Get brand sites configured for this governing site, keyed by their normalized URL.
+	 * Get brand sites configured for this governing site, keyed by the (trailing-slash) URL.
 	 *
 	 * @return array<string,array{
 	 *  api_key: string,
@@ -247,10 +223,12 @@ final class Settings implements Registrable {
 				continue;
 			}
 
+			$decrypted_api_key = ! empty( $brand['api_key'] ) ? Encryptor::decrypt( $brand['api_key'] ) : '';
+
 			$url = Utils::normalize_url( $brand['url'] );
 
 			$brands_to_return[ $url ] = [
-				'api_key' => $brand['api_key'] ?? '',
+				'api_key' => $decrypted_api_key ?: '',
 				'id'      => $brand['id'] ?? '',
 				'name'    => $brand['name'] ?? '',
 				'url'     => $url,
@@ -258,6 +236,26 @@ final class Settings implements Registrable {
 		}
 
 		return $brands_to_return;
+	}
+
+	/**
+	 * Gets the brand sites for the browser, without their API keys. The keys never leave the server.
+	 *
+	 * @return array{
+	 *  id: string,
+	 *  name: string,
+	 *  url: string,
+	 * }[]
+	 */
+	public static function get_shared_sites_without_keys(): array {
+		return array_map(
+			static fn ( array $site ): array => [
+				'id'   => $site['id'],
+				'name' => $site['name'],
+				'url'  => $site['url'],
+			],
+			array_values( self::get_shared_sites() )
+		);
 	}
 
 	/**
@@ -273,11 +271,7 @@ final class Settings implements Registrable {
 	 * }
 	 */
 	public static function get_shared_site_by_url( string $site_url ): ?array {
-		$brand_sites = self::get_shared_sites();
-
-		$normalized_url = Utils::normalize_url( $site_url );
-
-		return $brand_sites[ $normalized_url ] ?? null;
+		return self::get_shared_sites()[ Utils::normalize_url( $site_url ) ] ?? null;
 	}
 
 	/**
@@ -300,6 +294,36 @@ final class Settings implements Registrable {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Set the shared sites.
+	 *
+	 * @param array<string,array<string,mixed>> $sites The sites to set.
+	 *
+	 * @phpstan-param array<string,array{
+	 *   api_key?: string,
+	 *   id?: string,
+	 *   name?: string,
+	 *   url?: string,
+	 * }> $sites The sites to set.
+	 */
+	public static function set_shared_sites( array $sites ): bool {
+		foreach ( $sites as &$site ) {
+			if ( empty( $site['api_key'] ) || empty( $site['url'] ) ) {
+				continue;
+			}
+
+			$encrypted_key = Encryptor::encrypt( $site['api_key'] );
+
+			if ( false === $encrypted_key ) {
+				return false;
+			}
+
+			$site['api_key'] = $encrypted_key;
+		}
+
+		return update_option( self::OPTION_GOVERNING_SHARED_SITES, array_values( $sites ), false );
 	}
 
 	/**

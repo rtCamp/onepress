@@ -33,10 +33,10 @@ final class Main {
 		Modules\Settings\Settings::class,
 
 		Modules\Rest\Actions_Controller::class,
-		Modules\Rest\Basic_Options_Controller::class,
 		Modules\Rest\Brand_Site_Controller::class,
 		Modules\Rest\Governing_Site_Controller::class,
 		Modules\Rest\Secret_Key_Controller::class,
+		Modules\Rest\Shared_Sites_Controller::class,
 
 		Modules\User\Admin::class,
 		Modules\User\Notice::class,

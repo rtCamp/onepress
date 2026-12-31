@@ -62,11 +62,11 @@ This guide only holds what is specific to OneAccess.
 │   │   ├── Rest/
 │   │   │   ├── Abstract_REST_Controller.php
 │   │   │   ├── Actions_Controller.php
-│   │   │   ├── Basic_Options_Controller.php
 │   │   │   ├── Brand_Site_Controller.php
 │   │   │   ├── Governing_Site_Controller.php
 │   │   │   ├── Remote_Client.php  # Signs the requests between a governing site and its brand sites.
-│   │   │   └── Secret_Key_Controller.php
+│   │   │   ├── Secret_Key_Controller.php
+│   │   │   └── Shared_Sites_Controller.php
 │   │   ├── Settings/ # Shared site settings.
 │   │   │   ├── Admin.php
 │   │   │   └── Settings.php
@@ -76,7 +76,8 @@ This guide only holds what is specific to OneAccess.
 │   │       └── Profile_Request.php
 │   │
 │   ├── Autoloader.php # Loads the Composer autoloaders.
-│   └── Main.php       # The main plugin class.
+│   ├── Main.php       # The main plugin class.
+│   └── Utils.php
 │
 │   # Tests
 ├── tests/
