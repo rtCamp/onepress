@@ -54,7 +54,12 @@ final class UninstallerTest extends TestCase {
 	public function test_uninstall_on_a_governing_site_disconnects_the_brands_and_deletes_every_option(): void {
 		$this->set_up_governing_site( [ self::BRAND ] );
 		$this->create_every_option();
-		$record_id = $this->insert_stream_record( [ 'summary' => 'Kept' ], [ 'post_title' => 'Kept too' ] );
+		$record_id = $this->insert_stream_record(
+			[
+				'summary' => 'Kept',
+				'meta'    => [ 'post_title' => 'Kept too' ],
+			]
+		);
 		update_option( 'wp_stream', [ 'general_records_ttl' => 42 ] );
 
 		$this->record_requests();
@@ -102,7 +107,8 @@ final class UninstallerTest extends TestCase {
 		$this->create_every_option();
 
 		$attempts = 0;
-		$this->mock_remote(
+		add_filter(
+			'pre_http_request',
 			static function () use ( &$attempts ): \WP_Error {
 				++$attempts;
 				return new \WP_Error( 'http_request_failed', 'cURL error 7' );
@@ -208,7 +214,7 @@ final class UninstallerTest extends TestCase {
 		$this->assertSame( [], $this->sent );
 		$this->assertSame( $this->get_option_names(), $this->get_plugin_options() );
 		$this->assertSame( Settings::SITE_TYPE_GOVERNING, Settings::get_site_type() );
-		$this->assertSame( 'brand-key', Settings::get_shared_site_by_url( self::BRAND['url'] )['api_key'] ?? null );
+		$this->assertSame( 'brand-key', Settings::get_shared_site_by_id( self::BRAND['id'] )['api_key'] ?? null );
 	}
 
 	/**
@@ -217,7 +223,12 @@ final class UninstallerTest extends TestCase {
 	public function test_deactivation_deletes_the_data_when_the_site_chose_to(): void {
 		$this->set_up_governing_site( [ self::BRAND ] );
 		$this->create_every_option();
-		$record_id = $this->insert_stream_record( [ 'summary' => 'Kept' ], [ 'post_title' => 'Kept too' ] );
+		$record_id = $this->insert_stream_record(
+			[
+				'summary' => 'Kept',
+				'meta'    => [ 'post_title' => 'Kept too' ],
+			]
+		);
 		update_option( 'wp_stream', [ 'general_records_ttl' => 42 ] );
 
 		$this->record_requests();
@@ -321,8 +332,9 @@ final class UninstallerTest extends TestCase {
 	 * Answers every request with a 200, and records it.
 	 */
 	private function record_requests(): void {
-		$this->mock_remote(
-			function ( string $url, array $args ): array {
+		add_filter(
+			'pre_http_request',
+			function ( $preempt, array $args, string $url ): array { // phpcs:ignore SlevomatCodingStandard.Functions.UnusedParameter.UnusedParameter
 				$this->sent[] = [ $args['method'] ?? 'GET', $url, $args['headers']['X-OneLogs-Token'] ?? null ];
 
 				return [
@@ -334,7 +346,9 @@ final class UninstallerTest extends TestCase {
 					'headers'  => [],
 					'cookies'  => [],
 				];
-			}
+			},
+			10,
+			3
 		);
 	}
 
