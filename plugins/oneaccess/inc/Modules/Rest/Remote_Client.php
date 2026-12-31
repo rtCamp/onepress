@@ -163,10 +163,11 @@ class Remote_Client {
 	 * @param string              $route    The route, relative to the OneAccess namespace, with any query string.
 	 * @param string              $api_key  The API key the other site checks.
 	 * @param array<string,mixed> $args     Extra request arguments, like the method, body and timeout.
+	 * @param bool                $no_cache Whether to ask caches in front of the other site for a fresh response.
 	 *
 	 * @return array<string,mixed>|\WP_Error The response.
 	 */
-	public static function request( string $site_url, string $route, string $api_key, array $args = [] ): array|\WP_Error {
+	public static function request( string $site_url, string $route, string $api_key, array $args = [], bool $no_cache = false ): array|\WP_Error {
 		if ( '' === $site_url || '' === $api_key ) {
 			return new \WP_Error( 'oneaccess_missing_site_data', __( 'The site\'s URL or API key is missing.', 'oneaccess' ) );
 		}
@@ -178,6 +179,10 @@ class Remote_Client {
 				'X-OneAccess-Site-URL' => Framework_Utils::get_current_site_url(),
 			]
 		);
+
+		if ( $no_cache ) {
+			$args['headers']['Cache-Control'] = 'no-cache';
+		}
 
 		return wp_safe_remote_request(
 			sprintf( '%s/wp-json/%s/%s', untrailingslashit( $site_url ), Abstract_REST_Controller::NAMESPACE, ltrim( $route, '/' ) ),

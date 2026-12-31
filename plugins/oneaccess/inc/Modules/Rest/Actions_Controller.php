@@ -417,13 +417,10 @@ class Actions_Controller extends Abstract_REST_Controller {
 		$route                = 'get-brand-site-profile-requests?' . http_build_query( $query_params );
 
 		$args = [
-			'headers' => [
-				'Cache-Control' => 'no-cache',
-			],
 			'timeout' => 30, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- profile requests fetching take time.
 		];
 
-		$response = Remote_Client::request( $site_url, $route, $api_key, $args );
+		$response = Remote_Client::request( $site_url, $route, $api_key, $args, no_cache: true );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
