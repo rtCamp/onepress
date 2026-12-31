@@ -413,8 +413,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 	 */
 	private function make_brand_site_request( string $site_url, string $api_key, array $query_params ) {
 
-		$query_params['time'] = time();
-		$route                = 'get-brand-site-profile-requests?' . http_build_query( $query_params );
+		$route = 'get-brand-site-profile-requests?' . http_build_query( $query_params );
 
 		$args = [
 			'timeout' => 30, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- profile requests fetching take time.
@@ -777,7 +776,9 @@ class Actions_Controller extends Abstract_REST_Controller {
 					'next_cursor'   => $next_cursor,
 				],
 			],
-			200
+			200,
+			// The governing site isn't logged in here, so WordPress doesn't send its own no-cache headers.
+			[ 'Cache-Control' => 'no-store, private' ]
 		);
 	}
 
