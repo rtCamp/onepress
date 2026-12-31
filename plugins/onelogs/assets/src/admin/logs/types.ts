@@ -83,18 +83,4 @@ export type APIResponse = {
 
 export type StringArrayResponse = string[];
 
-export type fetchReturn =
-	APIResponse | StringArrayResponse | string | SharedSite[];
-
-export interface SharedSite {
-	api_key: string;
-	id: string;
-	name: string;
-	url: string;
-}
-
-export interface OneLogsDataType {
-	restUrl: string;
-	nonce: string;
-	apiKey: string;
-}
+export type fetchReturn = APIResponse | StringArrayResponse;

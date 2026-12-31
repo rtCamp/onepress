@@ -1,14 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { __ } from '@wordpress/i18n';
 import { Button, SelectControl, TextControl } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
-import { fetchSiteType } from '../apiService';
-import type {
-	fetchReturn,
-	FilterOptions,
-	SharedSite,
-	UserOption,
-} from '../types';
+import type { FilterOptions, UserOption } from '../types';
+
+const { sharedSites = [], siteType } = window.OneLogsSettings;
 
 interface FiltersPanelProps {
 	localSearch: string;
@@ -22,9 +18,6 @@ interface FiltersPanelProps {
 	contexts: string[];
 	actions: string[];
 	users: UserOption[];
-	sharedSites: SharedSite[];
-	showSharedSitesLogs: boolean;
-	setShowSharedSitesLogs: ( value: boolean ) => void;
 	showAdvancedFilters: boolean;
 	setShowAdvancedFilters: ( value: boolean ) => void;
 	fetchLogsData: () => void;
@@ -41,7 +34,6 @@ export const FiltersPanel: React.FC< FiltersPanelProps > = ( {
 	contexts,
 	actions,
 	users,
-	sharedSites,
 	fetchLogsData,
 	resetFilters,
 	exportData,
@@ -51,21 +43,9 @@ export const FiltersPanel: React.FC< FiltersPanelProps > = ( {
 		( ( searchValue: string | undefined ) => void ) | null
 	>( null );
 
-	const [ siteType, setSiteType ] = useState< string | fetchReturn >( '' );
 	const today = new Date().toISOString().split( 'T' )[ 0 ];
 
-	const loadSiteType = async () => {
-		try {
-			const data = await fetchSiteType();
-			setSiteType( data );
-		} catch ( err ) {
-			// eslint-disable-next-line no-console
-			console.log( err );
-		}
-	};
-
 	useEffect( () => {
-		loadSiteType();
 		const debouncedFn = debounce( ( searchValue: unknown ) => {
 			handleFilterChange( 'search', searchValue as string );
 		}, 500 );
@@ -76,7 +56,7 @@ export const FiltersPanel: React.FC< FiltersPanelProps > = ( {
 	return (
 		<div>
 			<div className="onelogs-advanced-filters-grid">
-				{ siteType && siteType === 'governing-site' && (
+				{ siteType === 'governing-site' && (
 					<SelectControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
@@ -90,12 +70,10 @@ export const FiltersPanel: React.FC< FiltersPanelProps > = ( {
 								label: __( 'Governing Site', 'onelogs' ),
 								value: 'governing-site',
 							},
-							...sharedSites.map(
-								( site: { name: string; url: string } ) => ( {
-									label: site.name || site.url,
-									value: site.url,
-								} )
-							),
+							...sharedSites.map( ( site ) => ( {
+								label: site.name || site.url,
+								value: site.url,
+							} ) ),
 						] }
 					/>
 				) }

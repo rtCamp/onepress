@@ -14,7 +14,7 @@ declare( strict_types = 1 );
 
 namespace OneLogs\Modules\Rest;
 
-use OneLogs\Utils;
+use OneLogs\Modules\Settings\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -62,7 +62,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_logs' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'can_read_logs' ],
 					'args'                => $this->get_logs_args_schema(),
 				],
 			]
@@ -75,7 +75,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_log' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'can_read_logs' ],
 					'args'                => [
 						'id' => [
 							'type'     => 'integer',
@@ -95,7 +95,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_contexts' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'can_read_logs' ],
 				],
 			]
 		);
@@ -108,7 +108,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_connectors' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'can_read_logs' ],
 				],
 			]
 		);
@@ -121,7 +121,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_users' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'can_read_logs' ],
 					'args'                => [
 						'search' => [
 							'type'              => 'string',
@@ -141,10 +141,19 @@ final class Logs_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_actions' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'can_read_logs' ],
 				],
 			]
 		);
+	}
+
+	/**
+	 * Whether the request may read this site's logs: it's from an admin of this site, or from the governing site this brand site is connected to.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function can_read_logs( $request ): bool {
+		return current_user_can( 'manage_options' ) || $this->is_governing_request( $request );
 	}
 
 	/**
@@ -834,7 +843,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 			$response                               = $this->onelogs_remote_request( $brand_site, 'onelogs/v1/logs', $request_params );
 
 			foreach ( $response['data'] as &$log ) {
-				$site_info        = Utils::get_shared_site_data_by_url( $brand_site );
+				$site_info        = Settings::get_shared_site_by_url( $brand_site );
 				$log['site_name'] = $site_info['name'] ?? $brand_site;
 				$log['site_url']  = $site_info['name'] ?? $brand_site;
 				$log['is_remote'] = true;
@@ -1254,7 +1263,7 @@ final class Logs_Controller extends Abstract_REST_Controller {
 	 * @return array<string, mixed> Response data.
 	 */
 	private function onelogs_remote_request( string $site_url, string $path, array $args = [], string $method = 'GET' ): array {
-		$api_key  = Utils::get_shared_site_api_key_by_url( $site_url );
+		$api_key  = Settings::get_shared_site_by_url( $site_url )['api_key'] ?? '';
 		$endpoint = trailingslashit( $site_url ) . 'wp-json/' . ltrim( $path, '/' );
 
 		$request_args = [

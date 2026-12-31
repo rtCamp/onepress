@@ -1,17 +1,5 @@
-import type {
-	APIResponse,
-	fetchReturn,
-	FilterOptions,
-	OneLogsDataType,
-} from './types';
+import type { APIResponse, fetchReturn, FilterOptions } from './types';
 import apiFetch from '@wordpress/api-fetch';
-import { NONCE, API_KEY } from '../../js/constants';
-
-declare global {
-	interface Window {
-		OneLogsData?: OneLogsDataType;
-	}
-}
 
 type FetchOptions = {
 	filters?: {
@@ -19,7 +7,6 @@ type FetchOptions = {
 	};
 	queryParams?: URLSearchParams;
 	returnKey?: string;
-	headers?: Record< string, string >;
 };
 
 export const fetchLogs = async ( filters: FilterOptions ) => {
@@ -104,12 +91,6 @@ export const fetchUsers = async (
 	filters: FilterOptions
 ): Promise< APIResponse > => oneLogsFetch( 'logs/users', { filters } );
 
-export const fetchSharedSites = async () =>
-	oneLogsFetch( 'shared-sites', { returnKey: 'shared_sites' } );
-
-export const fetchSiteType = async () =>
-	oneLogsFetch( 'site-type', { returnKey: 'site_type' } );
-
 const oneLogsFetch = async < T extends fetchReturn >(
 	endpoint: string,
 	options: FetchOptions = {}
@@ -123,16 +104,6 @@ const oneLogsFetch = async < T extends fetchReturn >(
 	} else if ( filters?.site_url && filters.site_url !== 'governing-site' ) {
 		query = `?site_url=${ filters.site_url }`;
 	}
-
-	apiFetch.use( apiFetch.createNonceMiddleware( NONCE ) );
-
-	apiFetch.use( ( fetchOptions, next ) => {
-		fetchOptions.headers = {
-			...( fetchOptions.headers || {} ),
-			'X-OneLogs-Token': API_KEY,
-		};
-		return next( fetchOptions );
-	} );
 
 	const apiResponse = await apiFetch( {
 		path: `/onelogs/v1/${ endpoint }${ query }`,

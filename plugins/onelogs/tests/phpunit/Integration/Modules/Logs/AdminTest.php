@@ -12,7 +12,6 @@ namespace OneLogs\Tests\Integration\Modules\Logs;
 use OneLogs\Modules\Core\Assets;
 use OneLogs\Modules\Logs\Admin;
 use OneLogs\Modules\Settings\Admin as Settings_Admin;
-use OneLogs\Modules\Settings\Settings;
 use OneLogs\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -45,10 +44,10 @@ final class AdminTest extends TestCase {
 	}
 
 	/**
-	 * The logs page loads the dashboard with OneLogs' data, and nothing else does.
+	 * The logs page loads the dashboard with OneLogs' settings, and nothing else does.
 	 */
 	public function test_scripts_load_on_the_logs_page_only(): void {
-		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
+		$this->set_up_brand_site( 'https://governing.example.com' );
 
 		foreach ( [ 'index.php', 'plugins.php', Settings_Admin::MENU_SLUG . '_page_' . Settings_Admin::SCREEN_ID ] as $hook ) {
 			$this->enqueue( $hook );
@@ -61,14 +60,14 @@ final class AdminTest extends TestCase {
 
 		$this->assertTrue( wp_script_is( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE ) );
 		$this->assertTrue( wp_style_is( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE ) );
-		$this->assertStringContainsString( 'var OneLogsData = {', $this->get_page_data() );
+		$this->assertStringContainsString( 'var OneLogsSettings = {', $this->get_page_data() );
 	}
 
 	/**
 	 * Screens outside of OneLogs get none of its scripts and styles on a site that is set up.
 	 */
 	public function test_other_screens_load_no_assets(): void {
-		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_CONSUMER );
+		$this->set_up_brand_site( 'https://governing.example.com' );
 
 		( new Assets() )->register_hooks();
 		( new Admin() )->register_hooks();
@@ -88,7 +87,7 @@ final class AdminTest extends TestCase {
 		( new Admin() )->screen_callback();
 		$output = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'id="onelogs-logs-dashboard"', $output );
+		$this->assertStringContainsString( '<div id="onelogs-logs-dashboard" class="onepress-admin onelogs-logs-dashboard"></div>', $output );
 		$this->assertStringContainsString( 'wrap', $output );
 	}
 

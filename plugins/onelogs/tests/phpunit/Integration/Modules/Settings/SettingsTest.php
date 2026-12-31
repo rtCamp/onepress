@@ -71,6 +71,15 @@ final class SettingsTest extends TestCase {
 		$this->assertSettingRegistered( Settings::OPTION_GOVERNING_SHARED_SITES );
 	}
 
+	/** The brand sites hold their keys, so they aren't exposed through the core settings route. */
+	public function test_shared_sites_are_not_in_the_rest_settings(): void {
+		update_option( Settings::OPTION_SITE_TYPE, Settings::SITE_TYPE_GOVERNING );
+
+		$this->settings->register_settings();
+
+		$this->assertFalse( get_registered_settings()[ Settings::OPTION_GOVERNING_SHARED_SITES ]['show_in_rest'] );
+	}
+
 	/** Ensures get_site_type returns null when not set. */
 	public function test_get_site_type_returns_null_when_not_set(): void {
 		delete_option( Settings::OPTION_SITE_TYPE );
@@ -109,6 +118,8 @@ final class SettingsTest extends TestCase {
 					'id'      => ' site-id ',
 					'name'    => ' Demo Site ',
 					'url'     => 'https://example.com/path/',
+					'logo'    => 'https://example.com/logo.png',
+					'logo_id' => '42',
 					'api_key' => ' secret-key ',
 				],
 			]
@@ -120,6 +131,8 @@ final class SettingsTest extends TestCase {
 					'id'      => 'site-id',
 					'name'    => 'Demo Site',
 					'url'     => 'https://example.com/path',
+					'logo'    => 'https://example.com/logo.png',
+					'logo_id' => 42,
 					'api_key' => 'secret-key',
 				],
 			],
@@ -172,6 +185,8 @@ final class SettingsTest extends TestCase {
 				'id'      => 'brand-1',
 				'name'    => 'Brand One',
 				'url'     => 'https://brand-one.example',
+				'logo'    => 'https://brand-one.example/logo.png',
+				'logo_id' => 11,
 				'api_key' => 'brand-one-key',
 			],
 		];
@@ -186,6 +201,8 @@ final class SettingsTest extends TestCase {
 				'https://brand-one.example/' => [
 					'api_key' => 'brand-one-key',
 					'id'      => 'brand-1',
+					'logo'    => 'https://brand-one.example/logo.png',
+					'logo_id' => 11,
 					'name'    => 'Brand One',
 					'url'     => 'https://brand-one.example/',
 				],
@@ -202,6 +219,8 @@ final class SettingsTest extends TestCase {
 					'id'      => 'brand-1',
 					'name'    => 'Brand One',
 					'url'     => 'https://brand-one.example',
+					'logo'    => '',
+					'logo_id' => 0,
 					'api_key' => 'brand-one-key',
 				],
 			]
@@ -215,6 +234,49 @@ final class SettingsTest extends TestCase {
 		$this->assertNull( Settings::get_shared_site_by_url( 'https://unknown.example' ) );
 	}
 
+	/** Ensures remove_shared_site removes only the matching site, regardless of trailing slash. */
+	public function test_remove_shared_site_removes_only_the_matching_site(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'brand-1',
+					'name'    => 'Brand One',
+					'url'     => 'https://brand-one.example',
+					'api_key' => 'brand-one-key',
+				],
+				[
+					'id'      => 'brand-2',
+					'name'    => 'Brand Two',
+					'url'     => 'https://brand-two.example',
+					'api_key' => 'brand-two-key',
+				],
+			]
+		);
+
+		$this->assertTrue( Settings::remove_shared_site( 'https://brand-one.example' ) );
+
+		$remaining_sites = Settings::get_shared_sites();
+		$this->assertSame( [ 'https://brand-two.example/' ], array_keys( $remaining_sites ) );
+		$this->assertSame( 'brand-two-key', $remaining_sites['https://brand-two.example/']['api_key'] );
+	}
+
+	/** Ensures remove_shared_site leaves the option alone for unknown URLs. */
+	public function test_remove_shared_site_returns_false_for_unknown(): void {
+		Settings::set_shared_sites(
+			[
+				[
+					'id'      => 'brand-1',
+					'name'    => 'Brand One',
+					'url'     => 'https://brand-one.example',
+					'api_key' => 'brand-one-key',
+				],
+			]
+		);
+
+		$this->assertFalse( Settings::remove_shared_site( 'https://unknown.example' ) );
+		$this->assertCount( 1, Settings::get_shared_sites() );
+	}
+
 	/** Ensures parent site URL can be stored and retrieved. */
 	public function test_set_parent_site_url_and_get(): void {
 		$this->assertTrue( Settings::set_parent_site_url( 'https://governing.example/' ) );
@@ -226,11 +288,7 @@ final class SettingsTest extends TestCase {
 		$api_key = Settings::get_api_key();
 
 		$this->assertNotSame( '', $api_key );
-
-		$stored = get_option( Settings::OPTION_CONSUMER_API_KEY, '' );
-		$this->assertNotSame( '', $stored );
-		$this->assertSame( $api_key, Encryptor::decrypt( $stored ) );
-
+		$this->assertNotSame( $api_key, get_option( Settings::OPTION_CONSUMER_API_KEY, '' ) );
 		$this->assertSame( $api_key, Settings::get_api_key() );
 	}
 

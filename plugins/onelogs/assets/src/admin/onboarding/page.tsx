@@ -20,12 +20,7 @@ interface NoticeState {
 	message: string;
 }
 
-const { nonce, setupUrl, siteType: initialSiteType } = window.OneLogsSettings;
-
-/**
- * Create NONCE middleware for apiFetch
- */
-apiFetch.use( apiFetch.createNonceMiddleware( nonce ) );
+const { setupUrl, siteType: initialSiteType } = window.OneLogsSettings;
 
 const SiteTypeSelector = ( {
 	value,
