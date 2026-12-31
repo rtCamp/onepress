@@ -58,14 +58,15 @@ This guide only holds what is specific to OneAccess.
 │   │   │   ├── Assets.php  # JS/CSS asset loader.
 │   │   │   ├── DB.php
 │   │   │   ├── Hooks.php
-│   │   │   ├── Rest.php
 │   │   │   └── User_Roles.php  # Also gives the admin who sets the site up its OneAccess role.
 │   │   ├── Rest/
 │   │   │   ├── Abstract_REST_Controller.php
 │   │   │   ├── Actions_Controller.php
 │   │   │   ├── Basic_Options_Controller.php
 │   │   │   ├── Brand_Site_Controller.php
-│   │   │   └── Governing_Site_Controller.php
+│   │   │   ├── Governing_Site_Controller.php
+│   │   │   ├── Remote_Client.php  # Signs the requests between a governing site and its brand sites.
+│   │   │   └── Secret_Key_Controller.php
 │   │   ├── Settings/ # Shared site settings.
 │   │   │   ├── Admin.php
 │   │   │   └── Settings.php

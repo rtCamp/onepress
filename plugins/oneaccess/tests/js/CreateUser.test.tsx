@@ -70,7 +70,6 @@ describe( 'CreateUser', () => {
 		expect( screen.getByLabelText( 'Password*' ) ).toHaveValue( PASSWORD );
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
 			path: '/oneaccess/v1/generate-strong-password',
-			headers: { 'X-OneAccess-Token': 'api-key' },
 		} );
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -118,7 +117,6 @@ describe( 'CreateUser', () => {
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
 			path: '/oneaccess/v1/create-user-for-sites',
 			method: 'POST',
-			headers: { 'X-OneAccess-Token': 'api-key' },
 			data: {
 				userdata: {
 					username: 'jdoe',

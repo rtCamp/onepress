@@ -93,7 +93,14 @@ const SiteSettings = () => {
 
 	const deleteGoverningSiteConnection = async () => {
 		try {
-			await disconnect();
+			const data = await disconnect();
+
+			// Disconnected locally, but the governing site may still list this site.
+			if ( data?.governing_site_notified === false ) {
+				setNotice( { type: 'warning', message: data.message } );
+				return;
+			}
+
 			setNotice( {
 				type: 'success',
 				message: __(

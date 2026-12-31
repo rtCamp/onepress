@@ -11,7 +11,9 @@ namespace OneAccess\Modules\Rest;
 
 use OneAccess\Modules\Core\DB;
 use OneAccess\Modules\Settings\Settings;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Request;
+use WP_REST_Response;
 use WP_REST_Server;
 
 /**
@@ -22,6 +24,26 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 	 * {@inheritDoc}
 	 */
 	public function register_routes(): void {
+		// Only on consumer sites.
+		if ( Settings::is_consumer_site() ) {
+			register_rest_route(
+				self::NAMESPACE,
+				'/governing-site',
+				[
+					[
+						'methods'             => WP_REST_Server::CREATABLE,
+						'callback'            => [ $this, 'connect_governing_site' ],
+						'permission_callback' => [ $this, 'can_connect_governing_site' ],
+					],
+					[
+						'methods'             => WP_REST_Server::DELETABLE,
+						'callback'            => [ $this, 'remove_governing_site' ],
+						'permission_callback' => [ $this, 'can_remove_governing_site' ],
+					],
+				],
+			);
+		}
+
 		/**
 		 * Register a route to create user.
 		 */
@@ -32,7 +54,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => [ $this, 'create_user' ],
-					'permission_callback' => [ $this, 'check_api_permissions' ],
+					'permission_callback' => [ $this, 'is_governing_request' ],
 					'args'                => [
 						'username'  => [
 							'required'    => true,
@@ -65,7 +87,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_users' ],
-					'permission_callback' => [ self::class, 'permission_callback' ],
+					'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 					'args'                => [
 						'paged'        => [
 							'required'          => false,
@@ -111,7 +133,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'generate_strong_password' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 			]
 		);
 
@@ -124,7 +146,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'create_users_for_sites' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 				'args'                => [
 					'userdata' => [
 						'required' => true,
@@ -147,7 +169,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'update_user_roles_for_sites' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 				'args'                => [
 					'email'    => [
 						'required'          => true,
@@ -176,7 +198,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'update_user' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 				'args'                => [
 					'email'    => [
 						'required'          => true,
@@ -206,7 +228,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'add_user_to_sites' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 				'args'                => [
 					'email'    => [
 						'required'          => true,
@@ -245,7 +267,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::EDITABLE,
 				'callback'            => [ $this, 'approve_profile' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 				'args'                => [
 					'user_id' => [
 						'required'    => true,
@@ -265,7 +287,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::EDITABLE,
 				'callback'            => [ $this, 'reject_profile' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 				'args'                => [
 					'user_email'        => [
 						'required'    => true,
@@ -290,7 +312,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'delete_user_from_sites' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 				'args'                => [
 					'email'    => [
 						'required'          => true,
@@ -319,7 +341,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'delete_user' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 				'args'                => [
 					'email'    => [
 						'required'          => true,
@@ -332,6 +354,119 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 						'sanitize_callback' => 'sanitize_text_field',
 					],
 				],
+			]
+		);
+	}
+
+	/**
+	 * Allows a governing site holding this brand site's API key to connect it.
+	 *
+	 * Fails if the site is already connected to a different governing site.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function can_connect_governing_site( $request ): bool|\WP_Error {
+		$site_url = $this->get_requesting_site_url( $request );
+
+		// Bail if the site URL is empty or the API key doesn't match.
+		if ( empty( $site_url ) || ! $this->has_api_key( $request, Settings::get_api_key() ) ) {
+			return false;
+		}
+
+		// Never repoint a connected brand.
+		$governing_site_url = Settings::get_parent_site_url();
+		if ( ! empty( $governing_site_url ) && Utils::normalize_url( $governing_site_url ) !== $site_url ) {
+			return new \WP_Error(
+				'oneaccess_already_connected',
+				__( 'This site is already connected to a different governing site. Disconnect it there first.', 'oneaccess' ),
+				[ 'status' => 409 ]
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Allows the brand site's admins or its authenticated governing site to disconnect it.
+	 *
+	 * The governing site may repeat a disconnect after the brand has already been disconnected.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 */
+	public function can_remove_governing_site( $request ): bool {
+		if ( current_user_can( 'oneaccess_manage_settings' ) ) {
+			return true;
+		}
+
+		$site_url = $this->get_requesting_site_url( $request );
+		if ( '' === $site_url || ! $this->has_api_key( $request, Settings::get_api_key() ) ) {
+			return false;
+		}
+
+		$parent_site_url = Settings::get_parent_site_url();
+
+		return empty( $parent_site_url ) || Utils::normalize_url( $parent_site_url ) === $site_url;
+	}
+
+	/**
+	 * Connects this brand site to the governing site that sent the request, or confirms it's already connected to it.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 *
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function connect_governing_site( $request ): WP_REST_Response|\WP_Error {
+		// Connect if not already connected.
+		if ( empty( Settings::get_parent_site_url() ) ) {
+			Settings::set_parent_site_url( $this->get_requesting_site_url( $request ) );
+		}
+
+		return rest_ensure_response(
+			[
+				'message' => __( 'Connected to the governing site.', 'oneaccess' ),
+			]
+		);
+	}
+
+	/**
+	 * Remove governing site url.
+	 *
+	 * @param \WP_REST_Request<array<string,mixed>> $request Request.
+	 *
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function remove_governing_site( $request ): WP_REST_Response|\WP_Error {
+		$governing_site_url = Settings::get_parent_site_url();
+
+		// Tell the governing site first, since this needs the stored governing site URL. It already knows when it sent the request.
+		$deregistered = ! empty( $governing_site_url ) && ! $this->is_governing_request( $request ) ? Remote_Client::deregister_from_governing_site() : true;
+
+		delete_option( Settings::OPTION_CONSUMER_PARENT_SITE_URL );
+
+		// If the governing site couldn't be notified, inform the admin through the response message.
+		if ( is_wp_error( $deregistered ) ) {
+			$message = 'oneaccess_unrecognized_site' === $deregistered->get_error_code() ? sprintf(
+				/* translators: %s: governing site URL. */
+				__( 'This site was disconnected, but the governing site (%s) did not recognize it, so it may already have been removed there. If this site is still listed on the governing site, remove it there.', 'oneaccess' ),
+				$governing_site_url
+			) : sprintf(
+				/* translators: %s: governing site URL. */
+				__( 'This site was disconnected, but the governing site (%s) could not be notified. To finish disconnecting, remove this site from the governing site.', 'oneaccess' ),
+				$governing_site_url
+			);
+
+			return rest_ensure_response(
+				[
+					'governing_site_notified' => false,
+					'message'                 => $message,
+				]
+			);
+		}
+
+		return rest_ensure_response(
+			[
+				'governing_site_notified' => true,
+				'message'                 => __( 'Governing site removed successfully.', 'oneaccess' ),
 			]
 		);
 	}
@@ -414,11 +549,10 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$response_data        = [];
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$error_log            = [];
-		$user_delete_results  = [];
+		$response_data       = [];
+		$processed_sites     = [];
+		$error_log           = [];
+		$user_delete_results = [];
 
 		foreach ( $sites as $site ) {
 
@@ -430,18 +564,16 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				continue;
 			}
 
-			$request_url = $site['site_url'] . '/wp-json/' . self::NAMESPACE . '/delete-user';
-			$api_key     = $oneaccess_sites_info[ $site['site_url'] ]['api_key'] ?? '';
-			$response    = wp_safe_remote_request(
-				$request_url,
+			$api_key  = Settings::get_shared_site_by_url( $site['site_url'] )['api_key'] ?? '';
+			$response = Remote_Client::request(
+				$site['site_url'],
+				'delete-user',
+				$api_key,
 				[
-					'method'  => 'DELETE',
-					'body'    => [
+					'method' => 'DELETE',
+					'body'   => [
 						'username' => $username,
 						'email'    => $email,
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);
@@ -713,14 +845,14 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$response_data        = [];
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$error_log            = [];
+		$response_data   = [];
+		$processed_sites = [];
+		$error_log       = [];
 
 		foreach ( $sites as $site_url ) {
-			$url = ! empty( $site_url['url'] ) ? untrailingslashit( $site_url['url'] ) : '';
-			if ( ! isset( $oneaccess_sites_info[ $url ] ) ) {
+			$url   = ! empty( $site_url['url'] ) ? untrailingslashit( $site_url['url'] ) : '';
+			$brand = Settings::get_shared_site_by_url( $url );
+			if ( null === $brand ) {
 				$error_log[] = [
 					'site_name' => $url ?? '',
 					'message'   => sprintf(
@@ -740,23 +872,20 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				continue;
 			}
 
-			$api_key     = $oneaccess_sites_info[ $url ]['api_key'] ?? '';
-			$user_role   = $site_url['role'] ?? 'subscriber';
-			$request_url = $site_url['url'] . '/wp-json/' . self::NAMESPACE . '/new-users';
+			$user_role = $site_url['role'] ?? 'subscriber';
 
-			$response = wp_safe_remote_post(
-				$request_url,
+			$response = Remote_Client::request(
+				$site_url['url'],
+				'new-users',
+				$brand['api_key'],
 				[
-					'method'  => 'POST',
-					'body'    => [
+					'method' => 'POST',
+					'body'   => [
 						'username'  => $username,
 						'email'     => $email,
 						'password'  => $password,
 						'full_name' => $full_name,
 						'role'      => $user_role,
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);
@@ -798,7 +927,7 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			}
 
 			$response_data[] = [
-				'site'    => $oneaccess_sites_info[ $site_url['url'] ]['name'] ?? $site_url['url'],
+				'site'    => $brand['name'],
 				'status'  => 'success',
 				'message' => __( 'User added successfully.', 'oneaccess' ),
 			];
@@ -919,15 +1048,13 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$response_data        = [];
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$error_log            = [];
-		$db_results           = [];
+		$response_data   = [];
+		$processed_sites = [];
+		$error_log       = [];
+		$db_results      = [];
 
 		foreach ( $roles as $key => $value ) {
-			$site_key = untrailingslashit( $key );
-			$site     = (array) ( $oneaccess_sites_info[ $site_key ] ?? [] );
+			$site     = Settings::get_shared_site_by_url( (string) $key ) ?? [];
 			$site_url = ! empty( $site['url'] ) ? trailingslashit( $site['url'] ) : '';
 			$api_key  = $site['api_key'] ?? '';
 			$new_role = $value;
@@ -938,19 +1065,16 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			}
 			$processed_sites[] = $site_url;
 
-			$request_url = $site_url . '/wp-json/' . self::NAMESPACE . '/update-user';
-
-			$response = wp_safe_remote_post(
-				$request_url,
+			$response = Remote_Client::request(
+				$site_url,
+				'update-user',
+				$api_key,
 				[
-					'method'  => 'POST',
-					'body'    => [
+					'method' => 'POST',
+					'body'   => [
 						'username' => $username,
 						'email'    => $email,
 						'role'     => $new_role,
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);
@@ -1371,10 +1495,9 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		$oneaccess_sites_info = Settings::get_shared_sites();
-		$processed_sites      = [];
-		$response_data        = [];
-		$error_log            = [];
+		$processed_sites = [];
+		$response_data   = [];
+		$error_log       = [];
 
 		foreach ( $sites as $site ) {
 			$site_url = ! empty( $site['url'] ) ? untrailingslashit( $site['url'] ) : '';
@@ -1385,8 +1508,9 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 			}
 			$processed_sites[] = $site_url;
 
-			$api_key   = $oneaccess_sites_info[ $site_url ]['api_key'] ?? '';
-			$site_name = $oneaccess_sites_info[ $site_url ]['name'] ?? '';
+			$brand     = Settings::get_shared_site_by_url( $site_url );
+			$api_key   = $brand['api_key'] ?? '';
+			$site_name = $brand['name'] ?? '';
 			if ( empty( $api_key ) ) {
 				$error_log[] = [
 					'site_name' => $site_name,
@@ -1399,21 +1523,18 @@ class Governing_Site_Controller extends Abstract_REST_Controller {
 				continue;
 			}
 
-			$request_url = $oneaccess_sites_info[ $site_url ]['url'] . '/wp-json/' . self::NAMESPACE . '/new-users';
-
-			$response = wp_safe_remote_post(
-				$request_url,
+			$response = Remote_Client::request(
+				$site_url,
+				'new-users',
+				$api_key,
 				[
-					'method'  => 'POST',
-					'body'    => [
+					'method' => 'POST',
+					'body'   => [
 						'username'  => $userdata['username'],
 						'email'     => $userdata['email'],
 						'password'  => $userdata['password'],
 						'full_name' => $userdata['fullName'],
 						'role'      => $userdata['role'] ?? 'subscriber',
-					],
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
 					],
 				]
 			);

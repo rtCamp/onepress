@@ -11,7 +11,7 @@ namespace OneAccess\Modules\Rest;
 
 use OneAccess\Modules\Core\DB;
 use OneAccess\Modules\Settings\Settings;
-use OneAccess\Vendor\rtCamp\OnePress\Framework\Encryptor;
+use OneAccess\Vendor\rtCamp\OnePress\Framework\Utils;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -46,7 +46,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'add_deduplicated_users' ],
-				'permission_callback' => [ self::class, 'brand_site_to_governing_site_permission_check' ],
+				'permission_callback' => [ $this, 'is_brand_request' ],
 				'args'                => [
 					'users' => [
 						'required'          => true,
@@ -67,7 +67,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'send_users_for_deduplication' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 			]
 		);
 
@@ -110,7 +110,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_profile_requests' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 				'args'                => $profile_request_args,
 			]
 		);
@@ -124,7 +124,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_brand_site_profile_requests' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 				'args'                => $profile_request_args,
 			]
 		);
@@ -138,7 +138,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'cleanup_deduplicated_users' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 			],
 		);
 
@@ -151,7 +151,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rebuild_deduplicated_users_index' ],
-				'permission_callback' => [ self::class, 'permission_callback' ],
+				'permission_callback' => static fn () => current_user_can( 'oneaccess_manage_settings' ),
 			],
 		);
 
@@ -164,50 +164,9 @@ class Actions_Controller extends Abstract_REST_Controller {
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rebuild_brand_sites_index' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
+				'permission_callback' => [ $this, 'is_governing_request' ],
 			],
 		);
-	}
-
-	/**
-	 * Permission callback to verify request from brand site to governing site.
-	 *
-	 * @param \WP_REST_Request $request Request object.
-	 */
-	public static function brand_site_to_governing_site_permission_check( WP_REST_Request $request ): bool {
-		// check X-oneaccess-Token header.
-
-		$token = $request->get_header( 'X_ONEACCESS_TOKEN' );
-		$token = ! empty( $token ) ? sanitize_text_field( wp_unslash( $token ) ) : '';
-
-		if ( empty( $token ) ) {
-			return false;
-		}
-
-		// check if governing site is set and matches with request origin.
-		$request_origin = $request->get_header( 'origin' );
-		$request_origin = ! empty( $request_origin ) ? esc_url_raw( wp_unslash( $request_origin ) ) : '';
-		$user_agent     = $request->get_header( 'user-agent' );
-		$user_agent     = ! empty( $user_agent ) ? sanitize_text_field( wp_unslash( $user_agent ) ) : '';
-
-		// get connected sites.
-		$connected_sites = Settings::get_shared_sites();
-
-		foreach ( $connected_sites as $site ) {
-			$site_url = isset( $site['url'] ) ? untrailingslashit( esc_url_raw( $site['url'] ) ) : '';
-
-			if ( ! self::is_same_domain( $site_url, $request_origin ) && false === strpos( $user_agent, $site_url ) ) {
-				continue;
-			}
-
-			$api_key = isset( $site['api_key'] ) ? sanitize_text_field( $site['api_key'] ) : '';
-
-			if ( hash_equals( $token, $api_key ) ) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	/**
@@ -349,13 +308,15 @@ class Actions_Controller extends Abstract_REST_Controller {
 			);
 		}
 
-		return wp_safe_remote_post(
-			trailingslashit( esc_url_raw( $governing_site_url ) ) . 'wp-json/' . self::NAMESPACE . '/add-deduplicated-users',
+		return Remote_Client::request(
+			$governing_site_url,
+			'add-deduplicated-users',
+			Settings::get_api_key(),
 			[
+				'method'  => 'POST',
 				'body'    => $body,
 				'headers' => [
-					'Content-Type'      => 'application/json',
-					'X-OneAccess-Token' => Encryptor::decrypt( get_option( Settings::OPTION_CONSUMER_API_KEY, '' ) ),
+					'Content-Type' => 'application/json',
 				],
 				'timeout' => 30, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- user creation on multiple sites take time.
 			]
@@ -372,7 +333,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 		$paged       = 1;
 		$users_batch = [];
 		$site_name   = get_option( 'blogname' );
-		$site_url    = get_site_url();
+		$site_url    = Utils::get_current_site_url();
 
 		$governing_site_url = Settings::get_parent_site_url();
 
@@ -452,17 +413,17 @@ class Actions_Controller extends Abstract_REST_Controller {
 	 */
 	private function make_brand_site_request( string $site_url, string $api_key, array $query_params ) {
 
-		$request_url = trailingslashit( $site_url ) . 'wp-json/' . self::NAMESPACE . '/get-brand-site-profile-requests?' . http_build_query( $query_params ) . '?time=' . time();
+		$query_params['time'] = time();
+		$route                = 'get-brand-site-profile-requests?' . http_build_query( $query_params );
 
 		$args = [
 			'headers' => [
-				'X-OneAccess-Token' => $api_key,
-				'Cache-Control'     => 'no-cache',
+				'Cache-Control' => 'no-cache',
 			],
 			'timeout' => 30, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- profile requests fetching take time.
 		];
 
-		$response = wp_safe_remote_get( $request_url, $args );
+		$response = Remote_Client::request( $site_url, $route, $api_key, $args );
 
 		if ( is_wp_error( $response ) ) {
 			return $response;
@@ -837,7 +798,7 @@ class Actions_Controller extends Abstract_REST_Controller {
 		}
 
 		$site_name = get_option( 'blogname' );
-		$site_url  = get_site_url();
+		$site_url  = Utils::get_current_site_url();
 		$user_data = $this->prepare_user_data( $user, $site_name, $site_url );
 
 		$governing_site_url = Settings::get_parent_site_url();
@@ -996,12 +957,12 @@ class Actions_Controller extends Abstract_REST_Controller {
 			$processed_sites[] = $site_url;
 
 			// Make remote request to rebuild index.
-			$response = wp_safe_remote_post(
-				trailingslashit( esc_url_raw( $site_url ) ) . 'wp-json/' . self::NAMESPACE . '/rebuild-brand-sites-index',
+			$response = Remote_Client::request(
+				$site_url,
+				'rebuild-brand-sites-index',
+				$api_key,
 				[
-					'headers' => [
-						'X-OneAccess-Token' => $api_key,
-					],
+					'method'  => 'POST',
 					'timeout' => 30, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- rebuilding index take time.
 				]
 			);

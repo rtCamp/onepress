@@ -36,7 +36,6 @@ import {
 } from '@/js/utils';
 
 const API_NAMESPACE = '/oneaccess/v1';
-const API_KEY = window.OneAccess.api_key;
 const AVAILABLE_ROLES = window.OneAccess.availableRoles || {};
 
 interface UserFormData {
@@ -93,9 +92,6 @@ const CreateUser = ( {
 		try {
 			const data = await apiFetch< { password?: string } >( {
 				path: `${ API_NAMESPACE }/generate-strong-password`,
-				headers: {
-					'X-OneAccess-Token': API_KEY,
-				},
 			} );
 			if ( ! data.password ) {
 				setNotice( {
@@ -158,9 +154,6 @@ const CreateUser = ( {
 			} >( {
 				path: `${ API_NAMESPACE }/create-user-for-sites`,
 				method: 'POST',
-				headers: {
-					'X-OneAccess-Token': API_KEY,
-				},
 				data: {
 					userdata: userFormData,
 					sites: selectedSites,

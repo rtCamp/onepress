@@ -22,132 +22,94 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 	 */
 	public function register_routes(): void {
 		/**
-		 * Register a route for health-check.
+		 * Register a route to connect a brand site to this governing site.
 		 */
 		register_rest_route(
 			self::NAMESPACE,
-			'/health-check',
+			'/connect-brand-site',
 			[
-				'methods'             => WP_REST_Server::READABLE,
-				'callback'            => [ $this, 'health_check' ],
-				'permission_callback' => [ $this, 'check_api_permissions' ],
-			]
-		);
-
-		/**
-		 * Register a route to get api key option.
-		 */
-		register_rest_route(
-			self::NAMESPACE,
-			'/secret-key',
-			[
-				[
-					'methods'             => WP_REST_Server::READABLE,
-					'callback'            => [ $this, 'get_secret_key' ],
-					'permission_callback' => [ self::class, 'permission_callback' ],
-				],
-				[
-					'methods'             => WP_REST_Server::EDITABLE,
-					'callback'            => [ $this, 'regenerate_secret_key' ],
-					'permission_callback' => [ self::class, 'permission_callback' ],
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'connect_brand_site' ],
+				'permission_callback' => static fn (): bool => Settings::is_governing_site() && current_user_can( 'oneaccess_manage_settings' ),
+				'args'                => [
+					'url'     => [
+						'required' => true,
+						'type'     => 'string',
+						'format'   => 'uri',
+					],
+					'api_key' => [
+						'required' => true,
+						'type'     => 'string',
+					],
 				],
 			]
 		);
 
 		/**
-		 * Register a route to manage governing site.
+		 * Register a route to disconnect a brand site from this governing site.
 		 */
 		register_rest_route(
 			self::NAMESPACE,
-			'/governing-site',
+			'/disconnect-brand-site',
 			[
-				[
-					'methods'             => WP_REST_Server::READABLE,
-					'callback'            => [ $this, 'get_governing_site' ],
-					'permission_callback' => [ self::class, 'permission_callback' ],
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'disconnect_brand_site' ],
+				'permission_callback' => static fn (): bool => Settings::is_governing_site() && current_user_can( 'oneaccess_manage_settings' ),
+				'args'                => [
+					'url'     => [
+						'required' => true,
+						'type'     => 'string',
+						'format'   => 'uri',
+					],
+					'api_key' => [
+						'required' => true,
+						'type'     => 'string',
+					],
 				],
-				[
-					'methods'             => WP_REST_Server::DELETABLE,
-					'callback'            => [ $this, 'remove_governing_site' ],
-					'permission_callback' => [ self::class, 'permission_callback' ],
-				],
-			],
+			]
 		);
 	}
 
 	/**
-	 * Health check endpoint.
+	 * Connects a brand site to this governing site.
 	 *
-	 * @return \WP_REST_Response|\WP_Error
+	 * @param \WP_REST_Request $request The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
 	 */
-	public function health_check(): WP_REST_Response|\WP_Error {
+	public function connect_brand_site( \WP_REST_Request $request ): WP_REST_Response|\WP_Error {
+		// The schema requires both as strings.
+		$connected = Remote_Client::connect_brand_site( (string) $request['url'], trim( (string) $request['api_key'] ) );
+
+		if ( is_wp_error( $connected ) ) {
+			return $connected;
+		}
 
 		return rest_ensure_response(
 			[
 				'success' => true,
-				'message' => __( 'Health check passed successfully.', 'oneaccess' ),
+				'message' => __( 'Brand site connected.', 'oneaccess' ),
 			]
 		);
 	}
 
 	/**
-	 * Get governing site url.
+	 * Disconnects a brand site from this governing site.
 	 *
-	 * @return \WP_REST_Response|\WP_Error
+	 * @param \WP_REST_Request $request The request object.
+	 * @phpstan-param \WP_REST_Request<array<string,mixed>> $request
 	 */
-	public function get_governing_site(): WP_REST_Response|\WP_Error {
-		$governing_site_url = Settings::get_parent_site_url();
+	public function disconnect_brand_site( \WP_REST_Request $request ): WP_REST_Response|\WP_Error {
+		// The schema requires both as strings.
+		$disconnected = Remote_Client::disconnect_brand_site( (string) $request['url'], trim( (string) $request['api_key'] ) );
 
-		return rest_ensure_response(
-			[
-				'success'            => true,
-				'governing_site_url' => $governing_site_url,
-			]
-		);
-	}
-
-	/**
-	 * Remove governing site url.
-	 *
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function remove_governing_site(): WP_REST_Response|\WP_Error {
-		delete_option( Settings::OPTION_CONSUMER_PARENT_SITE_URL );
+		if ( is_wp_error( $disconnected ) ) {
+			return $disconnected;
+		}
 
 		return rest_ensure_response(
 			[
 				'success' => true,
-				'message' => __( 'Governing site removed successfully.', 'oneaccess' ),
-			]
-		);
-	}
-
-	/**
-	 * Get the secret key.
-	 */
-	public function get_secret_key(): \WP_REST_Response|\WP_Error {
-		$secret_key = Settings::get_api_key();
-
-		return new \WP_REST_Response(
-			[
-				'success'    => true,
-				'secret_key' => $secret_key,
-			]
-		);
-	}
-
-	/**
-	 * Regenerate the secret key.
-	 */
-	public function regenerate_secret_key(): \WP_REST_Response|\WP_Error {
-
-		$regenerated_key = Settings::regenerate_api_key();
-
-		return new \WP_REST_Response(
-			[
-				'success'    => true,
-				'message'    => __( 'Secret key regenerated successfully.', 'oneaccess' ),
-				'secret_key' => $regenerated_key,
+				'message' => __( 'Brand site disconnected.', 'oneaccess' ),
 			]
 		);
 	}

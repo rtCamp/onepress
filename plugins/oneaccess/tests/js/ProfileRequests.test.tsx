@@ -136,7 +136,6 @@ describe( 'ProfileRequests', () => {
 			expect( mockedApiFetch ).toHaveBeenCalledWith( {
 				path: '/oneaccess/v1/approve-profile-request',
 				method: 'POST',
-				headers: { 'X-OneAccess-Token': 'api-key' },
 				data: expect.objectContaining( {
 					request_id: 7,
 					user_id: 3,
@@ -176,7 +175,6 @@ describe( 'ProfileRequests', () => {
 			expect( mockedApiFetch ).toHaveBeenCalledWith( {
 				path: '/oneaccess/v1/reject-profile-request',
 				method: 'POST',
-				headers: { 'X-OneAccess-Token': 'api-key' },
 				data: expect.objectContaining( {
 					request_id: 7,
 					rejection_comment: 'Not allowed.',

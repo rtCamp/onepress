@@ -9,13 +9,18 @@ import {
 	Button,
 	Notice,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
-import { isValidUrl, normalizeSiteUrlForComparison } from '@onepress/admin';
+import {
+	getErrorMessage,
+	isValidUrl,
+	normalizeSiteUrlForComparison,
+} from '@onepress/admin';
 import type { defaultBrandSite } from '@/admin/settings/page';
+import { requestBrandSiteConnection } from '@/js/utils';
 interface ErrorsType {
 	name: string;
 	url: string;
@@ -34,8 +39,12 @@ const SiteModal = ( {
 }: {
 	formData: typeof defaultBrandSite;
 	setFormData: ( data: typeof defaultBrandSite ) => void;
-	// Resolves true on success, or false or the server's error message on failure.
-	onSubmit: () => Promise< boolean | string >;
+	/**
+	 * Saves the site. Resolves true on success, or false or the server's error message on failure.
+	 *
+	 * @param warning Something the admin must still fix once it's saved.
+	 */
+	onSubmit: ( warning?: string ) => Promise< boolean | string >;
 	onClose: () => void;
 	editing: boolean;
 	sites: ( typeof defaultBrandSite )[];
@@ -107,32 +116,6 @@ const SiteModal = ( {
 		setShowNotice( false );
 
 		try {
-			// Perform health-check
-			const healthCheck = await fetch(
-				`${ formData.url }/wp-json/oneaccess/v1/health-check`,
-				{
-					method: 'GET',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-OneAccess-Token': formData.api_key,
-					},
-				}
-			);
-
-			const healthCheckData = await healthCheck.json();
-			if ( ! healthCheckData.success ) {
-				setErrors( {
-					...newErrors,
-					message: __(
-						"Health check failed, please verify API key and make sure there's no governing site connected.",
-						'oneaccess'
-					),
-				} );
-				setShowNotice( true );
-				setIsProcessing( false );
-				return;
-			}
-
 			// check if same url is already added or not.
 			const formKey = normalizeSiteUrlForComparison( formData.url );
 			const isAlreadyExists = sites.some(
@@ -145,6 +128,12 @@ const SiteModal = ( {
 							originalData?.url ?? ''
 						) === formKey
 					)
+			);
+
+			// Only an edit that keeps the URL saves a site that's already listed.
+			const isListed = sites.some(
+				( site ) =>
+					normalizeSiteUrlForComparison( site.url ) === formKey
 			);
 
 			if ( isAlreadyExists ) {
@@ -160,21 +149,114 @@ const SiteModal = ( {
 				return;
 			}
 
-			setShowNotice( false );
-			const submitResponse = await onSubmit();
+			// An edit that moves the site to another URL disconnects the old one first, since both may reach the same site.
+			const previousSite =
+				editing &&
+				originalData &&
+				normalizeSiteUrlForComparison( originalData.url ) !== formKey
+					? originalData
+					: null;
+			let previousSiteMayBeConnected = false;
 
-			if ( submitResponse !== true ) {
+			if ( previousSite ) {
+				try {
+					await requestBrandSiteConnection(
+						'disconnect',
+						previousSite
+					);
+				} catch {
+					// Its site may be gone. The admin is told once the new URL is saved.
+					previousSiteMayBeConnected = true;
+				}
+			}
+
+			/**
+			 * Connects the old URL again when the new one isn't saved.
+			 *
+			 * @return Why it couldn't be connected, if it couldn't.
+			 */
+			const restorePreviousSite = async (): Promise< string > => {
+				if ( ! previousSite || previousSiteMayBeConnected ) {
+					return '';
+				}
+
+				try {
+					await requestBrandSiteConnection( 'connect', previousSite );
+					return '';
+				} catch {
+					return sprintf(
+						/* translators: %s: the brand site's previous URL. */
+						__(
+							'Its previous URL (%s) could not be connected again. Edit the site and save it again to reconnect it.',
+							'oneaccess'
+						),
+						previousSite.url
+					);
+				}
+			};
+
+			const showError = ( messages: string[] ) => {
 				setErrors( {
 					...newErrors,
-					message:
-						typeof submitResponse === 'string' && submitResponse
-							? submitResponse
-							: __(
-									'An error occurred while saving the site. Please try again.',
-									'oneaccess'
-								),
+					message: messages.filter( Boolean ).join( ' ' ),
 				} );
 				setShowNotice( true );
+			};
+
+			// This site connects the brand site, which checks the API key and that it has no other governing site.
+			try {
+				await requestBrandSiteConnection( 'connect', formData );
+			} catch ( err ) {
+				showError( [
+					getErrorMessage(
+						err,
+						__(
+							'Could not connect the brand site. Check the URL and API key, then try again.',
+							'oneaccess'
+						)
+					),
+					await restorePreviousSite(),
+				] );
+				return;
+			}
+
+			const submitResponse = await onSubmit(
+				previousSite && previousSiteMayBeConnected
+					? sprintf(
+							/* translators: %s: the brand site's previous URL. */
+							__(
+								'Brand Site saved, but its previous URL (%s) could not be disconnected. If that site still lists this site as its governing site, disconnect it in its OneAccess settings.',
+								'oneaccess'
+							),
+							previousSite.url
+						)
+					: undefined
+			);
+
+			if ( submitResponse !== true ) {
+				const messages = [
+					typeof submitResponse === 'string' && submitResponse
+						? submitResponse
+						: __(
+								'An error occurred while saving the site. Please try again.',
+								'oneaccess'
+							),
+				];
+
+				// Don't leave a brand site connected to this site without listing it. A listed one was already connected.
+				if ( ! isListed ) {
+					try {
+						await requestBrandSiteConnection(
+							'disconnect',
+							formData
+						);
+					} catch ( disconnectErr ) {
+						messages.push( getErrorMessage( disconnectErr, '' ) );
+					}
+				}
+
+				messages.push( await restorePreviousSite() );
+				showError( messages );
 			}
 		} catch {
 			setErrors( {
