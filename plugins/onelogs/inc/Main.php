@@ -62,6 +62,9 @@ final class Main {
 			add_action( 'plugins_loaded', [ $this, 'load' ] );
 		}
 
+		// Register activation/deactivation routines.
+		register_deactivation_hook( ONELOGS_FILE, [ Modules\Core\Uninstaller::class, 'deactivate' ] );
+
 		// Do other stuff here like dep-checking, telemetry, etc.
 	}
 

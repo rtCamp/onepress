@@ -10,6 +10,7 @@ export interface OneLogsSettings {
 	// The brand site's own key. Empty on a governing site.
 	api_key: string;
 	currentSiteUrl: string;
+	deleteDataOnDeactivation?: '1' | '';
 	parentSiteUrl?: string;
 	setupUrl: string;
 	sharedSites?: SharedSite[];

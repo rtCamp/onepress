@@ -66,13 +66,15 @@ final class AssetsTest extends TestCase {
 	 */
 	public function test_get_localized_data_returns_expected_keys(): void {
 		$this->set_up_brand_site( 'https://governing.example.com' );
+		update_option( Settings::OPTION_DELETE_DATA_ON_DEACTIVATION, true );
 
 		$data = $this->get_localized_data();
 
-		$this->assertEqualsCanonicalizing( [ 'api_key', 'currentSiteUrl', 'parentSiteUrl', 'setupUrl', 'sharedSites', 'siteType' ], array_keys( $data ) );
+		$this->assertEqualsCanonicalizing( [ 'api_key', 'currentSiteUrl', 'deleteDataOnDeactivation', 'parentSiteUrl', 'setupUrl', 'sharedSites', 'siteType' ], array_keys( $data ) );
 		$this->assertSame( Settings::get_api_key(), $data['api_key'], 'A brand site shows its key on the settings screen.' );
 		$this->assertSame( 'https://governing.example.com/', trailingslashit( $data['parentSiteUrl'] ) );
 		$this->assertSame( home_url( '/' ), trailingslashit( $data['currentSiteUrl'] ) );
+		$this->assertTrue( $data['deleteDataOnDeactivation'] );
 	}
 
 	/**

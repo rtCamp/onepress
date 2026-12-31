@@ -37,7 +37,8 @@ This guide only holds what is specific to OneLogs.
 │       │   ├── SiteModal.tsx
 │       │   ├── SiteSettings.tsx
 │       │   ├── SiteTable.tsx
-│       │   └── SiteTypeSettings.tsx
+│       │   ├── SiteTypeSettings.tsx
+│       │   └── deactivation-settings.tsx
 │       ├── css/
 │       │   ├── admin.scss
 │       │   ├── logs-dashboard.scss
@@ -62,7 +63,8 @@ This guide only holds what is specific to OneLogs.
 │   ├── Modules/
 │   │   ├── Core/
 │   │   │   ├── Assets.php       # JS/CSS asset loader.
-│   │   │   └── Dependencies.php # Checks that Stream is active, and shows a notice when it isn't.
+│   │   │   ├── Dependencies.php # Checks that Stream is active, and shows a notice when it isn't.
+│   │   │   └── Uninstaller.php  # Deletes the plugin's data on uninstall, or on deactivation if the site opted in.
 │   │   ├── Logs/
 │   │   │   └── Admin.php # Logs dashboard screen.
 │   │   ├── Rest/
