@@ -261,6 +261,16 @@ describe( 'SettingsPage brand sites', () => {
 		consoleWarnSpy.mockRestore();
 	} );
 
+	it( "shows the server's reason when the brand sites fail to load", async () => {
+		mockedApiFetch.mockImplementation( forbidden );
+
+		render( <SettingsPage /> );
+
+		expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
+			'Sorry, you are not allowed to do that.'
+		);
+	} );
+
 	describe( 'adding a site', () => {
 		it( 'connects the brand site, saves it and shows it was saved', async () => {
 			mockRequests();
@@ -346,7 +356,7 @@ describe( 'SettingsPage brand sites', () => {
 
 			expect(
 				await within( dialog ).findByText(
-					'The brand site could not be saved.'
+					'An error occurred while saving the site. Please try again.'
 				)
 			).toBeInTheDocument();
 			expect( connectionRequests() ).toEqual( [
@@ -535,6 +545,18 @@ describe( 'SettingsPage brand sites', () => {
 
 			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
 				'Sorry, you are not allowed to do that.'
+			);
+			expect( connectionRequests() ).toEqual( [] );
+			expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();
+		} );
+
+		it( 'shows an error and keeps the brand site when the response has no brand sites', async () => {
+			mockRequests( { save: () => Promise.resolve( {} ) } );
+
+			await removeSite();
+
+			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
+				'Error deleting Brand site. Please try again later.'
 			);
 			expect( connectionRequests() ).toEqual( [] );
 			expect( screen.getByText( listedSite.url ) ).toBeInTheDocument();

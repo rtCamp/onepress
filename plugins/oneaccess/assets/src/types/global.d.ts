@@ -7,7 +7,6 @@
 import type { SiteType } from '@onepress/admin';
 
 interface OneAccessSettings {
-	restUrl: string;
 	api_key: string;
 	parentSiteUrl?: string;
 	setupUrl: string;
@@ -25,7 +24,6 @@ interface OneAccessProfileRequest {
 }
 
 interface OneAccessProfile {
-	restUrl: string;
 	api_key: string;
 	setupUrl: string;
 	siteType: SiteType;
@@ -35,7 +33,6 @@ interface OneAccessProfile {
 
 interface OneAccess {
 	api_key: string;
-	restUrl: string;
 	setupUrl: string;
 	siteType: SiteType;
 	availableRoles: Record< string, string >;

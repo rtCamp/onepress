@@ -17,6 +17,7 @@ import {
 	TextControl,
 } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import { getErrorMessage, useNoticeState } from '@onepress/admin';
 import { decodeEntities } from '@wordpress/html-entities';
 import { arrowLeft } from '@wordpress/icons';
 
@@ -65,10 +66,7 @@ const ProfileRequests = ( {
 	}[];
 } ) => {
 	const [ isLoading, setIsLoading ] = useState< boolean >( false );
-	const [ notice, setNotice ] = useState< {
-		type: 'success' | 'error';
-		message: string;
-	} | null >( null );
+	const [ notice, setNotice ] = useNoticeState();
 	const [ searchTerm, setSearchTerm ] = useState< string >( '' );
 	const [ selectedSiteFilter, setSelectedSiteFilter ] =
 		useState< string >( '' );
@@ -133,10 +131,7 @@ const ProfileRequests = ( {
 						total_pages?: number;
 					};
 				} >( {
-					path: `${ API_NAMESPACE }/get-profile-requests?${ params.toString() }&t=${ Date.now() }`,
-					headers: {
-						'Cache-Control': 'no-cache',
-					},
+					path: `${ API_NAMESPACE }/get-profile-requests?${ params.toString() }`,
 				} );
 
 				// Transform the data to match the component structure
@@ -174,12 +169,12 @@ const ProfileRequests = ( {
 				const pagination = data.pagination || {};
 				setHasMore( pagination.has_more || false );
 				setTotalPages( pagination.total_pages || 1 );
-			} catch {
+			} catch ( error ) {
 				setNotice( {
 					type: 'error',
-					message: __(
-						'Failed to fetch profile requests.',
-						'oneaccess'
+					message: getErrorMessage(
+						error,
+						__( 'Failed to fetch profile requests.', 'oneaccess' )
 					),
 				} );
 			} finally {
@@ -187,6 +182,7 @@ const ProfileRequests = ( {
 			}
 		},
 		[
+			setNotice,
 			setProfileRequestsCount,
 			selectedSiteFilter,
 			requestStatusFilter,
@@ -219,12 +215,12 @@ const ProfileRequests = ( {
 				),
 			} );
 			fetchProfileRequests();
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __(
-					'Failed to approve profile request.',
-					'oneaccess'
+				message: getErrorMessage(
+					error,
+					__( 'Failed to approve profile request.', 'oneaccess' )
 				),
 			} );
 		} finally {
@@ -269,10 +265,13 @@ const ProfileRequests = ( {
 				),
 			} );
 			fetchProfileRequests();
-		} catch {
+		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message: __( 'Failed to reject profile request.', 'oneaccess' ),
+				message: getErrorMessage(
+					error,
+					__( 'Failed to reject profile request.', 'oneaccess' )
+				),
 			} );
 		} finally {
 			setIsProcessing( false );
@@ -280,7 +279,7 @@ const ProfileRequests = ( {
 			setIsViewModalOpen( false );
 			setRejectionComment( '' );
 		}
-	}, [ rejectionComment, selectedRequest, fetchProfileRequests ] );
+	}, [ rejectionComment, selectedRequest, fetchProfileRequests, setNotice ] );
 
 	const openViewModal = ( request: ProfileRequest ) => {
 		setSelectedRequest( request );
@@ -832,6 +831,7 @@ const ProfileRequests = ( {
 
 			{ notice && notice.message && (
 				<Snackbar
+					key={ notice.id }
 					className={
 						notice.type === 'error'
 							? 'oneaccess-error-notice'

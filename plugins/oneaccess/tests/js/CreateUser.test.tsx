@@ -69,9 +69,7 @@ describe( 'CreateUser', () => {
 		).not.toHaveLength( 0 );
 		expect( screen.getByLabelText( 'Password*' ) ).toHaveValue( PASSWORD );
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: expect.stringMatching(
-				/^\/oneaccess\/v1\/generate-strong-password\?\d+$/
-			),
+			path: '/oneaccess/v1/generate-strong-password',
 		} );
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -89,7 +87,7 @@ describe( 'CreateUser', () => {
 
 		expect(
 			await screen.findAllByText(
-				'Failed to generate a password. Please try again later.'
+				'Sorry, you are not allowed to do that.'
 			)
 		).not.toHaveLength( 0 );
 		expect( screen.getByLabelText( 'Password*' ) ).toHaveValue( '' );
@@ -147,7 +145,7 @@ describe( 'CreateUser', () => {
 
 		expect(
 			await screen.findAllByText(
-				'Failed to create user. Please try again later.'
+				'Sorry, you are not allowed to do that.'
 			)
 		).not.toHaveLength( 0 );
 		// The form keeps what was typed, so the admin can retry.

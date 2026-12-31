@@ -1,5 +1,5 @@
 import SharedUsers from '@/components/SharedUsers';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import apiFetch, { type APIFetchOptions } from '@wordpress/api-fetch';
 import {
 	afterEach,
@@ -14,6 +14,12 @@ import {
 
 const mockedApiFetch = apiFetch as MockedFunction< typeof apiFetch >;
 const SITES = window.OneAccess.availableSites;
+const BRAND_B = {
+	name: 'Brand B',
+	url: 'https://brand-b.test/',
+	api_key: 'brand-b-key',
+};
+const PASSWORD = 'Str0ng!Passw0rd#1';
 
 const USERS = {
 	success: true,
@@ -92,7 +98,7 @@ describe( 'SharedUsers', () => {
 
 		expect(
 			await screen.findAllByText(
-				'Failed to fetch users. Please try again later.'
+				'Sorry, you are not allowed to do that.'
 			)
 		).not.toHaveLength( 0 );
 	} );
@@ -176,6 +182,144 @@ describe( 'SharedUsers', () => {
 			expect(
 				await screen.findAllByText( 'Already running.' )
 			).not.toHaveLength( 0 );
+		} );
+	} );
+
+	describe.each( [
+		{
+			action: 'Delete User',
+			submit: 'Delete user',
+			fill: ( modal: HTMLElement ) =>
+				fireEvent.click(
+					within( modal ).getByRole( 'checkbox', { name: 'Brand A' } )
+				),
+			request: {
+				path: '/oneaccess/v1/delete-user-from-sites',
+				method: 'DELETE',
+				data: {
+					username: 'jane',
+					email: 'jane@example.com',
+					sites: [
+						{
+							site_url: 'https://brand-a.test/',
+							site_name: 'Brand A',
+						},
+					],
+				},
+			},
+			done: 'User deleted successfully.',
+			failed: 'Failed to delete user.',
+		},
+		{
+			action: 'Manage Roles',
+			submit: 'Update Roles',
+			fill: ( modal: HTMLElement ) =>
+				fireEvent.change( within( modal ).getByRole( 'combobox' ), {
+					target: { value: 'editor' },
+				} ),
+			request: {
+				path: '/oneaccess/v1/update-user-roles',
+				method: 'POST',
+				data: {
+					username: 'jane',
+					email: 'jane@example.com',
+					roles: { 'https://brand-a.test/': 'editor' },
+				},
+			},
+			done: 'User roles updated successfully.',
+			failed: 'Failed to update user roles. Please try again.',
+		},
+		{
+			action: 'Add to Sites',
+			submit: 'Add to Sites',
+			fill: ( modal: HTMLElement ) => {
+				fireEvent.click(
+					within( modal ).getByRole( 'checkbox', { name: 'Brand B' } )
+				);
+				fireEvent.change(
+					within( modal ).getByLabelText( /^Password/ ),
+					{ target: { value: PASSWORD } }
+				);
+			},
+			request: {
+				path: '/oneaccess/v1/add-user-to-sites',
+				method: 'POST',
+				data: {
+					username: 'jane',
+					fullName: 'Jane Doe',
+					email: 'jane@example.com',
+					sites: [ { ...BRAND_B, role: 'subscriber' } ],
+					password: PASSWORD,
+				},
+			},
+			done: 'User added to sites successfully:Brand B',
+			failed: 'Failed to add user to sites. Please try again.',
+		},
+	] )( '$action', ( { action, submit, fill, request, done, failed } ) => {
+		const run = async () => {
+			render( <SharedUsers availableSites={ [ ...SITES, BRAND_B ] } /> );
+			fireEvent.click(
+				await screen.findByRole( 'button', { name: 'User actions' } )
+			);
+			fireEvent.click(
+				await screen.findByRole( 'menuitem', { name: action } )
+			);
+			const modal = await screen.findByRole( 'dialog' );
+			fill( modal );
+			fireEvent.click(
+				within( modal ).getByRole( 'button', { name: submit } )
+			);
+		};
+
+		it( 'sends the request for the chosen user and sites', async () => {
+			mockApi( () => Promise.resolve( { success: true } ) );
+
+			await run();
+
+			expect( await screen.findAllByText( done ) ).not.toHaveLength( 0 );
+			expect( mockedApiFetch ).toHaveBeenCalledWith( request );
+		} );
+
+		it( "shows the server's reason when the request fails", async () => {
+			mockApi( () =>
+				Promise.reject( {
+					code: 'rest_forbidden',
+					message: 'Sorry, you are not allowed to do that.',
+				} )
+			);
+
+			await run();
+
+			expect(
+				await screen.findAllByText(
+					'Sorry, you are not allowed to do that.'
+				)
+			).not.toHaveLength( 0 );
+		} );
+
+		it( 'shows the message of an unsuccessful response', async () => {
+			mockApi( () =>
+				Promise.resolve( {
+					success: false,
+					message: 'Brand A did not respond.',
+				} )
+			);
+
+			await run();
+
+			expect(
+				await screen.findAllByText( 'Brand A did not respond.' )
+			).not.toHaveLength( 0 );
+		} );
+
+		it( 'falls back to its own message when an unsuccessful response has none', async () => {
+			mockApi( () => Promise.resolve( { success: false } ) );
+
+			await run();
+
+			expect( await screen.findAllByText( failed ) ).not.toHaveLength(
+				0
+			);
 		} );
 	} );
 } );

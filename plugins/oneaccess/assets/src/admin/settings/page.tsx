@@ -46,28 +46,27 @@ const SettingsPage = () => {
 					setSites( settings.oneaccess_shared_sites );
 				}
 			} )
-			.catch( () => {
+			.catch( ( error: unknown ) => {
 				setNotice( {
 					type: 'error',
-					message: __( 'Error fetching settings data.', 'oneaccess' ),
+					message: getErrorMessage(
+						error,
+						__( 'Error fetching settings data.', 'oneaccess' )
+					),
 				} );
 			} );
 	}, [] );
 
-	useEffect( () => {
-		if ( SITE_TYPE === 'governing-site' && sites.length > 0 ) {
-			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
-		}
-	}, [ sites ] );
-
 	/**
 	 * Saves the brand site being added or edited.
 	 *
-	 * Rejects if it isn't saved, so the modal can show why and stay open.
-	 *
 	 * @param warning Something the admin must still fix, shown instead of the success notice.
+	 *
+	 * @return True once it's saved, or false or the server's error message if it isn't.
 	 */
-	const handleFormSubmit = async ( warning?: string ): Promise< void > => {
+	const handleFormSubmit = async (
+		warning?: string
+	): Promise< boolean | string > => {
 		const updated: BrandSite[] =
 			editingIndex !== null
 				? sites.map( ( item, i ) =>
@@ -75,44 +74,49 @@ const SettingsPage = () => {
 					)
 				: [ ...sites, formData ];
 
-		const settings = await apiFetch< {
-			oneaccess_shared_sites?: BrandSite[];
-		} >( {
-			path: '/wp/v2/settings',
-			method: 'POST',
-			data: { oneaccess_shared_sites: updated },
-		} );
+		try {
+			const settings = await apiFetch< {
+				oneaccess_shared_sites?: BrandSite[];
+			} >( {
+				path: '/wp/v2/settings',
+				method: 'POST',
+				data: { oneaccess_shared_sites: updated },
+			} );
 
-		if ( ! settings?.oneaccess_shared_sites ) {
-			throw new Error(
-				__( 'The brand site could not be saved.', 'oneaccess' )
+			if ( ! settings?.oneaccess_shared_sites ) {
+				return false;
+			}
+
+			const previousLength = sites.length;
+			setSites( settings.oneaccess_shared_sites );
+			setFormData( defaultBrandSite );
+			setShowModal( false );
+			setEditingIndex( null );
+
+			if (
+				( settings.oneaccess_shared_sites.length === 1 &&
+					previousLength === 0 ) ||
+				( previousLength === 1 &&
+					settings.oneaccess_shared_sites.length === 0 )
+			) {
+				window.location.reload();
+			}
+
+			setNotice(
+				warning
+					? { type: 'warning', message: warning }
+					: {
+							type: 'success',
+							message: __(
+								'Brand Site saved successfully.',
+								'oneaccess'
+							),
+						}
 			);
-		}
-
-		const previousLength = sites.length;
-		setSites( settings.oneaccess_shared_sites );
-		setNotice(
-			warning
-				? { type: 'warning', message: warning }
-				: {
-						type: 'success',
-						message: __(
-							'Brand Site saved successfully.',
-							'oneaccess'
-						),
-					}
-		);
-		setFormData( defaultBrandSite );
-		setShowModal( false );
-		setEditingIndex( null );
-
-		if (
-			( settings.oneaccess_shared_sites.length === 1 &&
-				previousLength === 0 ) ||
-			( previousLength === 1 &&
-				settings.oneaccess_shared_sites.length === 0 )
-		) {
-			window.location.reload();
+			return true;
+		} catch ( error ) {
+			// The modal stays open with the server's message, so the admin can fix the input and retry.
+			return ( error as { message?: string } )?.message || false;
 		}
 	};
 
@@ -157,7 +161,7 @@ const SettingsPage = () => {
 			setNotice( {
 				type: 'error',
 				message: __(
-					'The brand site could not be removed.',
+					'Error deleting Brand site. Please try again later.',
 					'oneaccess'
 				),
 			} );
@@ -180,10 +184,6 @@ const SettingsPage = () => {
 					removed.name
 				),
 			} );
-			document.body.classList.toggle(
-				'oneaccess-missing-brand-sites',
-				settings.oneaccess_shared_sites.length === 0
-			);
 			return;
 		}
 
@@ -194,8 +194,6 @@ const SettingsPage = () => {
 				settings.oneaccess_shared_sites.length === 0 )
 		) {
 			window.location.reload();
-		} else {
-			document.body.classList.remove( 'oneaccess-missing-brand-sites' );
 		}
 	};
 

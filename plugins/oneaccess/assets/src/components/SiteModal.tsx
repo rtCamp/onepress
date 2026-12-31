@@ -40,11 +40,11 @@ const SiteModal = ( {
 	formData: typeof defaultBrandSite;
 	setFormData: ( data: typeof defaultBrandSite ) => void;
 	/**
-	 * Saves the site, and rejects if it isn't saved.
+	 * Saves the site. Resolves true on success, or false or the server's error message on failure.
 	 *
 	 * @param warning Something the admin must still fix once it's saved.
 	 */
-	onSubmit: ( warning?: string ) => Promise< void >;
+	onSubmit: ( warning?: string ) => Promise< boolean | string >;
 	onClose: () => void;
 	editing: boolean;
 	sites: ( typeof defaultBrandSite )[];
@@ -220,28 +220,27 @@ const SiteModal = ( {
 				return;
 			}
 
-			try {
-				await onSubmit(
-					previousSite && previousSiteMayBeConnected
-						? sprintf(
-								/* translators: %s: the brand site's previous URL. */
-								__(
-									'Brand Site saved, but its previous URL (%s) could not be disconnected. If that site still lists this site as its governing site, disconnect it in its OneAccess settings.',
-									'oneaccess'
-								),
-								previousSite.url
-							)
-						: undefined
-				);
-			} catch ( err ) {
-				const messages = [
-					getErrorMessage(
-						err,
-						__(
-							'An error occurred while saving the site. Please try again.',
-							'oneaccess'
+			const submitResponse = await onSubmit(
+				previousSite && previousSiteMayBeConnected
+					? sprintf(
+							/* translators: %s: the brand site's previous URL. */
+							__(
+								'Brand Site saved, but its previous URL (%s) could not be disconnected. If that site still lists this site as its governing site, disconnect it in its OneAccess settings.',
+								'oneaccess'
+							),
+							previousSite.url
 						)
-					),
+					: undefined
+			);
+
+			if ( submitResponse !== true ) {
+				const messages = [
+					typeof submitResponse === 'string' && submitResponse
+						? submitResponse
+						: __(
+								'An error occurred while saving the site. Please try again.',
+								'oneaccess'
+							),
 				];
 
 				// Don't leave a brand site connected to this site without listing it. A listed one was already connected.
