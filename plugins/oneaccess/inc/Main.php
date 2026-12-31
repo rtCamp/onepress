@@ -27,7 +27,6 @@ final class Main {
 		Modules\Core\Assets::class,
 		Modules\Core\DB::class,
 		Modules\Core\Hooks::class,
-		Modules\Core\Site_Type_Setup::class,
 		Modules\Core\User_Roles::class,
 
 		Modules\Settings\Admin::class,

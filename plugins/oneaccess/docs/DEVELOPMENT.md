@@ -58,8 +58,7 @@ This guide only holds what is specific to OneAccess.
 │   │   │   ├── Assets.php  # JS/CSS asset loader.
 │   │   │   ├── DB.php
 │   │   │   ├── Hooks.php
-│   │   │   ├── Site_Type_Setup.php  # Gives the admin who sets the site up its OneAccess role.
-│   │   │   └── User_Roles.php
+│   │   │   └── User_Roles.php  # Also gives the admin who sets the site up its OneAccess role.
 │   │   ├── Rest/
 │   │   │   ├── Abstract_REST_Controller.php
 │   │   │   ├── Actions_Controller.php
