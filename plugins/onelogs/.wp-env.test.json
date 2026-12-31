@@ -4,7 +4,11 @@
 	"core": null,
 	"port": 8896,
 	"testsEnvironment": false,
-	"plugins": [ ".", "../../tests/_data/plugins/localhost-helper.php" ],
+	"plugins": [
+		"https://downloads.wordpress.org/plugin/stream.4.5.2.zip",
+		".",
+		"../../tests/_data/plugins/localhost-helper.php"
+	],
 	"config": {
 		"FS_METHOD": "direct",
 		"WP_DEBUG": true,

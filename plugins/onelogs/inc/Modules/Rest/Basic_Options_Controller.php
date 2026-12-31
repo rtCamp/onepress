@@ -196,7 +196,7 @@ class Basic_Options_Controller extends Abstract_REST_Controller {
 	 */
 	public function set_shared_sites( WP_REST_Request $request ): WP_REST_Response|\WP_Error {
 
-		$body         = $request->get_body();
+		$body         = $request->get_body() ?? '';
 		$decoded_body = json_decode( $body, true );
 		$sites_data   = $decoded_body['sites_data'] ?? [];
 

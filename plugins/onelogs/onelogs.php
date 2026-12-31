@@ -8,21 +8,19 @@
  * @license           GPL-2.0-or-later
  *
  * Plugin Name:       OneLogs
- * Plugin URI:        https://github.com/rtCamp/onelogs
+ * Plugin URI:        https://github.com/rtCamp/onepress/tree/main/plugins/onelogs
  * Description:       Provides a unified activity log dashboard across OnePress connected sites, extending Stream to display logs from governing and brand sites in one place.
  * Author:            rtCamp
  * Author URI:        https://rtcamp.com
- * Update URI:        https://github.com/rtCamp/onelogs
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       onelogs
- * Domain Path:       /languages
  * x-release-please-start-version
  * Version:           1.0.3
  * x-release-please-end
  * Requires PHP:      8.2
- * Requires at least: 6.8
- * Tested up to:      6.9
+ * Requires at least: 6.9
+ * Tested up to:      7.2
  */
 
 declare( strict_types = 1 );
@@ -57,7 +55,7 @@ function constants(): void {
 	define( 'ONELOGS_URL', plugin_dir_url( __FILE__ ) );
 
 	/**
-	 * Plugin basename.
+	 * The plugin basename.
 	 */
 	define( 'ONELOGS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 }

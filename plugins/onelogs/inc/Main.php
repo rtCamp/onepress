@@ -9,7 +9,8 @@ declare( strict_types = 1 );
 
 namespace OneLogs;
 
-use OneLogs\Contracts\Traits\Singleton;
+use OneLogs\Modules\Core\Dependencies;
+use OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Traits\Singleton;
 
 /**
  * Class - Main
@@ -21,16 +22,16 @@ final class Main {
 	 * Registrable classes are entrypoints that "hook" into WordPress.
 	 * They should implement the Registrable interface.
 	 *
-	 * @var class-string<\OneLogs\Contracts\Interfaces\Registrable>[]
+	 * @var class-string<\OneLogs\Vendor\rtCamp\OnePress\Framework\Contracts\Interfaces\Registrable>[]
 	 */
 	private const REGISTRABLE_CLASSES = [
 		Modules\Core\Assets::class,
 		Modules\Core\Rest::class,
 		Modules\Settings\Admin::class,
 		Modules\Settings\Settings::class,
-		Modules\Rest\Basic_Options_Controller::class,
-		Modules\Rest\Logs_REST_Controller::class,
 		Modules\Logs\Admin::class,
+		Modules\Rest\Basic_Options_Controller::class,
+		Modules\Rest\Logs_Controller::class,
 	];
 
 	/**
@@ -49,21 +50,15 @@ final class Main {
 	 * Setup the plugin.
 	 */
 	private function setup(): void {
-		// Ensure pretty permalinks are enabled.
-		if ( ! $this->has_pretty_permalinks() ) {
-			return;
+		// Ensure pretty permalinks are enabled, and Stream is active.
+		if ( $this->has_pretty_permalinks() ) {
+			/**
+			 * Load the plugin classes.
+			 *
+			 * Deferred to give Dependencies time to load.
+			 */
+			add_action( 'plugins_loaded', [ $this, 'load' ] );
 		}
-
-		// Ensure all dependencies are met before loading any functionality.
-		if ( ! Dependencies::is_ready() ) {
-			return;
-		}
-
-		// @todo - remove when submitting to .org, as this is handled by WordPress core.
-		$this->load_textdomain();
-
-		// Load the plugin classes.
-		$this->load();
 
 		// Do other stuff here like dep-checking, telemetry, etc.
 	}
@@ -87,7 +82,7 @@ final class Main {
 				static function () {
 					wp_admin_notice(
 						sprintf(
-						/* translators: 1: Plugin name */
+						/* translators: %s: URL of the Permalink Settings screen. */
 							__( 'OneLogs: The plugin requires pretty permalinks to be enabled. Please go to <a href="%s">Permalink Settings</a> and enable an option other than <code>Plain</code>.', 'onelogs' ),
 							admin_url( 'options-permalink.php' ),
 						),
@@ -104,30 +99,19 @@ final class Main {
 	}
 
 	/**
-	 * Load the plugin textdomain.
-	 *
-	 * @todo this should be removed before submitting to .org
-	 */
-	private function load_textdomain(): void {
-		add_action(
-			'init',
-			static function (): void {
-				load_plugin_textdomain(
-					'onelogs',
-					false,
-					dirname( (string) ONELOGS_PLUGIN_BASENAME ) . '/languages/'
-				);
-			}
-		);
-	}
-
-	/**
 	 * Load the plugin classes.
 	 */
-	private function load(): void {
+	public function load(): void {
+		if ( ! Dependencies::is_ready() ) {
+			return;
+		}
+
+		// Loop through all the classes, instantiate them, and register any hooks.
+		$instances = [];
+
 		foreach ( self::REGISTRABLE_CLASSES as $class_name ) {
-			$instance = new $class_name();
-			$instance->register_hooks();
+			$instances[ $class_name ] = new $class_name();
+			$instances[ $class_name ]->register_hooks();
 		}
 
 		// Do other generalizable stuff here.

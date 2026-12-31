@@ -2,7 +2,7 @@
 /**
  * REST API Controller for managing WordPress Stream logs.
  *
- * This file contains the Logs_REST_Controller class which provides REST API endpoints
+ * This file contains the Logs_Controller class which provides REST API endpoints
  * to access and filter WordPress Stream plugin logs. It supports pagination, filtering,
  * searching, and individual log retrieval with metadata.
  *
@@ -19,14 +19,10 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
-
 /**
- * Class -  Logs_REST_Controller
+ * Class - Logs_Controller
  */
-final class Logs_REST_Controller extends Abstract_REST_Controller {
+final class Logs_Controller extends Abstract_REST_Controller {
 	/**
 	 * Maximum number of results per page.
 	 *

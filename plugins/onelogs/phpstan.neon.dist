@@ -7,6 +7,8 @@ includes:
 parameters:
 	bootstrapFiles:
 		- onelogs.php
+	scanFiles:
+		- tests/phpstan/stubs/stream.php
 	paths:
 		- onelogs.php
 		- uninstall.php
@@ -15,5 +17,6 @@ parameters:
 		analyse:
 			- tests/
 			- vendor/
+			- vendor-prefixed/
 		analyseAndScan:
 			- node_modules (?)

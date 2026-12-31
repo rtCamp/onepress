@@ -2,12 +2,12 @@
 /**
  * Dependency checker for OneLogs.
  *
- * @package OneLogs
+ * @package OneLogs\Modules\Core
  */
 
 declare( strict_types = 1 );
 
-namespace OneLogs;
+namespace OneLogs\Modules\Core;
 
 /**
  * Class Dependencies
@@ -17,13 +17,13 @@ final class Dependencies {
 	 * Required plugins.
 	 *
 	 * @var array<string, array{
-	 *   class: string,
+	 *   class: class-string,
 	 *   url:string
 	 * }>
 	 */
 	private const REQUIRED_PLUGINS = [
 		'Stream' => [
-			'class' => 'WP_Stream\Plugin',
+			'class' => \WP_Stream\Plugin::class,
 			'url'   => 'https://wordpress.org/plugins/stream/',
 			// @todo Add minimum version check.
 		],
@@ -31,6 +31,8 @@ final class Dependencies {
 
 	/**
 	 * Check if all required plugins are installed and active.
+	 *
+	 * Only reliable once all plugins are loaded, from `plugins_loaded` on.
 	 */
 	public static function is_ready(): bool {
 		$ready = true;
