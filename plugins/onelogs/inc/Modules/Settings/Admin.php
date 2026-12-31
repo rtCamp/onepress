@@ -31,10 +31,9 @@ final class Admin implements Registrable {
 	/**
 	 * Path to the SVG logo for the menu.
 	 *
-	 * @todo Replace with actual logo.
 	 * @var string
 	 */
-	private const SVG_LOGO_PATH = '';
+	private const SVG_LOGO_PATH = 'build/images/logo.svg';
 
 	/**
 	 * {@inheritDoc}
@@ -44,6 +43,7 @@ final class Admin implements Registrable {
 		add_action( 'admin_menu', [ $this, 'add_submenu' ], 20 ); // 20 priority to make sure settings page respect its position.
 		add_action( 'admin_menu', [ $this, 'remove_default_submenu' ], 999 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'add_menu_icon_styles' ] );
 		add_action( 'admin_footer', [ $this, 'inject_site_selection_modal' ] );
 
 		add_filter( 'plugin_action_links_' . ONELOGS_PLUGIN_BASENAME, [ $this, 'add_action_links' ], 2 );
@@ -60,7 +60,7 @@ final class Admin implements Registrable {
 			'manage_options',
 			self::MENU_SLUG,
 			'__return_null',
-			self::SVG_LOGO_PATH,
+			ONELOGS_URL . self::SVG_LOGO_PATH,
 			2
 		);
 	}
@@ -118,6 +118,13 @@ final class Admin implements Registrable {
 		}
 
 		// @todo Move other scripts from Assets to here.
+	}
+
+	/**
+	 * Shows the menu icon at full opacity on every admin screen.
+	 */
+	public function add_menu_icon_styles(): void {
+		wp_add_inline_style( 'wp-admin', '#toplevel_page_' . self::MENU_SLUG . ' .wp-menu-image img { opacity: 1; }' );
 	}
 
 	/**
@@ -191,7 +198,7 @@ final class Admin implements Registrable {
 		);
 
 		wp_enqueue_script( Assets::SETTINGS_SCRIPT_HANDLE );
-		wp_enqueue_style( Assets::SETTINGS_SCRIPT_HANDLE );
+		wp_enqueue_style( Assets::ADMIN_STYLES_HANDLE );
 	}
 
 	/**
@@ -210,6 +217,7 @@ final class Admin implements Registrable {
 
 		wp_enqueue_script( Assets::ONBOARDING_SCRIPT_HANDLE );
 		wp_enqueue_style( Assets::ONBOARDING_SCRIPT_HANDLE );
+		wp_enqueue_style( Assets::ADMIN_STYLES_HANDLE );
 	}
 
 	/**

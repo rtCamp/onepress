@@ -88,7 +88,6 @@ final class Assets implements Registrable {
 	 */
 	public function register_hooks(): void {
 		add_action( 'admin_enqueue_scripts', [ $this, 'register_assets' ] );
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 
 		// Add defer attribute to certain plugin bundles to improve admin load performance.
 		add_filter( 'script_loader_tag', [ $this, 'defer_scripts' ], 10, 2 );
@@ -102,7 +101,6 @@ final class Assets implements Registrable {
 	public function register_assets(): void {
 
 		$this->register_script( self::SETTINGS_SCRIPT_HANDLE, 'settings' );
-		$this->register_style( self::SETTINGS_SCRIPT_HANDLE, 'settings', [ 'wp-components' ] );
 
 		$this->register_script( self::ONBOARDING_SCRIPT_HANDLE, 'onboarding' );
 		$this->register_style( self::ONBOARDING_SCRIPT_HANDLE, 'onboarding', [ 'wp-components' ] );
@@ -122,15 +120,6 @@ final class Assets implements Registrable {
 	}
 
 	/**
-	 * Add scripts and styles to the page.
-	 *
-	 * @todo Only enqueue on OneLogs admin pages.
-	 */
-	public function enqueue_scripts(): void {
-		wp_enqueue_style( self::ADMIN_STYLES_HANDLE );
-	}
-
-	/**
 	 * Add defer attribute to certain plugin bundle scripts to improve loading performance.
 	 *
 	 * @param string $tag    The script tag.
@@ -140,6 +129,7 @@ final class Assets implements Registrable {
 	 */
 	public function defer_scripts( string $tag, string $handle ): string {
 		$defer_handles = [
+			self::LOGS_DASHBOARD_SCRIPT_HANDLE,
 			self::SETTINGS_SCRIPT_HANDLE,
 		];
 

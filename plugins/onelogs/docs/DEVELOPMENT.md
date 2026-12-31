@@ -46,7 +46,7 @@ This guide only holds what is specific to OneLogs.
 │       │   ├── logs-dashboard.scss
 │       │   └── onboarding.scss
 │       ├── images/
-│       │   └── logo.svg
+│       │   └── logo.svg # The admin menu icon
 │       └── js/
 │           ├── constants.ts
 │           └── utils.ts

@@ -26,11 +26,16 @@ final class Admin implements Registrable {
 	public const SCREEN_ID = Settings_Admin::MENU_SLUG;
 
 	/**
+	 * The admin page hook of the logs page.
+	 */
+	public const LOGS_HOOK = 'toplevel_page_' . self::SCREEN_ID;
+
+	/**
 	 * {@inheritDoc}
 	 */
 	public function register_hooks(): void {
 		add_action( 'admin_menu', [ $this, 'add_submenu' ], 20 ); // 20 priority to make sure settings page respect its position.
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ], 20, 1 );
+		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 	}
 
 	/**
@@ -60,22 +65,11 @@ final class Admin implements Registrable {
 	 * @param string $hook Current admin page hook.
 	 */
 	public function enqueue_scripts( string $hook ): void {
-		if ( str_contains( $hook, 'onelogs' ) === false ) {
+		if ( self::LOGS_HOOK !== $hook ) {
 			return;
 		}
 
-		$current_screen = get_current_screen();
-
-		if ( ! $current_screen instanceof \WP_Screen || str_contains( $current_screen->id, Settings_Admin::MENU_SLUG ) === false ) {
-			return;
-		}
-
-		wp_localize_script(
-			Assets::LOGS_DASHBOARD_SCRIPT_HANDLE,
-			'OneLogsData',
-			Assets::get_localized_data(),
-		);
-
+		wp_localize_script( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE, 'OneLogsData', Assets::get_localized_data() );
 		wp_enqueue_script( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE );
 		wp_enqueue_style( Assets::LOGS_DASHBOARD_SCRIPT_HANDLE );
 	}
