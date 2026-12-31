@@ -18,6 +18,10 @@
 	failOnPhpunitDeprecation="false"
 	requireCoverageMetadata="true"
 >
+	<php>
+		<!-- Prefix for the WordPress test tables. -->
+		<env name="WORDPRESS_TABLE_PREFIX" value="wptests_" />
+	</php>
 	<testsuites>
 		<testsuite name="integration">
 			<directory suffix=".php">tests/phpunit/Integration</directory>

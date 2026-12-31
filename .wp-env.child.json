@@ -5,7 +5,9 @@
 	"port": 8889,
 	"testsEnvironment": false,
 	"plugins": [
+		"https://downloads.wordpress.org/plugin/stream.4.5.2.zip",
 		"./plugins/onedesign",
+		"./plugins/onelogs",
 		"./plugins/onesearch",
 		"./tests/_data/plugins/localhost-helper.php"
 	],

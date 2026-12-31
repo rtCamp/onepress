@@ -2,7 +2,7 @@
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
 		"title": "OneLogs Demo",
-		"description": "Unified activity log dashboard across OnePress connected sites, extending Stream to display logs from governing and brand sites in one place.",
+		"description": "View the Stream activity logs of all your connected brand sites from one governing site.",
 		"author": "rtCamp",
 		"categories": [ "plugin", "logs", "multisite", "stream", "enterprise" ]
 	},
@@ -22,8 +22,18 @@
 		{
 			"step": "installPlugin",
 			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "stream"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
 				"resource": "url",
-				"url": "https://github.com/rtCamp/OneLogs/releases/latest/download/onelogs.zip"
+				"url": "https://github.com/rtCamp/onepress/releases/download/stable/onelogs.zip"
 			},
 			"options": {
 				"activate": true

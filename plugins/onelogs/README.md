@@ -1,153 +1,75 @@
-![Banner](./wp-assets/banner.png)
+![Banner](./.wordpress-org/banner.png)
 
-# OneLogs
+# OneLogs [![Project Status: Active – The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 
-Contributors: [rtcamp](https://profiles.wordpress.org/rtcamp), [whopiyush](https://github.com/whopiyush), [patil-vipul](https://github.com/patil-vipul), [up1512001](https://github.com/up1512001), [justlevine](https://github.com/justlevine), [aviral-mittal](https://github.com/aviral-mittal), [rishavjeet](https://github.com/rishavjeet), [vishal4669](https://github.com/vishal4669), [vishalkakadiya](https://github.com/vishalkakadiya)
+> **OneLogs** is a [OnePress](https://rtcamp.com/onepress/) ecosystem plugin that shows the **activity logs of connected WordPress sites** on one governing site. It is built on the logs that the [Stream](https://wordpress.org/plugins/stream/) plugin records, so Stream must be installed and active on every site.
 
-Tags: OneLogs, Site Logs, Logs Sync, Site Auditing, Records, WordPress network, Site Activity, Activity management, WordPress plugin, Debug, Compliance
+---
 
-[![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](http://www.gnu.org/licenses/gpl-2.0.html)
+## 💡 Why OneLogs?
 
-This tool enables unified activity log visibility and governance monitoring across all sites in a WordPress multisite or OnePress network.
+Stream records who did what on a single site. When a team runs many brand, regional or client sites, checking each site's log one by one is slow, and problems go unnoticed.
 
-## Description
-
-OneLogs extends the capabilities of the [Stream](https://wordpress.org/plugins/stream/) plugin by providing a centralized interface for viewing and managing logs across multiple connected sites.
-
-Built as part of the OnePress Framework, OneLogs bridges the gap between individual site activity tracking and network-level monitoring, helping teams maintain visibility, compliance, and operational awareness across their digital ecosystem.
-
-## Why OneLogs?
-
-In multi-site environments or enterprise networks, managing user activity and ensuring compliance across all sites can quickly become complex.
-
-While Stream provides detailed local logging, OneLogs takes it a step further, aggregating and governing activity logs across the OnePress network for improved oversight and operational transparency.
+**OneLogs** lets one governing site read the Stream activity logs of every brand site it connects, from a single dashboard. Each brand site keeps its logs and shows only its own.
 
 ### Benefits
 
-- **Unified Visibility**: Monitor activity across all connected sites from a single, centralized dashboard.
+- **One Place to Look:** Read the activity logs of every connected brand site from the governing site.
+- **Built on Stream:** Uses the events Stream already records, without changing how Stream stores them.
+- **Separate Sites, Separate Keys:** Each brand site has its own API key.
+- **No Copies:** Logs stay on the site that recorded them and are read when you open the dashboard.
+- **Filters and Export:** Narrow the logs by site, context, action, user, date range and summary text, and export them to CSV.
 
-- **Proactive Issue Detection**: Spot unusual activity in real time and investigate directly from the governing site.
+---
 
-- **Compliance & Audit**: Maintain complete audit trails of all site actions across users and contexts.
+## Getting Started
 
-- **Stream-Powered Logging**: Built on top of the reliable Stream plugin, ensuring robust and proven event tracking.
+OneLogs requires the [Stream](https://wordpress.org/plugins/stream/) plugin, installed and active on every site that runs OneLogs, including the governing site.
 
-- **Network-Wide Governance**: Distinguish between governing and brand site activity with easy site-based filtering.
-
-- **Time-Saving**: Eliminate the need to switch sites or export logs manually from each brand site.
-
-- **Flexible Export**: Export filtered logs to CSV for offline analysis, reporting, or archival purposes.
-
-### Key Features
-
-- **Stream Integration**: Uses Stream's event logging system for reliable, detailed tracking.
-
-- **Unified Dashboard**: View and manage activity logs across all connected sites from one interface.
-
-- **Site Selector**: Filter logs by Governing Site or individual Brand Sites.
-
-- **Advanced Filtering**: Search by user, context, action, summary or date.
-
-- **CSV Export**: Export selected or filtered logs directly to CSV for further analysis.
-
-- **Brand-Aware Access**: Governing Site can view all logs; Brand Sites can only view their own.
-
-- **Real-Time Sync**: Updates log entries instantly as new actions are recorded on connected sites.
-
-## Requirements
-
-| Requirement   | Version                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| WordPress     | >= 6.8                                                                                    |
-| PHP           | >= 8.2                                                                                    |
-| Prerequisites | [Stream](https://wordpress.org/plugins/stream/) plugin installed and active on all sites. |
-
-## Installation
-
-1. Download the OneLogs plugin ZIP from the [latest GitHub release](https://github.com/rtCamp/OneLogs/releases/latest) and install it on your WordPress websites.
-2. Ensure the [Stream](https://wordpress.org/plugins/stream/) plugin is active on all sites.
-3. Activate the plugin via the WordPress Admin's `Plugins` screen.
-   - For multisite installations, make sure to `Network Activate` the plugin.
-4. Visit the `Dashboard > OneLogs > Settings` page to configure the Governing and Brand sites.
-
-## How It Works
-
-### Setting Up Governing and Brand Sites
-
-1. Install and activate the Stream and OneLogs plugins on all sites.
-2. From the OneLogs settings or the popup after plugin activation, designate one site as the "Governing Site" (the central log view).
-3. Designate all other sites as "Brand Sites" (connected shared sites).
-4. Copy the API keys generated for each Brand Site from their respective settings pages.
-5. In the Governing Site settings, register each Brand Site by adding:
-
-   - Site name
-   - URL
-   - API key
-
-### Accessing the Logs Dashboard
-
-1. On your Governing Site, open `OneLogs > Logs` from the sidebar.
-2. Use the Site Selector dropdown to switch between:
-
-   - Governing Site logs
-   - Any connected Brand Site logs
-
-3. On the Governing Site, Governing Site will be selected by default, on the Brand Sites, the respective Brand Site will be selected by default.
-4. Use the Search field to find events by summary text.
-5. Apply filters for Context, Action, Date, or User to narrow results.
-
-### On a Brand Site
-
-- The OneLogs Dashboard shows only the local Stream activity logs.
-- Filtering, searching, and CSV export work the same way.
-- Brand Sites cannot view or fetch logs from other sites.
-
-## Development & Contributing
-
-[OneLogs](https://github.com/rtCamp/OneLogs) is under active development and maintained
-by [rtCamp](https://rtcamp.com/).
-
-Contributions are **Welcome** and **encouraged!** To learn more about contributing to OneLogs, please read
-the [Contributing Guide](./docs/CONTRIBUTING.md).
-
-For development guidelines, please refer to our [Development Guide](./docs/DEVELOPMENT.md).
+1. Install and activate Stream and OneLogs on all sites. On a multisite network, network-activate them.
+2. Choose which site is the governing site, and make the others brand sites.
+3. Copy the API key of each brand site from its `OneLogs > Settings` page.
+4. On the governing site, add each brand site under `OneLogs > Settings` with its name, URL and API key.
 
 ## Frequently Asked Questions
 
-### Does OneLogs replace Stream?
+#### Does OneLogs replace Stream?
 
-OneLogs does not replace Stream. OneLogs extends Stream to provide centralized visibility across sites. You must have Stream active for OneLogs to work.
+No. Stream records the activity on each site, and OneLogs shows those records. Stream must be installed and active on every site that runs OneLogs, including the governing site.
 
-### What filters are supported?
+#### Does OneLogs copy logs to the governing site?
 
-You can filter the dashboard logs by `Site`, `User`, `Context`, `Action` and `Date Range`.
+No. Logs stay in each site's Stream records, and are read when you view them.
 
-### What fields are searched?
+#### What filters are supported?
 
-The search functionality searches within the `Summary` column of the logs.
+You can filter the logs by `Site` (on the governing site), `Context`, `Action`, `User` and `Date Range`, and search the `Summary` column.
 
-### Can I export logs?
+#### Can brand sites view logs from other sites?
 
-Yes. You can export filtered or complete log datasets to CSV directly from the dashboard.
+No. The governing site can view the logs of the brand sites it connects. A brand site can only view its own logs.
 
-## Troubleshooting
+#### What happens to the logs if I deactivate or delete OneLogs?
 
-1. **No brand site logs visible on the Governing Site**
+Nothing. The logs belong to Stream and stay where they are. Deleting OneLogs removes only its own settings and site connections.
 
-   - Ensure both `Stream` and `OneLogs` plugins are active on each Brand Site.
-   - Verify API keys and REST endpoints are correctly configured.
-   - Verify any customizations made to REST API permissions.
+#### Troubleshooting
 
-2. **CSV export missing data**
+1. **A brand site's logs do not load on the governing site**
+   - Ensure both Stream and OneLogs are active on the brand site
+   - Check that the API key saved on the governing site matches the key on the brand site's `OneLogs > Settings` page
+2. **CSV export is missing data**
+   - Try exporting without filters to confirm the data is correctly fetched
+   - Verify configured filters aren't too restrictive
 
-   - Try exporting without filters to confirm the data is correctly fetched.
-   - Verify configured filters aren't too restrictive.
+## Development & Contributing
 
-## Get Involved
+OneLogs is under active development and maintained by [rtCamp](https://rtcamp.com).
 
-You can join the development and discussions on [GitHub](https://github.com/rtCamp/OneLogs). Feel free to
-report issues, suggest features, or contribute code.
+Contributions are welcome and encouraged!
 
-## License
+You can join the development and discussions on [GitHub](https://github.com/rtCamp/onepress). Feel free to report issues, suggest features, or contribute code.
 
-This plugin is licensed under the GPL v2 or later.
+To learn more about contributing to OneLogs, please read the [Contributing Guide](../../docs/CONTRIBUTING.md).
+
+For development guidelines, please refer to our [Development Guide](docs/DEVELOPMENT.md).

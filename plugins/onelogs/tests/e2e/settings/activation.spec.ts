@@ -1,13 +1,26 @@
 /**
+ * External dependencies
+ */
+import { existsSync, readFileSync } from 'fs';
+import path from 'path';
+
+/**
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
+// `.wp-env.test.json` logs PHP errors here, through the plugin's mapped directory.
+const DEBUG_LOG = path.join( process.cwd(), 'tests/_output/debug-test.log' );
+
+const readDebugLog = () =>
+	existsSync( DEBUG_LOG ) ? readFileSync( DEBUG_LOG, 'utf8' ) : '';
+
 test.describe( 'plugin activation', () => {
-	test( 'should activate and deactivate the plugin', async ( {
+	test( 'deactivates and activates the plugin, which adds the OneLogs menu', async ( {
 		admin,
 		page,
 	} ) => {
+		const logLength = readDebugLog().length;
 		await admin.visitAdminPage( '/plugins.php' );
 
 		// Helper to dismiss the onboarding modal if present.
@@ -38,30 +51,42 @@ test.describe( 'plugin activation', () => {
 		// Dismiss modal before interacting with plugin row.
 		await dismissOnboardingModal();
 
-		const activateLink = pluginRow.locator( 'a', { hasText: 'Activate' } );
+		const activateLink = pluginRow.locator( 'a[href*="action=activate"]' );
+		const deactivateLink = pluginRow.locator(
+			'a[href*="action=deactivate"]'
+		);
 
-		await Promise.all( [
-			page.waitForURL( /plugins.php/ ),
-			activateLink.click(),
-		] );
+		// wp-env activates mapped plugins on start, but an interrupted run can leave it inactive.
+		if ( await activateLink.isVisible() ) {
+			await Promise.all( [
+				page.waitForURL( /plugins.php/ ),
+				activateLink.click(),
+			] );
+			await expect( deactivateLink ).toBeVisible( {
+				timeout: 10000,
+			} );
+			await dismissOnboardingModal();
+		}
 
-		await expect(
-			pluginRow.locator( 'a', { hasText: 'Deactivate' } )
-		).toBeVisible( { timeout: 10000 } );
-
-		// Dismiss modal again after activation.
-		await dismissOnboardingModal();
-
-		const deactivateLink = pluginRow.locator( 'a', {
-			hasText: 'Deactivate',
-		} );
 		await Promise.all( [
 			page.waitForURL( /plugins.php/ ),
 			deactivateLink.click(),
 		] );
+		await expect( activateLink ).toBeVisible( { timeout: 10000 } );
 
+		// Activate last, so the specs that run after this one find the plugin active.
+		await Promise.all( [
+			page.waitForURL( /plugins.php/ ),
+			activateLink.click(),
+		] );
+		await expect( deactivateLink ).toBeVisible( { timeout: 10000 } );
 		await expect(
-			pluginRow.locator( 'a', { hasText: 'Activate' } )
-		).toBeVisible( { timeout: 10000 } );
+			page
+				.getByRole( 'navigation', { name: 'Main menu' } )
+				.getByRole( 'link', { name: 'OneLogs', exact: true } )
+		).toBeVisible();
+		expect( readDebugLog().slice( logLength ) ).not.toContain(
+			'PHP Fatal error'
+		);
 	} );
 } );
